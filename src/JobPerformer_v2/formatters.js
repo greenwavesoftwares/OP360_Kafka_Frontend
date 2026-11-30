@@ -1,5 +1,12 @@
 // Shared across row/detail components so every Date field from
 // JobDetails / ActivityDetails renders consistently.
+// A Rejected or Aborted job is read-only: no start/stop, no logbook, nothing except viewing details.
+// Works on a job or on any object carrying jobStatus.
+export function isJobLocked(job) {
+  const s = (job?.jobStatus || "").trim().toLowerCase();
+  return s === "rejected" || s === "aborted";
+}
+
 // True when `activity` is assigned to `currentPerformer` — either as
 // the named individual (performer) or as the group/department that
 // currently owns the row (groupOrDeptName). Used to highlight "my"

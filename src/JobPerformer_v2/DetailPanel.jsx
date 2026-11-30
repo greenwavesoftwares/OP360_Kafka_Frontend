@@ -1,5 +1,6 @@
 import React from "react";
-import { X, Paperclip, Timer } from "lucide-react";
+import { X, Timer } from "lucide-react";
+import ActivityAttachments from "./ActivityAttachments";
 import StatusBadge from "./StatusBadge";
 import PriorityTag from "./PriorityTag";
 import { formatDateTime, getLogbookHref } from "./formatters";
@@ -43,7 +44,7 @@ function DetailGrid({ rows }) {
 
 // Full field dump for either a JobDetails record or an
 // ActivityDetails record, opened from the "info" icon on a row.
-export default function DetailPanel({ item, kind, onClose }) {
+export default function DetailPanel({ item, kind, onClose, canModifyAttachments = false, onAttachmentChanged }) {
   if (!item) return null;
   const isJob = kind === "job";
   console.log("Item displayed in showDetail::",item)
@@ -101,7 +102,7 @@ export default function DetailPanel({ item, kind, onClose }) {
             </div>
           )}
 
-          
+          {!isJob && item.attachmentName && <ActivityAttachments activity={item} canModify={canModifyAttachments} onChanged={onAttachmentChanged} />}
 
           {!isJob && item.delayDueToBuffer && (
             <div className="jab-detail-panel__inline-note jab-detail-panel__inline-note--warning">

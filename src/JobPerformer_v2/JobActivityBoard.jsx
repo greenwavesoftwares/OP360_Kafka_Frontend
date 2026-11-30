@@ -4,10 +4,11 @@ import Toolbar, { EMPTY_MONTH_FILTER } from "./Toolbar";
 import JobsGrid from "./JobsGrid";
 import ActivitiesPanel from "./ActivitiesPanel";
 import DetailPanel from "./DetailPanel";
-import { getCustomRange, getMonthRange, getTodayRange, isDateWithinRange } from "./formatters";
-import { useJobs, useJobDetail } from "./useJobActivityData";
+import { getCustomRange, getMonthRange, getTodayRange, isDateWithinRange, isJobLocked, isMyActivity } from "./formatters";
+import { useJobs, useJobDetail, getUserFilter } from "./useJobActivityData";
 import { fetch_lv_info } from "./logbookInfo";
 import { ACTION, performActivityAction } from "./activityActions";
+import { uploadAttachment } from "./AttachmentApi_V2";
 import { fetchCurrentUser } from "../JobPerformer/JobHelper";
 import ConfirmActionDialog from "./ConfirmActionDialog";
 import SnackbarComponent from "../components/shared/snackbar/customSnackbar";
@@ -124,7 +125,40 @@ export default function JobActivityBoard() {
     }
   };
 
+  // "Add / replace attachment" button in the Actions column (activity Started, my activity, job open).
+  const handleAttachFile = async (job, activity, file) => {
+    if (isJobLocked(job)) {
+      showSnack(`No actions are allowed on a ${job.jobStatus} job`, "error");
+      return;
+    }
+    setBusyActivityId(activity.activityId);
+    try {
+      const user = await getUserFilter();
+      await uploadAttachment(
+        {
+          tenantId: user.tenantId,
+          userId: user.userId,
+          groups: user.groups,
+          jobId: activity.jobId ?? activity.jobID ?? job.jobID,
+          activityId: activity.activityId,
+        },
+        file,
+      );
+      showSnack("Attachment saved", "success");
+    } catch (e) {
+      showSnack(e.message || "Could not attach the file", "error");
+    } finally {
+      reloadJobDetail(); // pulls the new attachment name into the row / detail panel
+      setBusyActivityId(null);
+    }
+  };
+
   const handleAdvanceActivity = (job, activity, action) => {
+    // Rejected / Aborted jobs are view-only.
+    if (isJobLocked(job)) {
+      showSnack(`No actions are allowed on a ${job.jobStatus} job`, "error");
+      return;
+    }
     // Blocked by sequence (previous activities not finished): tell the user instead of calling the API.
     if (action === ACTION.START && !activity.enableActivityPerformance) {
       showSnack("Unable to start due to sequence", "error");
@@ -166,6 +200,16 @@ export default function JobActivityBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobDetail, selectedJobId]);
 
+  // Attachments can be added / removed only while the activity is Started, on a job that is not Rejected / Aborted,
+  // and only by the activity's own performer. Viewing and downloading is always possible.
+  const canModifyAttachments = (d) => {
+    if (d.kind !== "activity" || !selectedJob || isJobLocked(selectedJob)) return false;
+    // Take the live row (not the snapshot stored when the panel opened) so a stop / refresh is respected.
+    const live = selectedJob.activities.find((a) => a.activityId === d.item.activityId) ?? d.item;
+    const mine = live.mine ?? isMyActivity(live, currentPerformer);
+    return (live.activityStatus || "").trim().toLowerCase() === "started" && mine;
+  };
+
   const closeJob = () => {
     enableFlagsRef.current = { jobId: null, flags: {} };
     setSelectedJobId(null);
@@ -175,6 +219,7 @@ export default function JobActivityBoard() {
   // Logbook link click: load the logbook/form info for the activity row,
   // remember the date filter, then open the logbook form page.
   async function handleLinkClick(row) {
+    if (isJobLocked(selectedJob)) return; // logbook is not available for Rejected / Aborted jobs
     setLoadingBackdrop(true);
     try {
       // The board has no tabs; the only "selected date" is a custom range start.
@@ -228,6 +273,7 @@ export default function JobActivityBoard() {
             loading={detailLoading}
             error={detailError}
             onAdvanceActivity={handleAdvanceActivity}
+            onAttachFile={handleAttachFile}
             onShowDetail={(activity) => setDetail({ kind: "activity", item: activity })}
             onLogbookClick={handleLinkClick}
             onBack={closeJob}
@@ -257,7 +303,15 @@ export default function JobActivityBoard() {
         snackbarSeverity={snack.severity}
       />
 
-      {detail && <DetailPanel item={detail.item} kind={detail.kind} onClose={() => setDetail(null)} />}
+      {detail && (
+        <DetailPanel
+          item={detail.item}
+          kind={detail.kind}
+          canModifyAttachments={canModifyAttachments(detail)}
+          onAttachmentChanged={reloadJobDetail}
+          onClose={() => setDetail(null)}
+        />
+      )}
     </div>
   );
 }

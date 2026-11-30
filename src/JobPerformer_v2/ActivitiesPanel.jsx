@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ListChecks, ArrowLeft, Wrench, UserCheck, X } from "lucide-react";
+import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
 import StatusBadge from "./StatusBadge";
@@ -13,7 +13,7 @@ import ActivityFilterBar, {
   applyActivityFilters,
   isActivityFilterActive,
 } from "./ActivityFilterBar";
-import { isMyActivity } from "./formatters";
+import { isMyActivity, isJobLocked } from "./formatters";
 import "./ActivitiesPanel.css";
 
 const COLUMNS = ["Seq", "Activity", "Performer", "Reviewer", "Logbook", "Sched. start", "Sched. end", "Actual start", "Actual end", "Status", "Actions", ""];
@@ -51,6 +51,7 @@ export default function ActivitiesPanel({
   loading = false,
   error = null,
   onAdvanceActivity,
+  onAttachFile,
   onShowDetail,
   onLogbookClick,
   onBack,
@@ -88,6 +89,8 @@ export default function ActivitiesPanel({
   if (!job) return null;
 
   const hasActivities = activities.length > 0;
+  // Rejected / Aborted job: view-only (detail buttons still work).
+  const locked = isJobLocked(job);
   // The backend flags assignment with `mine`; fall back to name matching if it's absent.
   const isMine = (a) => a.mine ?? isMyActivity(a, currentPerformer);
   const myCount = activities.filter(isMine).length;
@@ -100,6 +103,7 @@ export default function ActivitiesPanel({
   const clearFilters = () => setFilters(EMPTY_ACTIVITY_FILTERS);
   // action: "START" | "STOP"
   const advance = (a, action) => onAdvanceActivity(job, a, action);
+  const attach = (a, file) => onAttachFile?.(job, a, file);
 
   return (
     <div className="jab-activities-panel">
@@ -147,7 +151,14 @@ export default function ActivitiesPanel({
         </div>
       </div>
 
-      {currentPerformer && hasActivities && (
+      {locked && (
+        <div className="jab-activities-panel__mine-banner" role="status">
+          <Lock size={13} />
+          {`This job is ${job.jobStatus}. Activities are view-only; no actions are allowed.`}
+        </div>
+      )}
+
+      {!locked && currentPerformer && hasActivities && (
         <div className="jab-activities-panel__mine-banner">
           <UserCheck size={13} />
           {myCount > 0
@@ -210,7 +221,9 @@ export default function ActivitiesPanel({
                 activity={activity}
                 isMine={isMine(activity)}
                 onAdvance={advance}
+                onAttachFile={attach}
                 busy={busyActivityId === activity.activityId}
+                locked={locked}
                 onShowDetail={onShowDetail}
                 onLogbookClick={onLogbookClick}
               />
@@ -234,7 +247,9 @@ export default function ActivitiesPanel({
             activity={activity}
             isMine={isMine(activity)}
             onAdvance={advance}
+            onAttachFile={attach}
             busy={busyActivityId === activity.activityId}
+                locked={locked}
             onShowDetail={onShowDetail}
             onLogbookClick={onLogbookClick}
           />

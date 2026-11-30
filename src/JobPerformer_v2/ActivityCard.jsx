@@ -12,7 +12,7 @@ import "./ActivityCard.css";
 // data and actions, laid out for a single narrow column instead of
 // a table row. `isMine` marks a card as belonging to the signed-in
 // performer, so it can be visually highlighted in the list.
-export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogbookClick, isMine, busy = false }) {
+export default function ActivityCard({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false }) {
   const performerName = activity.groupOrDeptName?.length > 0 ? activity.groupOrDeptName : activity.performer;
   const performerType = activity.groupOrDeptName?.length > 0 ? "Group" : "Individual";
 
@@ -71,7 +71,7 @@ export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogb
       <div className="jab-activity-card__meta">
         <div className="jab-activity-card__meta-item">
           <Wrench size={12} />
-          {activity.logbook ? (
+          {activity.logbook && !locked ? (
             <button
               type="button"
               className="jab-activity-card__logbook-link"
@@ -82,6 +82,8 @@ export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogb
             >
               {activity.logbook}
             </button>
+          ) : activity.logbook ? (
+            <span>{activity.logbook}</span>
           ) : (
             <span>—</span>
           )}
@@ -105,7 +107,7 @@ export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogb
       </div>
 
       <div className="jab-activity-card__footer">
-        <ActivityActions activity={activity} isMine={isMine} busy={busy} onAdvance={(action) => onAdvance(activity, action)} />
+        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
       </div>
     </div>
   );

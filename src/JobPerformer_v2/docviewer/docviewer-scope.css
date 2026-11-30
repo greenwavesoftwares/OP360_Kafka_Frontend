@@ -1,0 +1,14 @@
+/* Reset + base font for the portaled document-viewer dialog.
+   (Replaces the Assignee project's `pj-scope`; the viewer's own styles only need this reset and the font.) */
+.jab-dv-scope,
+.jab-dv-scope *,
+.jab-dv-scope *::before,
+.jab-dv-scope *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.jab-dv-scope {
+  font-family: var(--jab-font, 'Inter', 'Sora', sans-serif);
+}

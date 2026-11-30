@@ -1,5 +1,5 @@
-import React from "react";
-import { Play, Square, MessageSquare, Info, UserCheck } from "lucide-react";
+import React, { useRef } from "react";
+import { Play, Square, MessageSquare, Info, UserCheck, Paperclip } from "lucide-react";
 import Tooltip from "./Tooltip";
 import StatusBadge from "./StatusBadge";
 import Avatar from "./Avatar";
@@ -14,35 +14,83 @@ import "./ActivityRow.css";
  * state shows "—". The button is not disabled when the activity is blocked by sequence: the click
  * is handled by the board, which shows a toast. `busy` disables it while a request is in flight.
  */
-export function ActivityActions({ activity, onAdvance, isMine, busy = false }) {
+export function ActivityActions({ activity, onAdvance, isMine, busy = false, locked = false, onAttachFile, onShowDetail }) {
+  const fileInput = useRef(null);
   const s = (activity.activityStatus || "").toLowerCase();
   const running = s === "started";
   const canStart = s === "not started" || s === "rejected";
+  const canAct = !locked && isMine && (running || canStart);
+  const hasAttachment = Boolean(activity.attachmentName);
 
-  if (!isMine || !(running || canStart)) return <span className="jab-activity-action-none">—</span>;
+  // The attachment mark lives here and nowhere else. While the activity is running, the performer's paperclip
+  // button doubles as the mark (highlighted when a file exists, click = add / replace). In every other state
+  // the mark is a read-only indicator that opens the detail panel, so it is visible even when no action is available.
+  const canAttach = canAct && running && Boolean(onAttachFile);
+  const showMark = hasAttachment && !canAttach;
+
+  if (!canAct && !showMark) return <span className="jab-activity-action-none">—</span>;
 
   const tip = running ? "Mark complete" : s === "rejected" ? "Restart activity" : "Start activity";
+  const attachTip = hasAttachment ? `Replace attachment (${activity.attachmentName})` : "Add attachment";
 
   return (
-    <Tooltip content={tip}>
-      <span className="jab-activity-action-group">
-        <button
-          className={`jab-activity-action ${running ? "jab-activity-action--complete" : "jab-activity-action--start"}`}
-          aria-label={tip}
-          disabled={busy}
-          onClick={() => onAdvance(running ? "STOP" : "START")}
-        >
-          {running ? <Square size={12} fill="currentColor" /> : <Play size={12} />}
-        </button>
-      </span>
-    </Tooltip>
+    <span className="jab-activity-action-group">
+      {canAct && (
+        <Tooltip content={tip}>
+          <button
+            className={`jab-activity-action ${running ? "jab-activity-action--complete" : "jab-activity-action--start"}`}
+            aria-label={tip}
+            disabled={busy}
+            onClick={() => onAdvance(running ? "STOP" : "START")}
+          >
+            {running ? <Square size={12} fill="currentColor" /> : <Play size={12} />}
+          </button>
+        </Tooltip>
+      )}
+      {canAttach && (
+        <>
+          <input
+            ref={fileInput}
+            type="file"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onAttachFile(activity, file);
+            }}
+          />
+          <Tooltip content={attachTip}>
+            <button
+              className={`jab-activity-action jab-activity-action--attach ${hasAttachment ? "jab-activity-action--attached" : ""}`}
+              aria-label={attachTip}
+              disabled={busy}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Paperclip size={12} />
+            </button>
+          </Tooltip>
+        </>
+      )}
+      {showMark && (
+        <Tooltip content={`Attachment: ${activity.attachmentName}`}>
+          <button
+            type="button"
+            className="jab-activity-action jab-activity-action--attach jab-activity-action--attached"
+            aria-label="Has attachment, open details"
+            onClick={() => onShowDetail?.(activity)}
+          >
+            <Paperclip size={12} />
+          </button>
+        </Tooltip>
+      )}
+    </span>
   );
 }
 
 // One row = one ActivityDetails record belonging to the selected job.
 // `isMine` marks a row as belonging to the signed-in performer, so
 // it can be visually highlighted in the list.
-export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbookClick, isMine, busy = false }) {
+export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false }) {
   return (
     <tr className={`jab-activity-row ${isMine ? "jab-activity-row--mine" : ""}`}>
       <td className="jab-activity-row__seq">{String(activity.sequence).padStart(2, "0")}</td>
@@ -74,7 +122,7 @@ export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbo
       </td>
 
       <td className="jab-activity-row__muted">
-        {activity.logbook ? (
+        {activity.logbook && !locked ? (
           <button
             type="button"
             className="jab-activity-row__logbook-link"
@@ -85,6 +133,8 @@ export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbo
           >
             {activity.logbook}
           </button>
+        ) : activity.logbook ? (
+          activity.logbook
         ) : (
           "—"
         )}
@@ -99,7 +149,7 @@ export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbo
       </td>
 
       <td>
-        <ActivityActions activity={activity} isMine={isMine} busy={busy} onAdvance={(action) => onAdvance(activity, action)} />
+        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
       </td>
 
       <td>

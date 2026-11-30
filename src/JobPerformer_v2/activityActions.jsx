@@ -13,6 +13,7 @@ import { emailPerformerForNextActivities, saveUnsavedTransaction, sendEmailNotif
 import { updateActivityStatus } from "./JobActivityApi_V2";
 import { getUserFilter } from "./useJobActivityData";
 import { fetch_lv_info } from "./logbookInfo";
+import { isJobLocked } from "./formatters";
 
 /**
  * Start / stop (and review) of one activity for the v2 board.
@@ -44,6 +45,10 @@ export class ActionBlockedError extends Error {}
  * @throws {ActionBlockedError | Error} message is safe to show to the user
  */
 export async function performActivityAction({ job, activity, action, onMessage = () => {} }) {
+  if (isJobLocked(job)) {
+    throw new ActionBlockedError(`No actions are allowed on a ${job.jobStatus} job`);
+  }
+
   const user = await getUserFilter();
 
   if (action === ACTION.STOP) {

@@ -69,7 +69,7 @@ export default function JobCard({ job, isSelected, onSelect, onShowDetail }) {
         <div className="jab-job-card__stat">
           <ListChecks size={13} />
           <span>
-            <strong>{totalActivities}</strong> activities
+            <strong>{totalActivities}</strong> assigned
           </span>
         </div>
         <div className="jab-job-card__stat">

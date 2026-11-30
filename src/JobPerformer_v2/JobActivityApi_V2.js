@@ -18,6 +18,12 @@ client.interceptors.request.use((config) => {
   return config;
 });
 
+/** Backend messages are lower-case sentences ("buffer time ... not over"); show them capitalised. */
+function capitalize(text) {
+  const t = String(text ?? "").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}
+
 /** Normalize axios errors into a single Error with a readable message. */
 function toError(error) {
   const data = error.response?.data;
@@ -27,7 +33,7 @@ function toError(error) {
     (error.response
       ? `Request failed (${error.response.status})`
       : "Cannot reach the server");
-  return new Error(message);
+  return new Error(capitalize(message));
 }
 
 /** Accepts a Date, dayjs object, or string; returns an ISO string (or undefined). */

@@ -166,3 +166,25 @@
   color: var(--jab-text-faint);
   padding: 0 4px;
 }
+
+.jab-activity-action--attach {
+  color: var(--jab-text-secondary);
+  background: var(--jab-surface-muted);
+  border-color: var(--jab-border-strong);
+}
+
+.jab-activity-action--attach:hover:not(:disabled) {
+  color: var(--jab-primary);
+  background: var(--jab-primary-bg);
+}
+
+/* Attachment present: highlighted paperclip in the Actions column */
+.jab-activity-action--attached {
+  color: var(--jab-primary);
+  background: var(--jab-primary-bg);
+  border-color: var(--jab-info-border);
+}
+
+.jab-activity-action--attached:hover:not(:disabled) {
+  background: var(--jab-info-bg);
+}
