@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ListChecks, MousePointerClick, ArrowLeft, Wrench, UserCheck, X } from "lucide-react";
+import { ListChecks, ArrowLeft, Wrench, UserCheck, X } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
 import StatusBadge from "./StatusBadge";
@@ -16,7 +16,7 @@ import ActivityFilterBar, {
 import { isMyActivity } from "./formatters";
 import "./ActivitiesPanel.css";
 
-const COLUMNS = ["Seq", "Activity", "Performer", "Reviewer","Logbook", "Sched. start", "Sched. end", "Status", "Actions", ""];
+const COLUMNS = ["Seq", "Activity", "Performer", "Reviewer", "Logbook", "Sched. start", "Sched. end", "Actual start", "Actual end", "Status", "Actions", ""];
 
 // Which filter field (if any) a given column header owns, and which side
 // its popover should hang from. Columns past the halfway point align
@@ -27,28 +27,36 @@ const COLUMN_FILTER_FIELDS = {
   Seq: { key: "seq", label: "Seq", align: "left" },
   Activity: { key: "name", label: "Activity", align: "left" },
   Performer: { key: "performer", label: "Performer", align: "left" },
-  Reviewer:{key:'reviewer', label:'Reviewer',align:'left'},
+  Reviewer: { key: "reviewer", label: "Reviewer", align: "left" },
   Logbook: { key: "logbook", label: "Logbook", align: "left" },
   "Sched. start": { key: "startDate", label: "Scheduled start", align: "right" },
   "Sched. end": { key: "endDate", label: "Scheduled end", align: "right" },
   Status: { key: "status", label: "Status", align: "right" },
 };
 
-// Empty state shown on first load / when no job is selected yet.
-function EmptyState() {
+function BackButton({ onBack }) {
   return (
-    <div className="jab-activities-panel jab-activities-panel--empty">
-      <MousePointerClick size={22} className="jab-activities-panel__empty-icon" />
-      <p className="jab-activities-panel__empty-title">Select a job to see its activities</p>
-      <p className="jab-activities-panel__empty-sub">Tap any card above.</p>
-    </div>
+    <button type="button" className="jab-activities-panel__back" onClick={onBack}>
+      <ArrowLeft size={14} />
+      Back to jobs
+    </button>
   );
 }
 
-// Renders the ActivityDetails list that belongs to the selected
-// JobDetails record. Nothing renders here until a job is clicked —
-// once it is, this panel takes over the space the jobs grid used.
-export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, onBack, currentPerformer }) {
+// Renders the ActivityDetails list that belongs to the selected job
+// (fetched by the board via GET /jobs/{jobId}). While that request is in
+// flight, or if it fails, the panel shows a status message instead.
+export default function ActivitiesPanel({
+  job,
+  loading = false,
+  error = null,
+  onAdvanceActivity,
+  onShowDetail,
+  onLogbookClick,
+  onBack,
+  currentPerformer,
+  busyActivityId = null, // activity whose start/stop request is in flight
+}) {
   const [filters, setFilters] = useState(EMPTY_ACTIVITY_FILTERS);
 
   // Reset filters whenever a different job is opened, so a filter set on
@@ -58,25 +66,44 @@ export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, 
     setFilters(EMPTY_ACTIVITY_FILTERS);
   }, [jobId]);
 
+  const activities = useMemo(() => job?.activities ?? [], [job]);
+
   // Options are derived from this job's own activities, so the lists
   // never offer choices that can't match anything in the current view.
-  const filterOptions = useMemo(() => buildActivityFilterOptions(job?.activities || []), [job]);
+  const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
+  const filteredActivities = useMemo(() => applyActivityFilters(activities, filters), [activities, filters]);
 
-  const filteredActivities = useMemo(() => {
-    if (!job) return [];
-    return applyActivityFilters(job.activities, filters);
-  }, [job, filters]);
+  if (loading || error) {
+    return (
+      <div className="jab-activities-panel jab-activities-panel--empty" role={error ? "alert" : "status"}>
+        <BackButton onBack={onBack} />
+        <p className="jab-activities-panel__empty-title">
+          {error ? "Couldn't load activities" : "Loading activities…"}
+        </p>
+        {error && <p className="jab-activities-panel__empty-sub">{error}</p>}
+      </div>
+    );
+  }
 
-  // if (!job) return <EmptyState />;
-  if(job) {
-  const myCount = job.activities.filter((a) => isMyActivity(a, currentPerformer)).length;
+  if (!job) return null;
+
+  const hasActivities = activities.length > 0;
+  // The backend flags assignment with `mine`; fall back to name matching if it's absent.
+  const isMine = (a) => a.mine ?? isMyActivity(a, currentPerformer);
+  const myCount = activities.filter(isMine).length;
+  const emptyMessage = !hasActivities
+    ? "This job has no activities yet."
+    : filteredActivities.length === 0
+      ? "No activities match the current filters."
+      : null;
+
+  const clearFilters = () => setFilters(EMPTY_ACTIVITY_FILTERS);
+  // action: "START" | "STOP"
+  const advance = (a, action) => onAdvanceActivity(job, a, action);
 
   return (
     <div className="jab-activities-panel">
-      <button className="jab-activities-panel__back" onClick={onBack}>
-        <ArrowLeft size={14} />
-        Back to jobs
-      </button>
+      <BackButton onBack={onBack} />
 
       <div className="jab-activities-panel__header">
         <div className="jab-activities-panel__header-main">
@@ -120,24 +147,18 @@ export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, 
         </div>
       </div>
 
-      {currentPerformer && job.activities.length > 0 && (
+      {currentPerformer && hasActivities && (
         <div className="jab-activities-panel__mine-banner">
           <UserCheck size={13} />
           {myCount > 0
-            ? `${myCount} of ${job.activities.length} activities are assigned to you (${currentPerformer.name})`
-            : `None of these activities are assigned to you (${currentPerformer.name})`}
+            ? `${myCount} of ${activities.length} activities are assigned to you`
+            : "None of these activities are assigned to you"}
         </div>
       )}
 
       {/* Mobile-only strip — hidden by CSS once the table (with its own
           header-anchored filter chips below) is in view. */}
-      {job.activities.length > 0 && (
-        <ActivityFilterBar
-          filters={filters}
-          onChange={setFilters}
-          options={filterOptions}
-        />
-      )}
+      {hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
 
       {/* Desktop / wide-screen layout: full table, scrolls horizontally if needed.
           Each filterable column carries its own search/dropdown control right
@@ -153,7 +174,7 @@ export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, 
                   <th key={h || `col-${i}`}>
                     <span className="jab-activities-panel__th-inner">
                       {h}
-                      {field && job.activities.length > 0 && (
+                      {field && hasActivities && (
                         <ActivityFilterChip
                           fieldKey={field.key}
                           label={field.label}
@@ -169,7 +190,7 @@ export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, 
                           <button
                             type="button"
                             className="jab-activities-panel__th-clear"
-                            onClick={() => setFilters(EMPTY_ACTIVITY_FILTERS)}
+                            onClick={clearFilters}
                             aria-label="Clear filters"
                           >
                             <X size={11} />
@@ -187,22 +208,17 @@ export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, 
               <ActivityRow
                 key={activity.activityId}
                 activity={activity}
-                isMine={isMyActivity(activity, currentPerformer)}
-                onAdvance={(a, next) => onAdvanceActivity(job, a, next)}
+                isMine={isMine(activity)}
+                onAdvance={advance}
+                busy={busyActivityId === activity.activityId}
                 onShowDetail={onShowDetail}
+                onLogbookClick={onLogbookClick}
               />
             ))}
-            {job.activities.length === 0 && (
+            {emptyMessage && (
               <tr>
                 <td colSpan={COLUMNS.length} className="jab-activities-panel__no-activities">
-                  This job has no activities yet.
-                </td>
-              </tr>
-            )}
-            {job.activities.length > 0 && filteredActivities.length === 0 && (
-              <tr>
-                <td colSpan={COLUMNS.length} className="jab-activities-panel__no-activities">
-                  No activities match the current filters.
+                  {emptyMessage}
                 </td>
               </tr>
             )}
@@ -216,20 +232,15 @@ export default function ActivitiesPanel({ job, onAdvanceActivity, onShowDetail, 
           <ActivityCard
             key={activity.activityId}
             activity={activity}
-            isMine={isMyActivity(activity, currentPerformer)}
-            onAdvance={(a, next) => onAdvanceActivity(job, a, next)}
+            isMine={isMine(activity)}
+            onAdvance={advance}
+            busy={busyActivityId === activity.activityId}
             onShowDetail={onShowDetail}
+            onLogbookClick={onLogbookClick}
           />
         ))}
-        {job.activities.length === 0 && (
-          <div className="jab-activities-panel__no-activities">This job has no activities yet.</div>
-        )}
-        {job.activities.length > 0 && filteredActivities.length === 0 && (
-          <div className="jab-activities-panel__no-activities">No activities match the current filters.</div>
-        )}
+        {emptyMessage && <div className="jab-activities-panel__no-activities">{emptyMessage}</div>}
       </div>
     </div>
   );
-  }
-  return null;
 }

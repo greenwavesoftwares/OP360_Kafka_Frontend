@@ -57,6 +57,8 @@ import { extendTokenExpiration } from "./helper/AuthService";
 import ChatUI from "./Logbook/ChatNotNew/ChatUI";
 import { useLocalStorage } from "react-haiku";
 import { getCurrentUser } from "./UserModuleUpdated/helper";
+import JobActivityBoard from "./JobPerformer_v2/JobActivityBoard";
+
 
 export default function WrappedRoutes() {
   const [isNotFound, setIsNotFound] = useState(false);
@@ -268,7 +270,7 @@ export default function WrappedRoutes() {
                 path="/logbookreportviewwithpagenavigation"
                 element={<LogbookReportViewWithPageNavigation />}
               />
-              <Route path="/performer" element={<JobPerformer />} />
+              <Route path="/performer" element={<JobActivityBoard />} />
               <Route path="/activityreviewer" element={<ActivityReviewer />} />
               <Route path="/selfjob" element={<SelfJobCreation />} />
               <Route path="/jobreviewer" element={<JobReviewer />} />

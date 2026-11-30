@@ -1,161 +1,201 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ChevronsUpDown, Play, CalendarClock, Check } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Toolbar, { EMPTY_MONTH_FILTER } from "./Toolbar";
 import JobsGrid from "./JobsGrid";
 import ActivitiesPanel from "./ActivitiesPanel";
 import DetailPanel from "./DetailPanel";
-import Avatar from "./Avatar";
-import { MOCK_JOBS, MOCK_ACTIVITIES, CURRENT_PERFORMER } from "./mockData";
 import { getCustomRange, getMonthRange, getTodayRange, isDateWithinRange } from "./formatters";
+import { useJobs, useJobDetail } from "./useJobActivityData";
+import { fetch_lv_info } from "./logbookInfo";
+import { ACTION, performActivityAction } from "./activityActions";
+import { fetchCurrentUser } from "../JobPerformer/JobHelper";
+import ConfirmActionDialog from "./ConfirmActionDialog";
+import SnackbarComponent from "../components/shared/snackbar/customSnackbar";
 import "./tokens.css";
 import "./JobActivityBoard.css";
-import { getJobsByPerformer } from "./JobActivityHelperV2";
-import dayjs from "dayjs";
-import { getTenantID } from "../UserModuleUpdated/UsermoduleApi";
-import { fetchCurrentUser } from "../JobPerformer/JobHelper";
 
 // Top-level page.
 //
 // Behavior: on load, only job metadata (JobsGrid, cards) is visible.
-// Clicking a card selects it and swaps the grid out entirely for
-// ActivitiesPanel — the jobs grid is hidden while a job is selected
-// so only its activities table is on screen. "Back to jobs" (inside
-// ActivitiesPanel) or the toolbar clears the selection and brings
-// the grid back. The "info" icon on any card/row opens the full-field
-// DetailPanel independently of that selection.
+// Clicking a card selects it, which fetches that job (GET /jobs/{jobId})
+// and swaps the grid out entirely for ActivitiesPanel — the jobs grid is
+// hidden while a job is selected so only its activities table is on
+// screen. "Back to jobs" (inside ActivitiesPanel) clears the selection
+// and brings the grid back. The "info" icon on any card/row opens the
+// full-field DetailPanel independently of that selection.
+
+/** Bounds for the active date preset; null means "no restriction". */
+function getRangeForPreset({ preset, from, to }) {
+  switch (preset) {
+    case "today":
+      return getTodayRange();
+    case "current":
+      return getMonthRange(0);
+    case "last":
+      return getMonthRange(-1);
+    case "upcoming":
+      return getMonthRange(1);
+    case "custom":
+      // No dates entered yet = no restriction.
+      return from || to ? getCustomRange(from, to) : null;
+    default:
+      return null;
+  }
+}
+
+function matchesStatus(job, statusFilter) {
+  switch (statusFilter) {
+    case "All":
+      return true;
+    case "Pending":
+      return job.jobStatus === "Not Started";
+    case "Running":
+      return job.jobStatus === "Started";
+    default:
+      return job.jobStatus === statusFilter;
+  }
+}
+
+function matchesQuery(job, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [job.jobName, job.jobID, job.instrument].some((v) => (v || "").toLowerCase().includes(q));
+}
+
 export default function JobActivityBoard() {
-  const [jobs, setJobs] = useState(null);
-  const [activityOverrides, setActivityOverrides] = useState({}); // activityId -> activityStatus
+  const navigate = useNavigate();
+  const [loadingBackdrop, setLoadingBackdrop] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [monthFilter, setMonthFilter] = useState(EMPTY_MONTH_FILTER);
   const [detail, setDetail] = useState(null); // { kind: 'job' | 'activity', item }
-  const [loading,setLoading]=useState(false)
-  const [error,setError]=useState(null)
+  const [busyActivityId, setBusyActivityId] = useState(null); // activity with a start/stop request in flight
+  const [pendingAction, setPendingAction] = useState(null); // { job, activity, action } waiting for confirmation
+  const [snack, setSnack] = useState({ open: false, dialog: "", severity: "success" });
+  const currentPerformer = useMemo(() => ({ name: fetchCurrentUser(), type: "Individual" }), []);
 
-  const jobsWithActivities = useMemo(() => {
-    return jobs?.map((job) => ({
-      ...job,
-      activities: MOCK_ACTIVITIES.filter((a) => a.jobID === job.jobID).map((a) =>
-        activityOverrides[a.activityId]
-          ? { ...a, activityStatus: activityOverrides[a.activityId] }
-          : a,
+  const showSnack = (dialog, severity = "success") => setSnack({ open: true, dialog, severity });
+
+  // Recomputed only when the preset changes, not once per job per render.
+  const monthRange = useMemo(() => getRangeForPreset(monthFilter), [monthFilter]);
+
+  // Job list: refetched whenever the date range changes.
+  const { jobs, loading: jobsLoading, error: jobsError, reload: reloadJobs } = useJobs(monthRange);
+
+  // Selected job: fetched (with its activities) whenever a card is opened.
+  const { jobDetail, loading: detailLoading, error: detailError, reload: reloadJobDetail } = useJobDetail(selectedJobId);
+
+  const filteredJobs = useMemo(
+    () =>
+      jobs.filter(
+        (j) =>
+          matchesQuery(j, query) &&
+          matchesStatus(j, statusFilter) &&
+          (!monthRange || isDateWithinRange(j.scheduledJobStartTime, monthRange.start, monthRange.end)),
       ),
-    }));
-  }, [jobs, activityOverrides]);
+    [jobs, query, statusFilter, monthRange],
+  );
 
-  // Bounds for the active date preset, recomputed only when the preset changes rather than once per job per render.
-  const monthRange = useMemo(() => {
-    switch (monthFilter.preset) {
-      case "today":
-        return getTodayRange();
-      case "current":
-        return getMonthRange(0);
-      case "last":
-        return getMonthRange(-1);
-      case "upcoming":
-        return getMonthRange(1);
-      case "custom":
-        // No dates entered yet = no restriction.
-        return monthFilter.from || monthFilter.to ? getCustomRange(monthFilter.from, monthFilter.to) : null;
-      default:
-        return null;
-    }
-  }, [monthFilter]);
-
-  const filteredJobs = useMemo(() => {
-    return jobsWithActivities?.filter((j) => {
-      const q = query.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
-        [j.jobName, j.jobID, j.instrument].some((v) => (v || "").toLowerCase().includes(q));
-      const matchesStatus =
-        statusFilter === "All" ||
-        (statusFilter === "Pending" && j.jobStatus === "Not Started") ||
-        (statusFilter === "Running" && j.jobStatus === "Started") ||
-        j.jobStatus === statusFilter;
-      const matchesMonth =
-        !monthRange || isDateWithinRange(j.scheduledJobStartTime, monthRange.start, monthRange.end);
-      return matchesQuery && matchesStatus && matchesMonth;
-    });
-  }, [jobsWithActivities, query, statusFilter, monthRange]);
-
+  // List data gives the header instantly; the fetched detail fills in the rest.
   const selectedJob = useMemo(() => {
-    if (selectedJobId) {
-      return jobsWithActivities.find((job) => job.jobID === selectedJobId) ?? null;
-    }
-  }, [jobsWithActivities, selectedJobId]);
+    if (!selectedJobId) return null;
+    const listJob = jobs.find((j) => j.jobID === selectedJobId);
+    if (!listJob && !jobDetail) return null;
 
-  const handleAdvanceActivity = (job, activity, nextStatus) => {
-    setActivityOverrides((prev) => ({ ...prev, [activity.activityId]: nextStatus }));
-  };
-  const mapJob = (j) => {
-    const mappedJob={
-  ...j,
-  jobID: j.jobID,
-  jobName: j.jobName,
-  assigner: j.assigner,
-  approver: j.approver,
-  groupId: j.groupId,
-  priority: j.priority,
-  weekdays: j.weekdays,
-  jobStatus: j.jobStatus,
-  scheduledJobStartTime: j.scheduledJobStartTime,
-  scheduledJobEndTime: j.scheduledJobEndTime,
-  actualJobStartTime: j.actualJobStartTime,
-  actualJobEndTime: j.actualJobEndTime,
-}
-    console.log("Job::",j)
-    console.log("Mapped Job::",mappedJob)
-    return mappedJob};
+    return { ...listJob, ...jobDetail, activities: jobDetail?.activities ?? [] };
+  }, [jobs, jobDetail, selectedJobId]);
 
-  useEffect(() => {
-  let cancelled = false; // ignore stale responses if the filter changes mid-request
-
-  const load = async () => {
-    setLoading(true);
-    setError("");
+  // Start / stop. The server validates, decides the new status and stamps the actual times; afterwards the
+  // job is refetched in the background because finishing one activity can unlock the next one.
+  const runActivityAction = async (job, activity, action) => {
+    setBusyActivityId(activity.activityId);
     try {
-      // No preset selected = no restriction, so use a wide window
-      const start = monthRange ? dayjs(monthRange.start).format("YYYY-MM-DD HH:MM") : dayjs().subtract(12, "month");
-      const end = monthRange ? dayjs(monthRange.end).format("YYYY-MM-DD HH:MM") : dayjs().add(12, "month");
-      const userId=fetchCurrentUser()
-      const tenantId=getTenantID()
-      const filterObj={
-        userId: userId,
-        tenantId: tenantId,
-        groups: [],            // fill in if you have the user's groups
-        startRange:start,
-        endRange:end,
-      }
-      console.log("On month range change start::",start)
-      console.log("On month range change end::",end)
-      console.log("Object to fetch data::",filterObj)
-
-      const data = await getJobsByPerformer(filterObj);
-      console.log("Data::",data)
-      if (!cancelled) setJobs((data || []).map(mapJob));
+      await performActivityAction({ job, activity, action, onMessage: showSnack });
+      showSnack("Update Successful", "success");
+      reloadJobDetail();
+      reloadJobs(); // keep the cards' activity counts and progress current
     } catch (e) {
-      if (!cancelled) {
-        setJobs([]);
-        setError(e.message);
-      }
+      showSnack(e.message || "Error", "error");
+      reloadJobDetail();
+      reloadJobs(); // the state may have changed under us (someone else started it, etc.)
     } finally {
-      if (!cancelled) setLoading(false);
+      setBusyActivityId(null);
     }
   };
 
-  load();
-  return () => { cancelled = true; };
-}, [monthRange]);
-  
+  const handleAdvanceActivity = (job, activity, action) => {
+    // Blocked by sequence (previous activities not finished): tell the user instead of calling the API.
+    if (action === ACTION.START && !activity.enableActivityPerformance) {
+      showSnack("Unable to start due to sequence", "error");
+      return;
+    }
+    // Every start / restart / complete is confirmed first.
+    setPendingAction({ job, activity, action });
+  };
+
+  const handleConfirmAction = async () => {
+    if (!pendingAction || busyActivityId) return;
+    const { job, activity, action } = pendingAction;
+    await runActivityAction(job, activity, action); // dialog stays open (busy) until the request settles
+    setPendingAction(null);
+  };
+
+  const handleCancelAction = () => {
+    if (!busyActivityId) setPendingAction(null);
+  };
+
+  // Toast when the server flips "enableActivityPerformance" for one of MY activities (e.g. the previous
+  // activity was completed, so this one can now be started). The first load of a job only records the baseline.
+  const enableFlagsRef = useRef({ jobId: null, flags: {} });
+  useEffect(() => {
+    if (!selectedJobId || !jobDetail || jobDetail.jobID !== selectedJobId) return;
+    const prev = enableFlagsRef.current;
+    const next = {};
+    (jobDetail.activities ?? []).forEach((a) => {
+      next[a.activityId] = Boolean(a.enableActivityPerformance);
+      if (prev.jobId !== selectedJobId || !a.mine) return;
+      const before = prev.flags[a.activityId];
+      if (before === false && next[a.activityId]) {
+        showSnack(`"${a.activityName}" is now available to ${a.activityStatus === "Started" ? "complete" : "start"}`, "success");
+      } else if (before === true && !next[a.activityId]) {
+        showSnack(`"${a.activityName}" is no longer available`, "info");
+      }
+    });
+    enableFlagsRef.current = { jobId: selectedJobId, flags: next };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobDetail, selectedJobId]);
+
+  const closeJob = () => {
+    enableFlagsRef.current = { jobId: null, flags: {} };
+    setSelectedJobId(null);
+    reloadJobs(); // job cards show status/progress that start/stop may have changed
+  };
+
+  // Logbook link click: load the logbook/form info for the activity row,
+  // remember the date filter, then open the logbook form page.
+  async function handleLinkClick(row) {
+    setLoadingBackdrop(true);
+    try {
+      // The board has no tabs; the only "selected date" is a custom range start.
+      const selectedDate = monthFilter.preset === "custom" ? monthFilter.from : "";
+      const lv_info = await fetch_lv_info(row, selectedJob, { selectedDate });
+
+      selectedDate?.length > 0 &&
+        sessionStorage.setItem(process.env.REACT_APP_SELECTEDDATEINPERFORMER, selectedDate);
+
+      navigate("/workflow/LogbookForm", { state: lv_info }); // navigate to the logbook page
+    } catch (e) {
+      console.error("Could not open logbook:", e);
+    } finally {
+      setLoadingBackdrop(false);
+    }
+  }
+
   return (
     <div className="jab-scope jab-board">
       <div className="jab-board__inner">
-        
-
-        {!selectedJob && (
+        {!selectedJobId && (
           <>
             <Toolbar
               query={query}
@@ -166,8 +206,15 @@ export default function JobActivityBoard() {
               onMonthFilterChange={setMonthFilter}
             />
 
+            {jobsError && (
+              <div className="jab-jobs-grid__empty" role="alert">
+                {jobsError}
+              </div>
+            )}
+
             <JobsGrid
               jobs={filteredJobs}
+              loading={jobsLoading}
               selectedJobId={selectedJobId}
               onSelectJob={(job) => setSelectedJobId(job.jobID)}
               onShowDetail={(job) => setDetail({ kind: "job", item: job })}
@@ -175,24 +222,42 @@ export default function JobActivityBoard() {
           </>
         )}
 
-        <ActivitiesPanel
-          job={selectedJob}
-          onAdvanceActivity={handleAdvanceActivity}
-          onShowDetail={(activity) =>
-            setDetail({ kind: "activity", item: activity })
-          }
-          onBack={() => setSelectedJobId(null)}
-          currentPerformer={CURRENT_PERFORMER}
-        />
+        {selectedJobId && (
+          <ActivitiesPanel
+            job={selectedJob}
+            loading={detailLoading}
+            error={detailError}
+            onAdvanceActivity={handleAdvanceActivity}
+            onShowDetail={(activity) => setDetail({ kind: "activity", item: activity })}
+            onLogbookClick={handleLinkClick}
+            onBack={closeJob}
+            currentPerformer={currentPerformer}
+            busyActivityId={busyActivityId}
+          />
+        )}
       </div>
 
-      {detail && (
-        <DetailPanel
-          item={detail.item}
-          kind={detail.kind}
-          onClose={() => setDetail(null)}
-        />
+      {loadingBackdrop && (
+        <div className="jab-board__backdrop" role="status" aria-label="Loading">
+          <div className="jab-board__spinner" />
+        </div>
       )}
+
+      <ConfirmActionDialog
+        pending={pendingAction}
+        busy={Boolean(pendingAction) && busyActivityId === pendingAction.activity.activityId}
+        onConfirm={handleConfirmAction}
+        onCancel={handleCancelAction}
+      />
+
+      <SnackbarComponent
+        openPopup={snack.open}
+        setOpenPopup={(open) => setSnack((prev) => ({ ...prev, open }))}
+        dialogMessage={snack.dialog}
+        snackbarSeverity={snack.severity}
+      />
+
+      {detail && <DetailPanel item={detail.item} kind={detail.kind} onClose={() => setDetail(null)} />}
     </div>
   );
 }

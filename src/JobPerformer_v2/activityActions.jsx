@@ -1,0 +1,206 @@
+import ReactDOMServer from "react-dom/server";
+import EmailActivityReview from "../Email Template/EmailActivityReview";
+import { sendEmail } from "../JobAssign/JobAssignAPI";
+import { sendNotification } from "../pwa/pushNotification";
+import { fetchJobDetails } from "../JobReviewer/JobReviewerAPI";
+import {
+  getAllActiveFormInfo,
+  getAllRequiredCellIds,
+  getAllTransactions,
+  getQueryResultForGlobalCellUpdate,
+} from "../Logbook/LogbookApi";
+import { emailPerformerForNextActivities, saveUnsavedTransaction, sendEmailNotificationsToReviewJob } from "../JobPerformer/JobHelper";
+import { updateActivityStatus } from "./JobActivityApi_V2";
+import { getUserFilter } from "./useJobActivityData";
+import { fetch_lv_info } from "./logbookInfo";
+
+/**
+ * Start / stop (and review) of one activity for the v2 board.
+ *
+ * Replaces the old handleStartButtonClick, which built the whole job on the client, stamped the times with
+ * the browser clock and PUT it to /jobs/addUpdateJobDetails, then called updateJobStatus.
+ * Now:   guards (client side, logbook only)  ->  PUT .../status (server stamps times, rolls the job up)  ->  mails.
+ */
+
+export const ACTION = Object.freeze({
+  START: "START",
+  STOP: "STOP",
+  REVIEW_START: "REVIEW_START",
+  APPROVE: "APPROVE",
+  REJECT: "REJECT",
+  ABORT: "ABORT",
+});
+
+/** Thrown when a client-side check (unsaved logbook data, required fields ...) stops the action. */
+export class ActionBlockedError extends Error {}
+
+/**
+ * @param {Object}   args
+ * @param {Object}   args.job       selected job (flat `activities`, `task` as returned by GET /jobs/{id})
+ * @param {Object}   args.activity  the row/card the user clicked
+ * @param {string}   args.action    one of ACTION
+ * @param {Function} [args.onMessage]  (text, severity) => void, used by the unsaved-transaction prompt
+ * @returns {Promise<Object>} the server's ActivityStatusResult (new status + actual times + job status)
+ * @throws {ActionBlockedError | Error} message is safe to show to the user
+ */
+export async function performActivityAction({ job, activity, action, onMessage = () => {} }) {
+  const user = await getUserFilter();
+
+  if (action === ACTION.STOP) {
+    await runStopGuards(activity, job, onMessage);
+  }
+
+  const result = await updateActivityStatus({
+    tenantId: user.tenantId,
+    jobId: activity.jobId ?? activity.jobID ?? job.jobID,
+    activityId: activity.activityId,
+    action,
+    userId: user.userId,
+    groups: user.groups,
+  });
+
+  // The status is saved. Mails are best-effort: a mail failure must not look like a failed update.
+  notifyAfterAction({ job, activity, result, action }).catch((e) => console.error("Notification failed:", e));
+  return result;
+}
+
+// ----------------------------------------------------------------------------------------------
+// Client-side guards (STOP only) - same checks as the old handleStartButtonClick, unchanged in behaviour.
+// ----------------------------------------------------------------------------------------------
+
+async function runStopGuards(activity, job, onMessage) {
+  // 1. unsaved offline logbook transaction (or another user still saving it)
+  const legacyRow = {
+    jobid: activity.jobId ?? activity.jobID,
+    activityId: activity.activityId,
+    [process.env.REACT_APP_ERRORMSG]: activity.errorMsg,
+    [process.env.REACT_APP_ERRORBY]: activity.errorBy,
+  };
+  const saved = await saveUnsavedTransaction(
+    legacyRow,
+    () => {},
+    (content) => onMessage(content.dialog, content.severity),
+  );
+  if (saved === false) throw new ActionBlockedError("Logbook transaction is not saved yet.");
+
+  // 2. required logbook fields + the logbook's save SQL
+  if (!(activity.logbook?.trim().length > 0)) return;
+
+  const activeForms = (await getAllActiveFormInfo()) ?? [];
+  const logbookName = activity.logbook.trim().toLowerCase();
+  const form = activeForms.find((f) => f.formName.trim().toLowerCase() === logbookName);
+  const version = form?.versionNumber ?? 0;
+
+  const requiredCells = await getAllRequiredCellIds(activity.logbook, version);
+  const transactions = await getAllTransactions(
+    activity.jobId ?? activity.jobID,
+    activity.activityId,
+    activity.logbook,
+    version,
+  );
+
+  const data = transactions?.[0]?.logbookData;
+  const requiredUnfilled =
+    requiredCells?.length > 0 &&
+    (data === undefined ||
+      data === null ||
+      Object.values(data).some((cell) => {
+        const empty = cell?.value === null || cell?.value === undefined || cell?.value?.length === 0;
+        return cell?.requiredfield === true && empty;
+      }));
+  if (requiredUnfilled) throw new ActionBlockedError("Fill the required fields");
+
+  const saveResponse = await executeSaveQuery(form, transactions, activity, job);
+  if (saveResponse === null) throw new ActionBlockedError("Error in Save Sql");
+}
+
+/** Runs the logbook's saveSQL with {{_row_col}} transaction values and {{lv_*}} local variables filled in. */
+async function executeSaveQuery(currentLogbookDetails, logbooktransaction, activity, job) {
+  const saveSql = currentLogbookDetails?.saveSQL;
+  const transactionData = logbooktransaction?.[0]?.logbookData;
+  if (!saveSql || saveSql.length === 0) return undefined;
+
+  const lvDetails = await fetch_lv_info(activity, job);
+  const generatedQuery = saveSql.replace(/\{\s*\{\s*([^}]+?)\s*\}\s*\}/g, (match, rawKey) => {
+    const key = rawKey?.trim();
+    const isTransactionKey = /^_(\d+)_(\d+)$/.test(key); // {{_1_2}}
+    const isLocalVariable = key.startsWith("lv_");
+
+    // unknown placeholder -> left as is
+    if (!isLocalVariable && (!transactionData || !Object.prototype.hasOwnProperty.call(transactionData, key))) {
+      return match;
+    }
+    const value = transactionData?.[key]?.value;
+    // empty transaction value -> SQL null
+    if (!isLocalVariable && (value === null || value === undefined || value === "")) return null;
+
+    const quote = (v) => (typeof v === "string" ? `'${v.replace(/'/g, "''")}'` : v);
+    if (isTransactionKey) return quote(value);
+    if (isLocalVariable) return quote(lvDetails[key]);
+    return match;
+  });
+
+  return getQueryResultForGlobalCellUpdate(generatedQuery);
+}
+
+// ----------------------------------------------------------------------------------------------
+// Notifications (mail + push), driven by what the server says happened.
+// ----------------------------------------------------------------------------------------------
+
+/** The old job shape (task.activityList[0] = the activity just changed) that the mail templates read. */
+function toLegacyJob(job, activity, result) {
+  const { activities, ...task } = job.task ?? {};
+  return {
+    ...job,
+    jobStatus: result.jobStatus,
+    actualJobStartTime: result.actualJobStartTime,
+    actualJobEndTime: result.actualJobEndTime,
+    task: {
+      ...task,
+      activityList: [
+        {
+          ...activity,
+          actvityStatus: result.activityStatus,
+          actualActivityStartTime: result.actualActivityStartTime,
+          actualActivityEndTime: result.actualActivityEndTime,
+        },
+      ],
+    },
+  };
+}
+
+async function notifyAfterAction({ job, activity, result, action }) {
+  if (action !== ACTION.STOP && action !== ACTION.APPROVE) return;
+  const legacyJob = toLegacyJob(job, activity, result);
+
+  if (result.activityStatus === "Sent For Approval" && activity.approver) {
+    await mailActivityReviewer(legacyJob, activity.approver);
+  }
+  if (result.activityStatus === "Completed") {
+    await emailPerformerForNextActivities(legacyJob);
+  }
+  // Only when this very action moved the job to "Sent For Approval" (avoids repeat mails).
+  if (result.jobStatus === "Sent For Approval" && job.jobStatus !== "Sent For Approval") {
+    const jobToMail = await fetchJobDetails(job.jobID);
+    if (jobToMail?.approver) await sendEmailNotificationsToReviewJob([jobToMail], [jobToMail.approver]);
+  }
+}
+
+async function mailActivityReviewer(legacyJob, approver) {
+  const tenant = (await getUserFilter()).tenantId;
+  const html = ReactDOMServer.renderToString(
+    <EmailActivityReview data={{ ...legacyJob, forwardLink: process.env.REACT_APP_HOME }} />,
+  ).replace(/^<div>/, "").replace(/<\/div>$/, "");
+
+  try {
+    await sendNotification(tenant, approver, {
+      title: "Activity Review Pending",
+      body: `You have an activity ${legacyJob.task.activityList[0].activityName} pending for review`,
+      url: "/workflow/activityReviewer",
+    });
+  } catch (e) {
+    console.error("Push notification failed:", e);
+  }
+  const response = await sendEmail({ toMailIds: [approver], messageSubject: "Job", htmlPage: html });
+  if (response?.status !== 200) throw new Error("Reviewer mail was not sent");
+}

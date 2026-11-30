@@ -173,6 +173,13 @@
 /* Logbook meta item links out to the logbook's own page instead of just
    naming it in muted text. */
 .jab-activity-card__logbook-link {
+  /* rendered as a <button> so it can run the click handler; styled like a link */
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   color: var(--jab-primary);
   text-decoration: none;
   font-weight: 500;

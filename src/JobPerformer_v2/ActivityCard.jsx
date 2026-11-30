@@ -4,7 +4,7 @@ import Tooltip from "./Tooltip";
 import StatusBadge from "./StatusBadge";
 import Avatar from "./Avatar";
 import { ActivityActions } from "./ActivityRow";
-import { formatDateTime, getLogbookHref } from "./formatters";
+import { formatDateTime } from "./formatters";
 import "./ActivityCard.css";
 
 // One card = one ActivityDetails record belonging to the selected
@@ -12,7 +12,7 @@ import "./ActivityCard.css";
 // data and actions, laid out for a single narrow column instead of
 // a table row. `isMine` marks a card as belonging to the signed-in
 // performer, so it can be visually highlighted in the list.
-export default function ActivityCard({ activity, onAdvance, onShowDetail, isMine }) {
+export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogbookClick, isMine, busy = false }) {
   const performerName = activity.groupOrDeptName?.length > 0 ? activity.groupOrDeptName : activity.performer;
   const performerType = activity.groupOrDeptName?.length > 0 ? "Group" : "Individual";
 
@@ -72,13 +72,16 @@ export default function ActivityCard({ activity, onAdvance, onShowDetail, isMine
         <div className="jab-activity-card__meta-item">
           <Wrench size={12} />
           {activity.logbook ? (
-            <a
+            <button
+              type="button"
               className="jab-activity-card__logbook-link"
-              href={getLogbookHref(activity)}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onLogbookClick?.(activity);
+              }}
             >
               {activity.logbook}
-            </a>
+            </button>
           ) : (
             <span>—</span>
           )}
@@ -89,13 +92,20 @@ export default function ActivityCard({ activity, onAdvance, onShowDetail, isMine
             {formatDateTime(activity.scheduledActivityStartTime)} – {formatDateTime(activity.scheduledActivityEndTime)}
           </span>
         </div>
+        {(activity.actualActivityStartTime || activity.actualActivityEndTime) && (
+          <div className="jab-activity-card__meta-item jab-activity-card__meta-item--muted">
+            <span>
+              Actual: {formatDateTime(activity.actualActivityStartTime)} – {formatDateTime(activity.actualActivityEndTime)}
+            </span>
+          </div>
+        )}
         <div className="jab-activity-card__meta-item jab-activity-card__meta-item--muted">
           <span>{activity.duration} min</span>
         </div>
       </div>
 
       <div className="jab-activity-card__footer">
-        <ActivityActions activity={activity} isMine={isMine} onAdvance={(next) => onAdvance(activity, next)} />
+        <ActivityActions activity={activity} isMine={isMine} busy={busy} onAdvance={(action) => onAdvance(activity, action)} />
       </div>
     </div>
   );

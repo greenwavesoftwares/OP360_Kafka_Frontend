@@ -5,6 +5,7 @@ import StatusBadge from "./StatusBadge";
 import PriorityTag from "./PriorityTag";
 import ProgressBar from "./ProgressBar";
 import Avatar from "./Avatar";
+import { getActivityStats } from "./jobActivityStats";
 import "./JobCard.css";
 
 // One card = one JobDetails record. Selecting a card is what drives
@@ -16,9 +17,9 @@ import "./JobCard.css";
 // full field dump (assigner, approver, exact timestamps, etc.) lives
 // one tap away in DetailPanel via the info button.
 export default function JobCard({ job, isSelected, onSelect, onShowDetail }) {
-  const activities = job.activities ?? [];
-  const totalActivities = activities.length;
-  const remaining = activities.filter((a) => a.activityStatus !== "Completed").length;
+  const stats = getActivityStats(job); // null = no activity data for this job
+  const totalActivities = stats ? stats.total : "—";
+  const remaining = stats ? stats.remaining : "—";
 
   const performer = job.currentPerformer;
 
@@ -81,7 +82,7 @@ export default function JobCard({ job, isSelected, onSelect, onShowDetail }) {
       </div>
 
       <div className="jab-job-card__footer">
-        <ProgressBar value={job.progress ?? 0} />
+        <ProgressBar value={job.progress ?? stats?.percent ?? 0} />
       </div>
     </div>
   );
