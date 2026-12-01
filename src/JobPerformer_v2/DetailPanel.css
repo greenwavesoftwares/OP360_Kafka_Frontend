@@ -9,11 +9,11 @@
 
 .jab-detail-panel {
   position: relative;
-  width: 380px;
+  width: min(460px, 100%);
   max-width: 100%;
   height: 100%;
   background: var(--jab-surface);
-  box-shadow: -12px 0 32px rgba(15, 23, 42, 0.12);
+  box-shadow: -16px 0 40px rgba(15, 23, 42, 0.14);
   border-left: 1px solid var(--jab-border);
   display: flex;
   flex-direction: column;
@@ -140,4 +140,67 @@
   color: var(--jab-warning);
   background: var(--jab-warning-bg);
   border-color: var(--jab-warning-border);
+}
+
+.jab-detail-panel { width: min(440px, 100%); box-shadow: -8px 0 24px rgba(15, 23, 42, 0.10); }
+.jab-detail-panel__title { font-size: 15px; }
+
+/* ---- fixes: sit above the host app bar, never clip long values ---- */
+.jab-detail-overlay {
+  z-index: 2200; /* above the host app's top bar / sidebar so the header + close button stay reachable */
+}
+
+.jab-detail-grid__item {
+  min-width: 0;
+}
+
+.jab-detail-grid__value {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.jab-detail-panel__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 8px;
+  border-radius: 6px;
+}
+.jab-detail-panel__close:hover { background: var(--jab-surface-muted); }
+
+.jab-detail-panel__header > div:first-child { min-width: 0; }
+.jab-detail-panel__title { overflow-wrap: anywhere; }
+
+/* ---- mobile: bottom sheet instead of a full-height panel ---- */
+@media (max-width: 640px) {
+  .jab-detail-overlay {
+    align-items: flex-end;
+    justify-content: stretch;
+    background: rgba(15, 23, 42, 0.4);
+  }
+  .jab-detail-panel {
+    width: 100%;
+    height: auto;
+    max-height: 88vh;
+    border-left: 0;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.18);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  /* drag-handle style cue */
+  .jab-detail-panel::before {
+    content: "";
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: 8px 0 0;
+    border-radius: 2px;
+    background: var(--jab-border-strong);
+    flex-shrink: 0;
+  }
+  .jab-detail-panel__header { padding: 10px 16px 12px; }
+  .jab-detail-panel__body { padding: 14px 16px 20px; gap: 16px; }
 }

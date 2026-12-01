@@ -4,20 +4,22 @@
   border-radius: var(--jab-radius-lg);
   margin-top: 16px;
   overflow: hidden;
+  box-shadow: var(--jab-shadow-sm);
 }
 
 .jab-activities-panel__back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 12px 0 0 12px;
-  padding: 6px 10px;
+  margin: 18px 0 0 24px;
+  padding: 7px 12px;
   border-radius: var(--jab-radius-md);
   border: 1px solid var(--jab-border);
-  background: var(--jab-surface-muted);
+  background: var(--jab-surface);
+  box-shadow: var(--jab-shadow-xs);
   color: var(--jab-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 550;
   font-family: inherit;
   cursor: pointer;
 }
@@ -34,7 +36,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px 14px;
+  padding: 16px 24px 20px;
   border-bottom: 1px solid var(--jab-border);
 }
 
@@ -46,24 +48,25 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--jab-text-faint);
-  margin: 0 0 4px;
+  letter-spacing: 0.06em;
+  color: var(--jab-primary);
+  margin: 0 0 6px;
 }
 
 .jab-activities-panel__title {
   font-family: var(--jab-heading-font);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 650;
+  letter-spacing: -0.015em;
   color: var(--jab-text-primary);
   margin: 0;
 }
 
 .jab-activities-panel__id {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--jab-text-faint);
   margin-left: 4px;
@@ -73,15 +76,15 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 18px;
+  margin-top: 10px;
 }
 
 .jab-activities-panel__instrument {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--jab-text-secondary);
 }
 
@@ -92,8 +95,8 @@
 .jab-activities-panel__people {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 13px;
   color: var(--jab-text-secondary);
   flex-wrap: wrap;
 }
@@ -114,8 +117,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 16px;
-  font-size: 12px;
+  padding: 11px 24px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--jab-primary);
   background: var(--jab-primary-bg);
@@ -139,7 +142,7 @@
 .jab-activities-panel table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 780px;
+  min-width: 720px;
 }
 
 .jab-activities-panel thead tr {
@@ -148,13 +151,14 @@
 
 .jab-activities-panel th {
   text-align: left;
-  padding: 9px 10px;
-  font-size: 10.5px;
+  padding: 13px 16px;
+  font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--jab-text-faint);
+  letter-spacing: 0.05em;
+  color: var(--jab-text-muted);
   white-space: nowrap;
+  border-bottom: 1px solid var(--jab-border);
 }
 
 /* Holds the column label plus its filter chip (when the column is
@@ -190,9 +194,9 @@
 
 .jab-activities-panel__no-activities {
   text-align: center;
-  padding: 24px 10px;
-  color: var(--jab-text-faint);
-  font-size: 13px;
+  padding: 40px 16px;
+  color: var(--jab-text-muted);
+  font-size: 14px;
 }
 
 /* empty state, shown before any job is selected */
@@ -255,4 +259,54 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.jab-activities-panel th:first-child,
+.jab-activities-panel td:first-child {
+  padding-left: 24px;
+}
+
+.jab-activities-panel th:last-child,
+.jab-activities-panel td:last-child {
+  padding-right: 24px;
+}
+
+/* wide screens: let the table breathe instead of hugging the left */
+@media (min-width: 1400px) {
+  .jab-activities-panel th,
+  .jab-activities-panel td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+}
+
+/* ---- compact enterprise panel ---- */
+.jab-activities-panel { margin-top: 10px; box-shadow: none; border-radius: 6px; }
+.jab-activities-panel__back {
+  margin: 12px 0 0 16px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.jab-activities-panel__header { padding: 12px 16px 14px; }
+.jab-activities-panel__eyebrow { font-size: 11px; letter-spacing: 0.05em; color: var(--jab-text-faint); }
+.jab-activities-panel__title { font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.jab-activities-panel__context { gap: 14px; margin-top: 6px; }
+.jab-activities-panel__instrument,
+.jab-activities-panel__people { font-size: 12.5px; }
+.jab-activities-panel__mine-banner { padding: 8px 16px; font-size: 12.5px; }
+.jab-activities-panel th {
+  padding: 9px 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  background: var(--jab-surface-muted);
+}
+.jab-activities-panel th:first-child,
+.jab-activities-panel td:first-child { padding-left: 16px; }
+.jab-activities-panel th:last-child,
+.jab-activities-panel td:last-child { padding-right: 16px; }
+@media (min-width: 1400px) {
+  .jab-activities-panel th, .jab-activities-panel td { padding-top: 9px; padding-bottom: 9px; }
 }

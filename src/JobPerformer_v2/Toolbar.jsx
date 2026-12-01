@@ -37,7 +37,6 @@ export default function Toolbar({
   // handlers, JSX — is guaranteed a real object even if the parent passes
   // undefined/null/omits the prop entirely (e.g. not updated yet).
   const safeMonthFilter = monthFilter && typeof monthFilter === "object" ? monthFilter : EMPTY_MONTH_FILTER;
-  console.log("Safe month filter::",safeMonthFilter)
   const safeOnMonthFilterChange =
     typeof onMonthFilterChange === "function"
       ? onMonthFilterChange
@@ -55,7 +54,10 @@ export default function Toolbar({
 
   const [isOpen, setIsOpen] = useState(false);
   const wrapRef = useRef(null);
-  const active = isMonthFilterActive(safeMonthFilter);
+  const dateActive = isMonthFilterActive(safeMonthFilter);
+  const statusActive = statusFilter !== "All";
+  const active = dateActive || statusActive; // any filter applied
+  const activeCount = (dateActive ? 1 : 0) + (statusActive ? 1 : 0);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -77,7 +79,18 @@ export default function Toolbar({
 
   const selectPreset = (key) => safeOnMonthFilterChange({ ...safeMonthFilter, preset: key });
   const setCustomDate = (field, value) => safeOnMonthFilterChange({ ...safeMonthFilter, preset: "custom", [field]: value });
-  const clearMonthFilter = () => safeOnMonthFilterChange(EMPTY_MONTH_FILTER);
+  const clearAllFilters = () => {
+    safeOnMonthFilterChange(EMPTY_MONTH_FILTER);
+    onStatusFilterChange("All");
+  };
+
+  const radio = (group, checked, onChange, label) => (
+    <label key={label} className="jab-toolbar__radio-row">
+      <input type="radio" name={group} className="jab-toolbar__radio-input" checked={checked} onChange={onChange} />
+      <span className={`jab-toolbar__radio-dot${checked ? " jab-toolbar__radio-dot--checked" : ""}`} aria-hidden="true" />
+      <span>{label}</span>
+    </label>
+  );
 
   return (
     <div className="jab-toolbar">
@@ -91,18 +104,6 @@ export default function Toolbar({
         />
       </div>
 
-      <div className="jab-toolbar__filters">
-        {STATUS_FILTERS.map((s) => (
-          <button
-            key={s}
-            onClick={() => onStatusFilterChange(s)}
-            className={`jab-toolbar__filter ${statusFilter === s ? "jab-toolbar__filter--active" : ""}`}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-
       <span className="jab-toolbar__more-wrap" ref={wrapRef}>
         <button
           type="button"
@@ -113,88 +114,66 @@ export default function Toolbar({
         >
           <SlidersHorizontal size={13} />
           Filters
-          {active && <span className="jab-toolbar__more-dot" />}
+          {active && <span className="jab-toolbar__count">{activeCount}</span>}
         </button>
 
         {isOpen && (
-          <div className="jab-toolbar__popover" role="dialog" aria-label="Filter by scheduled date">
+          <div className="jab-toolbar__popover" role="dialog" aria-label="Filters">
             <div className="jab-toolbar__popover-header">
-              <span>Scheduled date</span>
+              <span>Filters</span>
               <button type="button" onClick={() => setIsOpen(false)} aria-label="Close">
                 <X size={14} />
               </button>
             </div>
 
             <div className="jab-toolbar__popover-body">
-              <label className="jab-toolbar__radio-row">
-                <input
-                  type="radio"
-                  name="jab-month-filter"
-                  className="jab-toolbar__radio-input"
-                  checked={safeMonthFilter.preset === "all"}
-                  onChange={() => selectPreset("all")}
-                />
-                <span
-                  className={`jab-toolbar__radio-dot${
-                    safeMonthFilter.preset === "all" ? " jab-toolbar__radio-dot--checked" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>All</span>
-              </label>
-
-              {MONTH_FILTER_PRESETS.map(({ key, label }) => (
-                <label key={key} className="jab-toolbar__radio-row">
-                  <input
-                    type="radio"
-                    name="jab-month-filter"
-                    className="jab-toolbar__radio-input"
-                    checked={safeMonthFilter.preset === key}
-                    onChange={() => selectPreset(key)}
-                  />
-                  <span
-                    className={`jab-toolbar__radio-dot${
-                      safeMonthFilter.preset === key ? " jab-toolbar__radio-dot--checked" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-
-              {safeMonthFilter.preset === "custom" && (
-                <div className="jab-toolbar__custom-range">
-                  <label>
-                    From
-                    <input
-                      type="date"
-                      value={safeMonthFilter.from || ""}
-                      max={safeMonthFilter.to || undefined}
-                      onChange={(e) => setCustomDate("from", e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    To
-                    <input
-                      type="date"
-                      value={safeMonthFilter.to || ""}
-                      min={safeMonthFilter.from || undefined}
-                      onChange={(e) => setCustomDate("to", e.target.value)}
-                    />
-                  </label>
+              <div className="jab-toolbar__section">
+                <p className="jab-toolbar__section-title">Status</p>
+                <div className="jab-toolbar__options">
+                  {STATUS_FILTERS.map((st) =>
+                    radio("jab-status-filter", statusFilter === st, () => onStatusFilterChange(st), st),
+                  )}
                 </div>
-              )}
+              </div>
+
+              <div className="jab-toolbar__section">
+                <p className="jab-toolbar__section-title">Scheduled date</p>
+                <div className="jab-toolbar__options">
+                  {radio("jab-month-filter", safeMonthFilter.preset === "all", () => selectPreset("all"), "All")}
+                  {MONTH_FILTER_PRESETS.map(({ key, label }) =>
+                    radio("jab-month-filter", safeMonthFilter.preset === key, () => selectPreset(key), label),
+                  )}
+                </div>
+
+                {safeMonthFilter.preset === "custom" && (
+                  <div className="jab-toolbar__custom-range">
+                    <label>
+                      From
+                      <input
+                        type="date"
+                        value={safeMonthFilter.from || ""}
+                        max={safeMonthFilter.to || undefined}
+                        onChange={(e) => setCustomDate("from", e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      To
+                      <input
+                        type="date"
+                        value={safeMonthFilter.to || ""}
+                        min={safeMonthFilter.from || undefined}
+                        onChange={(e) => setCustomDate("to", e.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="jab-toolbar__popover-footer">
-              <button
-                type="button"
-                className="jab-toolbar__clear"
-                onClick={clearMonthFilter}
-                disabled={!active && safeMonthFilter.preset === "all"}
-              >
+              <button type="button" className="jab-toolbar__clear" onClick={clearAllFilters} disabled={!active}>
                 <X size={12} />
-                Clear
+                Clear all
               </button>
             </div>
           </div>

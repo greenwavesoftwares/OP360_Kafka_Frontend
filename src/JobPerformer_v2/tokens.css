@@ -9,24 +9,33 @@
   --jab-font: 'Inter', 'Sora', sans-serif;
   --jab-heading-font: 'Sora', sans-serif;
 
-  --jab-page-bg: #F7F8FA;
+  --jab-page-bg: #F4F6FA;
   --jab-surface: #FFFFFF;
   --jab-surface-muted: #F8FAFC;
-  --jab-border: #E2E8F0;
-  --jab-border-strong: #CBD5E1;
+  --jab-border: #E4E7EC;
+  --jab-border-strong: #CFD4DC;
 
-  --jab-text-primary: #1E293B;
+  --jab-text-primary: #101828;
   --jab-text-secondary: #475467;
   --jab-text-muted: #667085;
   --jab-text-faint: #94A3B8;
 
-  --jab-primary: #155EEF;
-  --jab-primary-bg: #EFF4FF;
-  --jab-primary-hover: #0E4FD1;
+  --jab-primary: #2563EB;
+  --jab-primary-bg: #EEF4FF;
+  --jab-primary-hover: #1D4ED8;
 
-  --jab-radius-sm: 6px;
+  --jab-radius-sm: 8px;
   --jab-radius-md: 10px;
   --jab-radius-lg: 14px;
+
+  /* elevation */
+  --jab-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --jab-shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --jab-shadow-md: 0 8px 20px -6px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.05);
+  --jab-ring: 0 0 0 4px rgba(37, 99, 235, 0.14);
+
+  /* fluid page gutter: grows with the viewport */
+  --jab-gutter: clamp(14px, 2.4vw, 40px);
 
   /* status palette */
   --jab-success: #067647;
@@ -60,6 +69,8 @@
   font-family: var(--jab-font);
   color: var(--jab-text-primary);
   background: var(--jab-page-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .jab-scope * {
@@ -69,4 +80,35 @@
 @keyframes jab-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
+}
+
+/* ---- Enterprise theme overrides: flat, compact, restrained ---- */
+.jab-scope {
+  --jab-font: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --jab-heading-font: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --jab-page-bg: #F5F6F8;
+  --jab-surface-muted: #F9FAFB;
+  --jab-border: #E1E4EA;
+  --jab-border-strong: #C9CED8;
+
+  --jab-text-primary: #1D2433;
+  --jab-text-secondary: #424B5E;
+  --jab-text-muted: #5F6B7E;
+  --jab-text-faint: #8A94A6;
+
+  --jab-primary: #1F4FD8;
+  --jab-primary-bg: #EEF2FD;
+  --jab-primary-hover: #1A42B5;
+
+  --jab-radius-sm: 4px;
+  --jab-radius-md: 6px;
+  --jab-radius-lg: 6px;
+
+  --jab-shadow-xs: none;
+  --jab-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --jab-shadow-md: 0 2px 6px rgba(16, 24, 40, 0.08);
+  --jab-ring: 0 0 0 3px rgba(31, 79, 216, 0.15);
+
+  --jab-gutter: clamp(16px, 1.8vw, 32px);
 }

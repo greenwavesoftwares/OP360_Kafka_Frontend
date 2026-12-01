@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--jab-text-secondary);
 }
@@ -16,3 +16,6 @@
 .jab-priority__dot--high   { background: var(--jab-priority-high); }
 .jab-priority__dot--medium { background: var(--jab-priority-medium); }
 .jab-priority__dot--low    { background: var(--jab-priority-low); }
+
+.jab-priority { font-size: 12px; }
+.jab-priority__dot { width: 7px; height: 7px; border-radius: 2px; }

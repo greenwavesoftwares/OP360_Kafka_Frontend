@@ -240,8 +240,14 @@ export default function JobActivityBoard() {
   return (
     <div className="jab-scope jab-board">
       <div className="jab-board__inner">
-        {!selectedJobId && (
-          <>
+        <header className="jab-board__header jab-board__header--bar">
+          <div className="jab-board__header-text">
+            <h1 className="jab-board__title">Performer</h1>
+            <p className="jab-board__subtitle">
+              {selectedJobId ? "Job activities" : "Your assigned jobs and activities"}
+            </p>
+          </div>
+          {!selectedJobId && (
             <Toolbar
               query={query}
               onQueryChange={setQuery}
@@ -250,7 +256,11 @@ export default function JobActivityBoard() {
               monthFilter={monthFilter}
               onMonthFilterChange={setMonthFilter}
             />
+          )}
+        </header>
 
+        {!selectedJobId && (
+          <>
             {jobsError && (
               <div className="jab-jobs-grid__empty" role="alert">
                 {jobsError}

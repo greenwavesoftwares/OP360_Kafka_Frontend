@@ -2,17 +2,36 @@
   background: var(--jab-surface);
   border: 1px solid var(--jab-border);
   border-radius: var(--jab-radius-lg);
-  padding: 14px;
+  padding: 18px 20px 16px;
   cursor: pointer;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--jab-shadow-xs);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease, transform 0.2s ease, background 0.15s ease;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+/* slim accent rail on the left edge, lights up on hover / selection */
+.jab-job-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--jab-primary);
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
 .jab-job-card:hover {
   border-color: var(--jab-border-strong);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--jab-shadow-md);
+  transform: translateY(-2px);
+}
+
+.jab-job-card:hover::before {
+  opacity: 1;
 }
 
 .jab-job-card:focus-visible {
@@ -23,7 +42,11 @@
 .jab-job-card--selected {
   border-color: var(--jab-primary);
   background: var(--jab-primary-bg);
-  box-shadow: 0 0 0 1px var(--jab-primary);
+  box-shadow: 0 0 0 1px var(--jab-primary), var(--jab-shadow-sm);
+}
+
+.jab-job-card--selected::before {
+  opacity: 1;
 }
 
 .jab-job-card__top {
@@ -48,15 +71,17 @@
 }
 
 .jab-job-card__name {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--jab-text-primary);
   line-height: 1.3;
 }
 
 .jab-job-card__id {
-  font-size: 11px;
-  color: var(--jab-text-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--jab-text-muted);
 }
 
 .jab-job-card__adhoc {
@@ -76,10 +101,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--jab-text-faint);
@@ -167,15 +192,17 @@
 .jab-job-card__stats {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
   flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--jab-border);
 }
 
 .jab-job-card__stat {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 13px;
   color: var(--jab-text-secondary);
 }
 
@@ -186,6 +213,7 @@
 
 .jab-job-card__stat strong {
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--jab-text-primary);
 }
 
@@ -211,3 +239,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- compact, flat enterprise card ---- */
+.jab-job-card {
+  padding: 12px 14px;
+  gap: 10px;
+  border-radius: 6px;
+  box-shadow: none;
+  transform: none;
+}
+.jab-job-card::before { width: 3px; }
+.jab-job-card:hover {
+  transform: none;
+  box-shadow: var(--jab-shadow-sm);
+  border-color: var(--jab-border-strong);
+}
+.jab-job-card--selected { box-shadow: 0 0 0 1px var(--jab-primary); }
+.jab-job-card__name { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.jab-job-card__id { font-size: 11.5px; font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+.jab-job-card__detail-btn { width: 26px; height: 26px; border-radius: 4px; }
+.jab-job-card__badges { gap: 10px; }
+.jab-job-card__stats {
+  padding-top: 10px;
+  gap: 16px;
+  font-size: 12px;
+}
+.jab-job-card__stat { font-size: 12px; }
+.jab-job-card__footer { padding-top: 0; }

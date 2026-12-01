@@ -1,8 +1,9 @@
 .jab-activity-card {
   background: var(--jab-surface);
   border: 1px solid var(--jab-border);
-  border-radius: var(--jab-radius-md);
-  padding: 12px;
+  border-radius: var(--jab-radius-lg);
+  padding: 14px;
+  box-shadow: var(--jab-shadow-xs);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -195,3 +196,5 @@
   justify-content: flex-end;
   padding-top: 2px;
 }
+
+.jab-activity-card { border-radius: 6px; padding: 12px; box-shadow: none; }

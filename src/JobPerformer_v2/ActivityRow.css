@@ -2,8 +2,12 @@
   border-top: 1px solid var(--jab-border);
 }
 
+.jab-activity-row {
+  transition: background 0.12s ease;
+}
+
 .jab-activity-row:hover {
-  background: var(--jab-surface-muted);
+  background: #F9FAFB;
 }
 
 .jab-activity-row--mine {
@@ -32,14 +36,15 @@
 }
 
 .jab-activity-row td {
-  padding: 10px;
-  font-size: 12.5px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  vertical-align: middle;
   color: var(--jab-text-secondary);
   white-space: nowrap;
 }
 
 .jab-activity-row__seq {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--jab-text-faint);
   font-variant-numeric: tabular-nums;
@@ -50,7 +55,7 @@
   align-items: center;
   gap: 6px;
   color: var(--jab-text-primary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .jab-activity-row__remark-icon {
@@ -109,9 +114,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--jab-text-faint);
@@ -188,3 +193,8 @@
 .jab-activity-action--attached:hover:not(:disabled) {
   background: var(--jab-info-bg);
 }
+
+.jab-activity-row td { padding: 9px 12px; font-size: 13px; }
+.jab-activity-row:hover { background: var(--jab-surface-muted); }
+.jab-activity-row__name { font-weight: 500; }
+.jab-activity-row__detail-btn { width: 26px; height: 26px; border-radius: 4px; }
