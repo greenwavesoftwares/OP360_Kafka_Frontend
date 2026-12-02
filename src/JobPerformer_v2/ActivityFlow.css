@@ -1,0 +1,158 @@
+/* Flow view of a job's activities. Colours come from tokens.css (.jab-scope). */
+
+.jab-flow {
+  position: relative;
+  height: clamp(420px, 68vh, 760px);
+  margin: 16px 24px 24px;
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-md);
+  background: var(--jab-surface-muted);
+  overflow: hidden;
+}
+
+.jab-flow .react-flow__attribution { background: transparent; font-size: 9px; }
+
+.jab-flow__legend {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  font-size: 11px;
+  color: var(--jab-text-secondary);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-sm);
+  box-shadow: var(--jab-shadow-xs);
+  pointer-events: none;
+}
+.jab-flow__legend li { display: inline-flex; align-items: center; gap: 5px; }
+.jab-flow__swatch { width: 9px; height: 9px; border-radius: 2px; }
+.jab-flow__swatch--done    { background: #12B76A; }
+.jab-flow__swatch--running { background: #2E90FA; }
+.jab-flow__swatch--pending { background: #F79009; }
+.jab-flow__swatch--failed  { background: #F04438; }
+
+/* React Flow sets pointer-events:none on nodes that are neither draggable nor selectable (our read-only graph),
+   which also kills the buttons inside them. Switch them back on; the canvas itself still pans by dragging. */
+.jab-flow .react-flow__node {
+  pointer-events: all !important;
+  cursor: default;
+}
+.jab-flow .react-flow__node button { cursor: pointer; }
+
+/* ---------- node ---------- */
+.jab-flow-node {
+  --node-accent: #F79009;
+  box-sizing: border-box;
+  padding: 10px 12px 8px;
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-left: 4px solid var(--node-accent);
+  border-radius: var(--jab-radius-md);
+  box-shadow: var(--jab-shadow-sm);
+  font-family: var(--jab-font);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.jab-flow-node--pending { --node-accent: #F79009; }
+.jab-flow-node--running { --node-accent: #2E90FA; }
+.jab-flow-node--done    { --node-accent: #12B76A; }
+.jab-flow-node--failed  { --node-accent: #F04438; }
+.jab-flow-node--mine    { box-shadow: var(--jab-ring), var(--jab-shadow-sm); border-color: var(--jab-primary); border-left-color: var(--node-accent); }
+.jab-flow-node--waiting { background: var(--jab-surface-muted); }
+.jab-flow-node--waiting .jab-flow-node__name { color: var(--jab-text-secondary); }
+
+.jab-flow-node__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.jab-flow-node__seq {
+  flex: none;
+  min-width: 22px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--jab-text-muted);
+  background: var(--jab-page-bg);
+  border-radius: 4px;
+}
+.jab-flow-node__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jab-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jab-flow-node__remark { margin-left: 5px; vertical-align: -1px; color: var(--jab-text-faint); }
+
+.jab-flow-node__icon-btn {
+  flex: none;
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--jab-text-muted);
+  cursor: pointer;
+}
+.jab-flow-node__icon-btn:hover { background: var(--jab-page-bg); color: var(--jab-primary); }
+
+.jab-flow-node__row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.jab-flow-node__mine {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; font-size: 10.5px; font-weight: 600;
+  color: var(--jab-primary); background: var(--jab-primary-bg); border-radius: 4px;
+}
+.jab-flow-node__lock { display: inline-flex; color: var(--jab-text-faint); }
+
+.jab-flow-node__person { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.jab-flow-node__person-name {
+  font-size: 12px; color: var(--jab-text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.jab-flow-node__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 26px; padding-top: 6px; border-top: 1px solid var(--jab-border);
+}
+.jab-flow-node__logbook,
+.jab-flow-node__logbook-link {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 130px;
+  font-size: 11.5px; font-family: inherit; color: var(--jab-text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.jab-flow-node__logbook-link {
+  padding: 0; border: 0; background: none; cursor: pointer; color: var(--jab-primary);
+}
+.jab-flow-node__logbook-link:hover { text-decoration: underline; }
+
+/* connection points are visual only (read-only graph) */
+.jab-flow-handle {
+  width: 8px; height: 8px;
+  background: var(--jab-surface);
+  border: 2px solid var(--jab-border-strong);
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .jab-flow { margin: 12px; height: 60vh; }
+  .jab-flow__legend { display: none; }
+}
+
+/* Legend rendered by a host instead of floating over the canvas. */
+.jab-flow__legend--bar {
+  position: static;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}

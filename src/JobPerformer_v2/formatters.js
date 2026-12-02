@@ -89,3 +89,13 @@ export function formatDateTime(value) {
     minute: "2-digit",
   });
 }
+
+/** Activity statuses whose logbook opens in the read-only v2 view instead of the logbook form. */
+export const LVIEW_V2_STATUSES = ["completed", "sent for approval"];
+
+const statusOf = (activity) => (activity?.activityStatus ?? activity?.status ?? "").trim().toLowerCase();
+
+export const isLogbookViewOnly = (activity) => LVIEW_V2_STATUSES.includes(statusOf(activity));
+
+/** A "Not Started" activity has nothing to open yet, so its logbook name is shown as plain text. */
+export const isLogbookOpenable = (activity) => statusOf(activity) !== "not started";

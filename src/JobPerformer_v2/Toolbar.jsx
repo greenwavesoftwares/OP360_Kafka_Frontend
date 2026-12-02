@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import "./Toolbar.css";
 
 const STATUS_FILTERS = ["All", "Running", "Pending", "Completed", "Rejected", "Aborted"];
@@ -32,6 +32,8 @@ export default function Toolbar({
   onStatusFilterChange,
   monthFilter,
   onMonthFilterChange,
+  onRefresh,
+  refreshing = false,
 }) {
   // Normalized once, up front, so every reference below — state reads,
   // handlers, JSX — is guaranteed a real object even if the parent passes
@@ -179,6 +181,19 @@ export default function Toolbar({
           </div>
         )}
       </span>
+
+      {onRefresh && (
+        <button
+          type="button"
+          className="jab-toolbar__more jab-toolbar__refresh"
+          onClick={onRefresh}
+          disabled={refreshing}
+          aria-label="Refresh jobs"
+          title="Refresh jobs"
+        >
+          <RefreshCw size={14} className={refreshing ? "jab-spin" : ""} />
+        </button>
+      )}
     </div>
   );
 }

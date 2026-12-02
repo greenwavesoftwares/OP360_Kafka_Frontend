@@ -3,7 +3,7 @@ import { Play, Square, MessageSquare, Info, UserCheck, Paperclip } from "lucide-
 import Tooltip from "./Tooltip";
 import StatusBadge from "./StatusBadge";
 import Avatar from "./Avatar";
-import { formatDateTime } from "./formatters";
+import { formatDateTime, isLogbookOpenable } from "./formatters";
 import "./ActivityRow.css";
 
 /**
@@ -122,7 +122,7 @@ export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowD
       </td>
 
       <td className="jab-activity-row__muted">
-        {activity.logbook && !locked ? (
+        {activity.logbook && !locked && isLogbookOpenable(activity) ? (
           <button
             type="button"
             className="jab-activity-row__logbook-link"

@@ -1,5 +1,5 @@
 import React from "react";
-import { Wrench, Info, Clock, ListChecks, Hourglass } from "lucide-react";
+import { Wrench, Info, Clock, ListChecks, Hourglass, GitBranch } from "lucide-react";
 import Tooltip from "./Tooltip";
 import StatusBadge from "./StatusBadge";
 import PriorityTag from "./PriorityTag";
@@ -16,7 +16,7 @@ import "./JobCard.css";
 // glance (who's on it right now, how many activities remain) — the
 // full field dump (assigner, approver, exact timestamps, etc.) lives
 // one tap away in DetailPanel via the info button.
-export default function JobCard({ job, isSelected, onSelect, onShowDetail }) {
+export default function JobCard({ job, isSelected, onSelect, onShowDetail, onShowFlow }) {
   const stats = getActivityStats(job); // null = no activity data for this job
   const totalActivities = stats ? stats.total : "—";
   const remaining = stats ? stats.remaining : "—";
@@ -44,6 +44,21 @@ export default function JobCard({ job, isSelected, onSelect, onShowDetail }) {
           </div>
           <span className="jab-job-card__id">{job.jobID}</span>
         </div>
+
+        {onShowFlow && (
+          <Tooltip content="View activity flow">
+            <button
+              className="jab-job-card__detail-btn"
+              aria-label="View activity flow"
+              onClick={(e) => {
+                e.stopPropagation();
+                onShowFlow(job);
+              }}
+            >
+              <GitBranch size={14} />
+            </button>
+          </Tooltip>
+        )}
 
         <Tooltip content="View job details">
           <button

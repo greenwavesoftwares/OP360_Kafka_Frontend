@@ -123,3 +123,22 @@ export async function addUpdateJobDetails(tenantId, job) {
     throw toError(error);
   }
 }
+
+/**
+ * POST /jobperform/sendMailForNextActivities
+ * Mails (and push-notifies) the performers, or the members of the group, of the job's activities that are
+ * available to start. Call it after an activity became Completed. The server works out who to tell.
+ * @returns {Promise<string>} "Mail Sent Successfully"
+ */
+export async function sendMailForNextActivities({ tenantId, jobId }) {
+  try {
+    const { data } = await client.post("/jobperform/sendMailForNextActivities", {
+      tenantid: tenantId,
+      jobid: jobId,
+      token: localStorage.getItem("token") ?? "",
+    });
+    return data;
+  } catch (error) {
+    throw toError(error);
+  }
+}

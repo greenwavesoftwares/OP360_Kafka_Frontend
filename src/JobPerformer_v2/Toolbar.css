@@ -432,3 +432,16 @@
   .jab-toolbar__radio-row { padding: 9px 2px; white-space: nowrap; font-size: 14px; }
   .jab-toolbar__clear { height: 38px; }
 }
+
+/* ---- refresh ---- */
+/* Icon-only, same height as the Filters button, so it sits beside it on desktop and mobile. */
+.jab-toolbar__refresh {
+  padding: 0;
+  gap: 0;
+  aspect-ratio: 1 / 1;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.jab-toolbar__refresh:disabled { opacity: 0.65; cursor: default; }
+.jab-spin { animation: jab-spin 0.8s linear infinite; }
+@keyframes jab-spin { to { transform: rotate(360deg); } }

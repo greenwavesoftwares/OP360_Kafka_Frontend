@@ -9,8 +9,9 @@ import {
   getAllTransactions,
   getQueryResultForGlobalCellUpdate,
 } from "../Logbook/LogbookApi";
-import { emailPerformerForNextActivities, saveUnsavedTransaction, sendEmailNotificationsToReviewJob } from "../JobPerformer/JobHelper";
-import { updateActivityStatus } from "./JobActivityApi_V2";
+import { confirmUnsavedTransaction } from "./unsavedTransaction_V2";
+import { sendJobReviewMail } from "./jobReviewMail_V2";
+import { updateActivityStatus, sendMailForNextActivities } from "./JobActivityApi_V2";
 import { getUserFilter } from "./useJobActivityData";
 import { fetch_lv_info } from "./logbookInfo";
 import { isJobLocked } from "./formatters";
@@ -75,16 +76,14 @@ export async function performActivityAction({ job, activity, action, onMessage =
 
 async function runStopGuards(activity, job, onMessage) {
   // 1. unsaved offline logbook transaction (or another user still saving it)
-  const legacyRow = {
-    jobid: activity.jobId ?? activity.jobID,
-    activityId: activity.activityId,
-    [process.env.REACT_APP_ERRORMSG]: activity.errorMsg,
-    [process.env.REACT_APP_ERRORBY]: activity.errorBy,
-  };
-  const saved = await saveUnsavedTransaction(
-    legacyRow,
-    () => {},
-    (content) => onMessage(content.dialog, content.severity),
+  const saved = await confirmUnsavedTransaction(
+    {
+      jobId: activity.jobId ?? activity.jobID,
+      activityId: activity.activityId,
+      errorMsg: activity.errorMsg,
+      errorBy: activity.errorBy,
+    },
+    onMessage,
   );
   if (saved === false) throw new ActionBlockedError("Logbook transaction is not saved yet.");
 
@@ -181,13 +180,17 @@ async function notifyAfterAction({ job, activity, result, action }) {
   if (result.activityStatus === "Sent For Approval" && activity.approver) {
     await mailActivityReviewer(legacyJob, activity.approver);
   }
+  // The activity is Completed: tell the performers of the activities that can now start.
   if (result.activityStatus === "Completed") {
-    await emailPerformerForNextActivities(legacyJob);
+    await sendMailForNextActivities({
+      tenantId: (await getUserFilter()).tenantId,
+      jobId: activity.jobId ?? activity.jobID ?? job.jobID,
+    });
   }
   // Only when this very action moved the job to "Sent For Approval" (avoids repeat mails).
   if (result.jobStatus === "Sent For Approval" && job.jobStatus !== "Sent For Approval") {
     const jobToMail = await fetchJobDetails(job.jobID);
-    if (jobToMail?.approver) await sendEmailNotificationsToReviewJob([jobToMail], [jobToMail.approver]);
+    if (jobToMail?.approver) await sendJobReviewMail(jobToMail, jobToMail.approver);
   }
 }
 

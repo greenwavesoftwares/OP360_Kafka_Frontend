@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { getJobsByPerformer, getJobById } from "./JobActivityApi_V2";
 import { getTenantID, getUserDetailsByUserID } from "../UserModuleUpdated/UsermoduleApi";
-import { fetchCurrentUser } from "../JobPerformer/JobHelper";
+import { fetchCurrentUser } from "./currentUser_V2";
 
 // Wide fallback window used when no date preset is active (or one side is open).
 const DEFAULT_WINDOW_MONTHS = 12;
@@ -23,6 +23,8 @@ function mapJobDetail(job) {
   return {
     ...job,
     activities: (job.task?.activities ?? []).map(mapActivity),
+    // Edges of the activity flow (source must finish before target starts); empty when the task has none.
+    connections: job.task?.connections ?? [],
   };
 }
 
@@ -75,11 +77,13 @@ export async function getUserFilter() {
 function useAsyncData(loader, enabled, deps) {
   const [state, setState] = useState(IDLE);
   const [tick, setTick] = useState(0);
+  const [refreshing, setRefreshing] = useState(false); // a background reload is in flight
   const silentRef = useRef(false);
 
   useEffect(() => {
     if (!enabled) {
       setState(IDLE);
+      setRefreshing(false);
       return undefined;
     }
 
@@ -87,13 +91,17 @@ function useAsyncData(loader, enabled, deps) {
     silentRef.current = false;
     let cancelled = false;
     if (!silent) setState({ data: null, loading: true, error: null });
+    setRefreshing(silent);
 
     loader()
       .then((data) => {
-        if (!cancelled) setState({ data, loading: false, error: null });
+        if (cancelled) return;
+        setState({ data, loading: false, error: null });
+        setRefreshing(false);
       })
       .catch((e) => {
         if (cancelled) return;
+        setRefreshing(false);
         if (silent) console.error("Background refresh failed:", e); // keep what is on screen
         setState((prev) => (silent ? prev : { data: null, loading: false, error: e.message }));
       });
@@ -109,16 +117,16 @@ function useAsyncData(loader, enabled, deps) {
     setTick((t) => t + 1);
   }, []);
 
-  return { ...state, reload };
+  return { ...state, refreshing, reload };
 }
 
 /**
  * GET /jobactivity/performer/jobs for the given { start, end } range.
  * Either side of `range` may be null/undefined; that side falls back to the default window.
- * @returns {{ jobs: Array, loading: boolean, error: string|null, reload: () => void }}
+ * @returns {{ jobs: Array, loading: boolean, error: string|null, refreshing: boolean, reload: () => void }}
  */
 export function useJobs(range) {
-  const { data, loading, error, reload } = useAsyncData(
+  const { data, loading, error, refreshing, reload } = useAsyncData(
     async () => {
       const startRange = range?.start ?? dayjs().subtract(DEFAULT_WINDOW_MONTHS, "month").toDate();
       const endRange = range?.end ?? dayjs().add(DEFAULT_WINDOW_MONTHS, "month").toDate();
@@ -129,15 +137,15 @@ export function useJobs(range) {
     [range],
   );
 
-  return { jobs: data ?? [], loading, error, reload };
+  return { jobs: data ?? [], loading, error, refreshing, reload };
 }
 
 /**
  * GET /jobactivity/jobs/{jobId}. Idle while `jobId` is falsy.
- * @returns {{ jobDetail: Object|null, loading: boolean, error: string|null, reload: () => void }}
+ * @returns {{ jobDetail: Object|null, loading: boolean, error: string|null, refreshing: boolean, reload: () => void }}
  */
 export function useJobDetail(jobId) {
-  const { data, loading, error, reload } = useAsyncData(
+  const { data, loading, error, refreshing, reload } = useAsyncData(
     async () => {
       const job = await getJobById({ jobId, ...(await getUserFilter()) });
       if (job === null) throw new Error("Job not found");
@@ -147,5 +155,5 @@ export function useJobDetail(jobId) {
     [jobId],
   );
 
-  return { jobDetail: data, loading, error, reload };
+  return { jobDetail: data, loading, error, refreshing, reload };
 }

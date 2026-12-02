@@ -1,19 +1,33 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Toolbar, { EMPTY_MONTH_FILTER } from "./Toolbar";
 import JobsGrid from "./JobsGrid";
-import ActivitiesPanel from "./ActivitiesPanel";
+import ActivitiesPanel, { VIEW_PARAM } from "./ActivitiesPanel";
 import DetailPanel from "./DetailPanel";
-import { getCustomRange, getMonthRange, getTodayRange, isDateWithinRange, isJobLocked, isMyActivity } from "./formatters";
+import JobFlowDialog from "./JobFlowDialog";
+import {
+  getCustomRange,
+  getMonthRange,
+  getTodayRange,
+  isDateWithinRange,
+  isJobLocked,
+  isLogbookOpenable,
+  isLogbookViewOnly,
+  isMyActivity,
+} from "./formatters";
 import { useJobs, useJobDetail, getUserFilter } from "./useJobActivityData";
 import { fetch_lv_info } from "./logbookInfo";
 import { ACTION, performActivityAction } from "./activityActions";
 import { uploadAttachment } from "./AttachmentApi_V2";
-import { fetchCurrentUser } from "../JobPerformer/JobHelper";
+import { fetchCurrentUser } from "./currentUser_V2";
 import ConfirmActionDialog from "./ConfirmActionDialog";
+import BlockedBySequenceDialog from "./BlockedBySequenceDialog";
 import SnackbarComponent from "../components/shared/snackbar/customSnackbar";
 import "./tokens.css";
 import "./JobActivityBoard.css";
+import { GreenWaveLoaderOverlay } from "../components/shared/loader/GreenWaveLoader";
+import { Dialog } from "primereact/dialog";
+import LViewWithPropsV2 from "../Logbook/View/LViewWithProps"; // TODO: confirm the path of the v2 logbook view
 
 // Top-level page.
 //
@@ -63,16 +77,46 @@ function matchesQuery(job, query) {
   return [job.jobName, job.jobID, job.instrument].some((v) => (v || "").toLowerCase().includes(q));
 }
 
+const JOB_PARAM = "job";
+// One-shot fallback for when the logbook form returns here with a hard-coded path
+// (no ?job= in the URL): we remember the job just before leaving and restore it once.
+const RETURN_JOB_KEY = "jab:returnJobId";
+
 export default function JobActivityBoard() {
   const navigate = useNavigate();
   const [loadingBackdrop, setLoadingBackdrop] = useState(false);
-  const [selectedJobId, setSelectedJobId] = useState(null);
+  // The open job lives in the URL (?job=<id>) so it survives navigating to the
+  // logbook form and pressing Back: the browser returns to /workflow/performer?job=<id>.
+  // replace:true keeps one history entry for this page instead of stacking one per click.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedJobId = searchParams.get(JOB_PARAM);
+  const setSelectedJobId = useCallback(
+    (id) =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (id) next.set(JOB_PARAM, id);
+          else {
+            next.delete(JOB_PARAM);
+            next.delete(VIEW_PARAM); // the list/flow choice belongs to an open job
+          }
+          return next;
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
+  );
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [monthFilter, setMonthFilter] = useState(EMPTY_MONTH_FILTER);
   const [detail, setDetail] = useState(null); // { kind: 'job' | 'activity', item }
+  const [flowJob, setFlowJob] = useState(null); // job whose read-only flow popup is open
+  const closeFlow = useCallback(() => setFlowJob(null), []); // stable: the popup's effect depends on it
   const [busyActivityId, setBusyActivityId] = useState(null); // activity with a start/stop request in flight
   const [pendingAction, setPendingAction] = useState(null); // { job, activity, action } waiting for confirmation
+  const [blockedStart, setBlockedStart] = useState(null); // { job, activity } whose start is blocked by sequence
+  const closeBlocked = useCallback(() => setBlockedStart(null), []);
+  const [lviewTarget, setLviewTarget] = useState(null); // { jobId, activityId } whose read-only v2 logbook view is open
   const [snack, setSnack] = useState({ open: false, dialog: "", severity: "success" });
   const currentPerformer = useMemo(() => ({ name: fetchCurrentUser(), type: "Individual" }), []);
 
@@ -82,10 +126,10 @@ export default function JobActivityBoard() {
   const monthRange = useMemo(() => getRangeForPreset(monthFilter), [monthFilter]);
 
   // Job list: refetched whenever the date range changes.
-  const { jobs, loading: jobsLoading, error: jobsError, reload: reloadJobs } = useJobs(monthRange);
+  const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs } = useJobs(monthRange);
 
   // Selected job: fetched (with its activities) whenever a card is opened.
-  const { jobDetail, loading: detailLoading, error: detailError, reload: reloadJobDetail } = useJobDetail(selectedJobId);
+  const { jobDetail, loading: detailLoading, error: detailError, refreshing: detailRefreshing, reload: reloadJobDetail } = useJobDetail(selectedJobId);
 
   const filteredJobs = useMemo(
     () =>
@@ -161,7 +205,7 @@ export default function JobActivityBoard() {
     }
     // Blocked by sequence (previous activities not finished): tell the user instead of calling the API.
     if (action === ACTION.START && !activity.enableActivityPerformance) {
-      showSnack("Unable to start due to sequence", "error");
+      setBlockedStart({ job, activity }); // shows which earlier activities must finish first
       return;
     }
     // Every start / restart / complete is confirmed first.
@@ -210,6 +254,25 @@ export default function JobActivityBoard() {
     return (live.activityStatus || "").trim().toLowerCase() === "started" && mine;
   };
 
+  useEffect(() => {
+    // Back from the logbook without ?job= in the URL: reopen the job we left from.
+    let saved = null;
+    try {
+      saved = sessionStorage.getItem(RETURN_JOB_KEY);
+      sessionStorage.removeItem(RETURN_JOB_KEY);
+    } catch (e) {
+      /* storage unavailable */
+    }
+    if (saved && !searchParams.get(JOB_PARAM)) setSelectedJobId(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Manual refresh of the open job's activities; also updates the list data behind the header and cards.
+  const handleRefreshActivities = () => {
+    reloadJobDetail();
+    reloadJobs();
+  };
+
   const closeJob = () => {
     enableFlagsRef.current = { jobId: null, flags: {} };
     setSelectedJobId(null);
@@ -220,6 +283,13 @@ export default function JobActivityBoard() {
   // remember the date filter, then open the logbook form page.
   async function handleLinkClick(row) {
     if (isJobLocked(selectedJob)) return; // logbook is not available for Rejected / Aborted jobs
+    if (!isLogbookOpenable(row)) return; // Not Started: nothing to open yet
+    // Completed / Sent For Approval: read-only v2 view in a dialog, no redirect to the logbook form.
+    if (isLogbookViewOnly(row)) {
+      setLviewTarget({ jobId: row.jobID ?? row.jobId ?? selectedJobId, activityId: row.activityId });
+      return;
+    }
+    // Started (and anything else): unchanged, open the logbook form.
     setLoadingBackdrop(true);
     try {
       // The board has no tabs; the only "selected date" is a custom range start.
@@ -229,7 +299,15 @@ export default function JobActivityBoard() {
       selectedDate?.length > 0 &&
         sessionStorage.setItem(process.env.REACT_APP_SELECTEDDATEINPERFORMER, selectedDate);
 
-      navigate("/workflow/LogbookForm", { state: lv_info }); // navigate to the logbook page
+      try {
+        sessionStorage.setItem(RETURN_JOB_KEY, selectedJobId);
+      } catch (e) {
+        /* storage unavailable */
+      }
+      // returnTo lets the logbook page send the user straight back to this job.
+      navigate("/workflow/LogbookForm", {
+        state: { ...lv_info, returnTo: `/workflow/performer?${JOB_PARAM}=${encodeURIComponent(selectedJobId)}${searchParams.get(VIEW_PARAM) ? `&${VIEW_PARAM}=${encodeURIComponent(searchParams.get(VIEW_PARAM))}` : ""}` },
+      }); // navigate to the logbook page
     } catch (e) {
       console.error("Could not open logbook:", e);
     } finally {
@@ -255,6 +333,8 @@ export default function JobActivityBoard() {
               onStatusFilterChange={setStatusFilter}
               monthFilter={monthFilter}
               onMonthFilterChange={setMonthFilter}
+              onRefresh={reloadJobs}
+              refreshing={jobsRefreshing}
             />
           )}
         </header>
@@ -273,6 +353,7 @@ export default function JobActivityBoard() {
               selectedJobId={selectedJobId}
               onSelectJob={(job) => setSelectedJobId(job.jobID)}
               onShowDetail={(job) => setDetail({ kind: "job", item: job })}
+              onShowFlow={setFlowJob}
             />
           </>
         )}
@@ -287,17 +368,19 @@ export default function JobActivityBoard() {
             onShowDetail={(activity) => setDetail({ kind: "activity", item: activity })}
             onLogbookClick={handleLinkClick}
             onBack={closeJob}
+            onRefresh={handleRefreshActivities}
+            refreshing={detailRefreshing}
             currentPerformer={currentPerformer}
             busyActivityId={busyActivityId}
           />
         )}
       </div>
 
-      {loadingBackdrop && (
-        <div className="jab-board__backdrop" role="status" aria-label="Loading">
-          <div className="jab-board__spinner" />
-        </div>
-      )}
+      <GreenWaveLoaderOverlay
+        show={loadingBackdrop}
+        caption="Opening logbook"
+        loaderProps={{ size: 160 }}
+      />
 
       <ConfirmActionDialog
         pending={pendingAction}
@@ -306,12 +389,26 @@ export default function JobActivityBoard() {
         onCancel={handleCancelAction}
       />
 
+      <BlockedBySequenceDialog blocked={blockedStart} onClose={closeBlocked} />
+
       <SnackbarComponent
         openPopup={snack.open}
         setOpenPopup={(open) => setSnack((prev) => ({ ...prev, open }))}
         dialogMessage={snack.dialog}
         snackbarSeverity={snack.severity}
       />
+
+      <JobFlowDialog job={flowJob} onClose={closeFlow} />
+
+      <Dialog
+        visible={Boolean(lviewTarget)}
+        onHide={() => setLviewTarget(null)}
+        maximizable
+        blockScroll
+        style={{ width: "90vw" }}
+      >
+        {lviewTarget && <LViewWithPropsV2 jobId={lviewTarget.jobId} activityId={lviewTarget.activityId} />}
+      </Dialog>
 
       {detail && (
         <DetailPanel

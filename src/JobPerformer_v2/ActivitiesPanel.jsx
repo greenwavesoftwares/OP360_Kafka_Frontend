@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock } from "lucide-react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock, List, GitBranch, RefreshCw } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
 import StatusBadge from "./StatusBadge";
@@ -15,6 +16,15 @@ import ActivityFilterBar, {
 } from "./ActivityFilterBar";
 import { isMyActivity, isJobLocked } from "./formatters";
 import "./ActivitiesPanel.css";
+import SectionLoader from "./SectionLoader";
+
+// The flow view pulls in React Flow, so it is only downloaded when someone opens it.
+const ActivityFlow = lazy(() => import("./ActivityFlow"));
+
+// Which presentation of the activities is shown. Kept in the URL (?view=flow) so it survives the trip to the
+// logbook form and back, like ?job= does.
+export const VIEW_PARAM = "view";
+const VIEWS = { LIST: "list", FLOW: "flow" };
 
 const COLUMNS = ["Seq", "Activity", "Performer", "Reviewer", "Logbook", "Sched. start", "Sched. end", "Actual start", "Actual end", "Status", "Actions", ""];
 
@@ -34,12 +44,34 @@ const COLUMN_FILTER_FIELDS = {
   Status: { key: "status", label: "Status", align: "right" },
 };
 
-function BackButton({ onBack }) {
+function RefreshButton({ onRefresh, refreshing = false }) {
   return (
+    <button
+      type="button"
+      className="jab-activities-panel__refresh"
+      onClick={onRefresh}
+      disabled={refreshing}
+      aria-label="Refresh activities"
+      title="Refresh activities"
+    >
+      <RefreshCw size={14} className={refreshing ? "jab-spin" : ""} />
+    </button>
+  );
+}
+
+function BackButton({ onBack, onRefresh, refreshing = false }) {
+  const back = (
     <button type="button" className="jab-activities-panel__back" onClick={onBack}>
       <ArrowLeft size={14} />
       Back to jobs
     </button>
+  );
+  if (!onRefresh) return back;
+  return (
+    <div className="jab-activities-panel__topbar">
+      {back}
+      <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />
+    </div>
   );
 }
 
@@ -55,10 +87,24 @@ export default function ActivitiesPanel({
   onShowDetail,
   onLogbookClick,
   onBack,
+  onRefresh,
+  refreshing = false,
   currentPerformer,
   busyActivityId = null, // activity whose start/stop request is in flight
 }) {
   const [filters, setFilters] = useState(EMPTY_ACTIVITY_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get(VIEW_PARAM) === VIEWS.FLOW ? VIEWS.FLOW : VIEWS.LIST;
+  const setView = (next) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === VIEWS.FLOW) params.set(VIEW_PARAM, next);
+        else params.delete(VIEW_PARAM);
+        return params;
+      },
+      { replace: true },
+    );
 
   // Reset filters whenever a different job is opened, so a filter set on
   // one job can't silently hide every row of the next one.
@@ -74,14 +120,21 @@ export default function ActivitiesPanel({
   const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
   const filteredActivities = useMemo(() => applyActivityFilters(activities, filters), [activities, filters]);
 
-  if (loading || error) {
+  if (loading) {
     return (
-      <div className="jab-activities-panel jab-activities-panel--empty" role={error ? "alert" : "status"}>
+      <div className="jab-activities-panel">
         <BackButton onBack={onBack} />
-        <p className="jab-activities-panel__empty-title">
-          {error ? "Couldn't load activities" : "Loading activities…"}
-        </p>
-        {error && <p className="jab-activities-panel__empty-sub">{error}</p>}
+        <SectionLoader text="Loading activities…" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="jab-activities-panel jab-activities-panel--empty" role="alert">
+        <BackButton onBack={onBack} onRefresh={onRefresh} refreshing={refreshing} />
+        <p className="jab-activities-panel__empty-title">Couldn't load activities</p>
+        <p className="jab-activities-panel__empty-sub">{error}</p>
       </div>
     );
   }
@@ -167,6 +220,48 @@ export default function ActivitiesPanel({
         </div>
       )}
 
+      <div className="jab-activities-panel__viewbar">
+        {hasActivities ? (
+          <div className="jab-view-toggle" role="group" aria-label="Activity view">
+            <button
+              type="button"
+              className={`jab-view-toggle__btn ${view === VIEWS.LIST ? "jab-view-toggle__btn--on" : ""}`}
+              aria-pressed={view === VIEWS.LIST}
+              onClick={() => setView(VIEWS.LIST)}
+            >
+              <List size={14} />
+              List
+            </button>
+            <button
+              type="button"
+              className={`jab-view-toggle__btn ${view === VIEWS.FLOW ? "jab-view-toggle__btn--on" : ""}`}
+              aria-pressed={view === VIEWS.FLOW}
+              onClick={() => setView(VIEWS.FLOW)}
+            >
+              <GitBranch size={14} />
+              Flow
+            </button>
+          </div>
+
+        ) : null}
+        {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />}
+      </div>
+
+      {view === VIEWS.FLOW && hasActivities ? (
+        <Suspense fallback={<SectionLoader text="Loading flow…" />}>
+          <ActivityFlow
+            activities={activities}
+            connections={job.connections}
+            locked={locked}
+            busyActivityId={busyActivityId}
+            onAdvance={advance}
+            onAttachFile={attach}
+            onShowDetail={onShowDetail}
+            onLogbookClick={onLogbookClick}
+          />
+        </Suspense>
+      ) : (
+        <>
       {/* Mobile-only strip — hidden by CSS once the table (with its own
           header-anchored filter chips below) is in view. */}
       {hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
@@ -256,6 +351,8 @@ export default function ActivitiesPanel({
         ))}
         {emptyMessage && <div className="jab-activities-panel__no-activities">{emptyMessage}</div>}
       </div>
+        </>
+      )}
     </div>
   );
 }

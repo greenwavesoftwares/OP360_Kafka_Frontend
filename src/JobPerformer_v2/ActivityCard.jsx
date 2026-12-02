@@ -4,7 +4,7 @@ import Tooltip from "./Tooltip";
 import StatusBadge from "./StatusBadge";
 import Avatar from "./Avatar";
 import { ActivityActions } from "./ActivityRow";
-import { formatDateTime } from "./formatters";
+import { formatDateTime, isLogbookOpenable } from "./formatters";
 import "./ActivityCard.css";
 
 // One card = one ActivityDetails record belonging to the selected
@@ -71,7 +71,7 @@ export default function ActivityCard({ activity, onAdvance, onAttachFile, onShow
       <div className="jab-activity-card__meta">
         <div className="jab-activity-card__meta-item">
           <Wrench size={12} />
-          {activity.logbook && !locked ? (
+          {activity.logbook && !locked && isLogbookOpenable(activity) ? (
             <button
               type="button"
               className="jab-activity-card__logbook-link"

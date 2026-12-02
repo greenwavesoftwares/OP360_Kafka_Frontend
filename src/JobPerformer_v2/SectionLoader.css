@@ -1,0 +1,21 @@
+.jab-section-loader {
+  grid-column: 1 / -1; /* span the whole jobs grid; harmless elsewhere */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 16px;
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-lg);
+  box-shadow: var(--jab-shadow-xs);
+}
+
+.jab-section-loader__text {
+  margin: 0;
+  font-family: var(--jab-font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jab-text-secondary);
+}

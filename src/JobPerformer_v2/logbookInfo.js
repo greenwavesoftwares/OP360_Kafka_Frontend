@@ -3,7 +3,7 @@
 import { getFormInfoByFormName } from "../Logbook/LogbookApi";
 import { getData } from "../Logbook/OfflineLogbook/indexedDb";
 import { formatDatetime } from "../JobAssign/helper";
-import { fetchCurrentUser } from "../JobPerformer/JobHelper";
+import { fetchCurrentUser } from "./currentUser_V2";
 
 const env = process.env;
 
