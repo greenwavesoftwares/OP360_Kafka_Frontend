@@ -23,23 +23,21 @@ import {
   Popover,
   Slide,
   Snackbar,
-  TextField, // Badge component, renamed to avoid conflict
+  // Badge component is renamed to avoid conflict
   Tooltip, // Tooltip component for displaying additional info
   useMediaQuery, // Hook for handling responsive design
 } from "@mui/material";
 
-import MuiAppBar from "@mui/material/AppBar"; // AppBar component
 import Box from "@mui/material/Box"; // Box component for layout
 import CssBaseline from "@mui/material/CssBaseline"; // CSS baseline for consistent styling
 import Divider from "@mui/material/Divider"; // Divider component for separating content
-import MuiDrawer from "@mui/material/Drawer"; // Drawer component for side navigation
 import IconButton from "@mui/material/IconButton"; // Icon button component
 import List from "@mui/material/List"; // List component for displaying lists
 import ListItem from "@mui/material/ListItem"; // List item component
 import ListItemButton from "@mui/material/ListItemButton"; // Button for list items
 import ListItemIcon from "@mui/material/ListItemIcon"; // Icon for list items
 import ListItemText from "@mui/material/ListItemText"; // Text for list items
-import { styled, useTheme } from "@mui/material/styles"; // Styling utilities from Material-UI
+import { useTheme } from "@mui/material/styles"; // Theme hook from Material-UI
 import Toolbar from "@mui/material/Toolbar"; // Toolbar component
 import Typography from "@mui/material/Typography"; // Typography component for text styles
 import * as React from "react"; // Importing React library
@@ -82,6 +80,42 @@ import { userHasPageAccess } from "./MenubarHelper";
 import { initializePWAInstallPrompt, installPWA } from "../pwa/installPrompt";
 import InstallDesktopIcon from "@mui/icons-material/InstallDesktop";
 import { isInStandaloneMode } from "../pwa/iosInstall";
+import {
+  AppBar,
+  COLORS,
+  CssTextField,
+  Drawer,
+  DrawerHeader,
+  SidebarHeader,
+  circleIconSx,
+  menuToggleButtonSx,
+  menuToggleIconSx,
+  desktopAppBarSx,
+  desktopDrawerSx,
+  dividerSx,
+  drawerWidth,
+  expandButtonSx,
+  brandAccentSx,
+  brandLockupSx,
+  brandLogoSx,
+  brandNameSx,
+  linkStyle,
+  menuDividerSx,
+  navButtonSx,
+  navIconSx,
+  navItemSx,
+  navBadgeSx,
+  navLabelSx,
+  navTextSx,
+  noResultsChipSx,
+  searchInputProps,
+  stickySectionStyle,
+  surfaceColor,
+  userAvatarSx,
+  userMenuIconSx,
+  userMenuItemSx,
+  userNameButtonSx,
+} from "./MenubarStyles"; // All menubar styling lives here
 
 // Environment variables to fetch tenant ID and user ID from session storage
 const REACT_APP_TENANTID = process.env.REACT_APP_TENANTID; // Tenant ID from environment variables
@@ -90,104 +124,6 @@ const REACT_APP_USERID = process.env.REACT_APP_USERID; // User ID from environme
 // Adding solid icons to the FontAwesome library
 library.add(fas);
 
-// Setting the width for the drawer
-const drawerWidth = 240;
-
-// Function to define styles for opened drawer
-const openedMixin = (theme) => ({
-  width: drawerWidth,
-  transition: theme.transitions.create("width", {
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.enteringScreen,
-  }),
-  overflowX: " hidden",
-});
-//CssTextfield is used in searchbar to search reports
-const CssTextField = styled(TextField)({
-  "& label.Mui-focused": {
-    color: "white",
-  },
-  "& label.MuiInputLabel-root": {
-    color: "white",
-  },
-  "& label..MuiInputLabel-filled": {
-    color: "white",
-  },
-  "& .MuiInput-underline:after": {
-    borderBottomColor: "#B2BAC2",
-  },
-  "& .MuiOutlinedInput-root": {
-    "& fieldset": {
-      borderColor: "#E0E3E7",
-    },
-    "&:hover fieldset": {
-      borderColor: "#B2BAC2",
-    },
-    "&.Mui-focused fieldset": {
-      borderColor: "#6F7E8C",
-    },
-  },
-});
-
-// Function to define styles for closed drawer
-const closedMixin = (theme) => ({
-  transition: theme.transitions.create("width", {
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.leavingScreen,
-  }),
-  overflowX: "hidden",
-  width: `calc(${theme.spacing(7)} + 1px)`,
-  [theme.breakpoints.up("sm")]: {
-    width: `calc(${theme.spacing(8)} + 1px)`,
-  },
-});
-
-// Styled component for the drawer header
-const DrawerHeader = styled("div")(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "flex-end",
-  padding: theme.spacing(0, 1),
-  // necessary for content to be below app bar
-  ...theme.mixins.toolbar,
-}));
-
-// Styled component for the app bar
-const AppBar = styled(MuiAppBar, {
-  shouldForwardProp: (prop) => prop !== "open",
-})(({ theme, open }) => ({
-  zIndex: theme.zIndex.drawer + 1,
-  transition: theme.transitions.create(["width", "margin"], {
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.leavingScreen,
-  }),
-  ...(open && {
-    marginLeft: drawerWidth,
-    width: `calc(100% - ${drawerWidth}px)`,
-    transition: theme.transitions.create(["width", "margin"], {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen,
-    }),
-  }),
-}));
-
-// Styled component for the drawer
-const Drawer = styled(MuiDrawer, {
-  shouldForwardProp: (prop) => prop !== "open",
-})(({ theme, open }) => ({
-  width: drawerWidth,
-  flexShrink: 0,
-  whiteSpace: "nowrap",
-  boxSizing: "border-box",
-  ...(open && {
-    ...openedMixin(theme),
-    "& .MuiDrawer-paper": openedMixin(theme),
-  }),
-  ...(!open && {
-    ...closedMixin(theme),
-    "& .MuiDrawer-paper": closedMixin(theme),
-  }),
-}));
 /**
  * Component to render Menubar
  */
@@ -580,6 +516,24 @@ export default function MiniDrawer({ children }) {
     }
   };
   const location = useLocation();
+
+  // Count shown on the badge of each menu entry (undefined = no badge)
+  const getBadgeCount = (path) => {
+    switch (path) {
+      case menusWithModification.performer:
+        return badgeDetails?.activitiesToPerformCount;
+      case menusWithModification.reports:
+        return badgeDetails?.reportsCount;
+      case menusWithModification.taskReviewer:
+        return badgeDetails?.tasksToReviewCount;
+      case menusWithModification.activityReviewer:
+        return badgeDetails?.activitiesToReviewCount;
+      case menusWithModification.jobReviewer:
+        return badgeDetails?.jobsToReviewCount;
+      default:
+        return undefined;
+    }
+  };
   // Function to render a tree of list items
   const renderTree = (items) => {
     // Map over each item in the items array
@@ -600,10 +554,7 @@ export default function MiniDrawer({ children }) {
               {/* // Render a ListItem component */}
               <ListItem
                 // Apply styles based on whether the item is selected
-                sx={{
-                  borderLeft: isSelected ? " 5px solid #4097FF" : "none",
-                  background: isSelected ? "#4a5b64" : "inherit",
-                }}
+                sx={navItemSx(isSelected)}
                 // Add a class name for styling
                 className="menuTree scrollBarHide"
               >
@@ -618,6 +569,7 @@ export default function MiniDrawer({ children }) {
                   ) ? (
                     // If the item is already opened, render a button to close it
                     <ListItemButton
+                      sx={expandButtonSx}
                       onClick={() => {
                         fetchStatus();
                         setOpenedChild([]);
@@ -628,6 +580,7 @@ export default function MiniDrawer({ children }) {
                   ) : (
                     // If the item is not opened, render a button to open it
                     <ListItemButton
+                      sx={expandButtonSx}
                       onClick={() => {
                         fetchStatus();
                         setOpenedChild([...openedChild, item]);
@@ -642,12 +595,7 @@ export default function MiniDrawer({ children }) {
 
                   {/* // Render a ListItemButton with a custom style */}
                   <ListItemButton
-                    sx={{
-                      minHeight: 48,
-                      justifyContent: open ? "initial" : "center",
-                      color: isSelected ? "#4097FF" : "",
-                      marginLeft: isSelected ? "-5px" : "",
-                    }}
+                    sx={navButtonSx(isSelected, open)}
                     // Handle click event to navigate to the item's path
                     onClick={() => {
                       fetchStatus();
@@ -656,7 +604,7 @@ export default function MiniDrawer({ children }) {
                   >
                     <Link
                       href={item.path}
-                      style={{ textDecoration: "none", color: "black" }}
+                      style={linkStyle}
                       onClick={(event) => {
                         event.preventDefault();
                       }}
@@ -665,65 +613,19 @@ export default function MiniDrawer({ children }) {
                       {item.logo && (
                         // Render a ListItemIcon with a custom style
                         <ListItemIcon
-                          sx={{
-                            minWidth: 0,
-                            mr: open ? 3 : "auto",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            color: isSelected ? "#4097FF" : "",
-                            width: "1rem",
-                          }}
+                          sx={navIconSx(isSelected, open)}
                         >
                           {/* // Render a FontAwesomeIcon with a badge based on the item label */}
-                          {item.path === menusWithModification.performer ? (
+                          {getBadgeCount(item.path) !== undefined ? (
                             <MuiBadge
-                              badgeContent={
-                                badgeDetails?.activitiesToPerformCount
-                              }
-                              color="info"
-                              max={9999}
+                              badgeContent={getBadgeCount(item.path)}
+                              max={999}
+                              sx={navBadgeSx(subscriptionStatus)}
                             >
-                              <FontAwesomeIcon color="white" icon={item.logo} />
-                            </MuiBadge>
-                          ) : item.path === menusWithModification.reports ? (
-                            <MuiBadge
-                              badgeContent={badgeDetails?.reportsCount}
-                              color="info"
-                              max={9999}
-                            >
-                              <FontAwesomeIcon color="white" icon={item.logo} />
-                            </MuiBadge>
-                          ) : item.path ===
-                            menusWithModification.taskReviewer ? (
-                            <MuiBadge
-                              badgeContent={badgeDetails?.tasksToReviewCount}
-                              max={9999}
-                              color="info"
-                            >
-                              <FontAwesomeIcon color="white" icon={item.logo} />
-                            </MuiBadge>
-                          ) : item.path ===
-                            menusWithModification.activityReviewer ? (
-                            <MuiBadge
-                              badgeContent={
-                                badgeDetails?.activitiesToReviewCount
-                              }
-                              max={9999}
-                              color="info"
-                            >
-                              <FontAwesomeIcon color="white" icon={item.logo} />
-                            </MuiBadge>
-                          ) : item.path ===
-                            menusWithModification.jobReviewer ? (
-                            <MuiBadge
-                              badgeContent={badgeDetails?.jobsToReviewCount}
-                              color="info"
-                              max={9999}
-                            >
-                              <FontAwesomeIcon color="white" icon={item.logo} />
+                              <FontAwesomeIcon icon={item.logo} />
                             </MuiBadge>
                           ) : (
-                            <FontAwesomeIcon color="white" icon={item.logo} />
+                            <FontAwesomeIcon icon={item.logo} />
                           )}
                         </ListItemIcon>
                       )}
@@ -732,7 +634,7 @@ export default function MiniDrawer({ children }) {
                     {open ? (
                       <Link
                         href={item.path}
-                        style={{ textDecoration: "none", color: "black" }}
+                        style={linkStyle}
                         onClick={(event) => {
                           event.preventDefault();
                         }}
@@ -740,14 +642,13 @@ export default function MiniDrawer({ children }) {
                         <ListItemText
                           primary={
                             // Check if the item label is one of the special cases
-                            <Typography sx={{ color: "#ffffffe8" }}>
+                            <Typography
+                              sx={navTextSx(isSelected)}
+                            >
                               {item.label}
                             </Typography>
                           }
-                          sx={{
-                            opacity: open ? 1 : 0,
-                            whiteSpace: open ? "pre-wrap" : "none",
-                          }}
+                          sx={navLabelSx(open)}
                         />
                       </Link>
                     ) : (
@@ -756,10 +657,7 @@ export default function MiniDrawer({ children }) {
                           // Check if the item label is one of the special cases
                           item.label
                         }
-                        sx={{
-                          opacity: open ? 1 : 0,
-                          whiteSpace: open ? "pre-wrap" : "none",
-                        }}
+                        sx={navLabelSx(open)}
                       />
                     )}
                   </ListItemButton>
@@ -794,20 +692,13 @@ export default function MiniDrawer({ children }) {
     const menuItems = menuJson;
 
     return (
-      <Box
-        sx={{
-          background:
-            subscriptionStatus === 2 || subscriptionStatus === 3
-              ? "rgb(90, 7, 7)"
-              : "#263238",
-        }}
-      >
+      <Box sx={{ background: surfaceColor(subscriptionStatus) }}>
         {menuItems?.map((menuItem, index) =>
           menuItem.path === menusWithModification.userProfile ? (
             <Box key={index}>
               <Link
                 href={menuItem.path}
-                style={{ textDecoration: "none", color: "black" }}
+                style={linkStyle}
                 onClick={(event) => {
                   event.preventDefault();
 
@@ -820,29 +711,17 @@ export default function MiniDrawer({ children }) {
                 }}
               >
                 <MenuItem
-                  sx={{
-                    borderLeft:
-                      location.pathname === menusWithModification.userProfile
-                        ? " 5px solid #4097FF"
-                        : "none",
-                    background:
-                      location.pathname === menusWithModification.userProfile
-                        ? "#4a5b64"
-                        : "",
-                  }}
+                  sx={userMenuItemSx(location.pathname === menusWithModification.userProfile)}
                 >
-                  <ListItemIcon>
-                    <FontAwesomeIcon color="white" icon={menuItem.logo} />
+                  <ListItemIcon sx={userMenuIconSx}>
+                    <FontAwesomeIcon icon={menuItem.logo} />
                   </ListItemIcon>
-                  <Typography sx={{ color: "white" }}>
+                  <Typography sx={{ color: COLORS.text }}>
                     {menuItem.label}
                   </Typography>
                 </MenuItem>
                 <Divider
-                  sx={{
-                    borderColor: "#ffffff30",
-                    margin: "3px 0px !important",
-                  }}
+                  sx={menuDividerSx}
                 />
               </Link>
             </Box>
@@ -850,7 +729,7 @@ export default function MiniDrawer({ children }) {
             <Box key={index}>
               <Link
                 href={menuItem.path}
-                style={{ textDecoration: "none", color: "black" }}
+                style={linkStyle}
                 onClick={(event) => {
                   event.preventDefault();
                   menuItem?.path &&
@@ -862,29 +741,17 @@ export default function MiniDrawer({ children }) {
                 }}
               >
                 <MenuItem
-                  sx={{
-                    borderLeft:
-                      location.pathname === menusWithModification.admin
-                        ? " 5px solid #4097FF"
-                        : "none",
-                    background:
-                      location.pathname === menusWithModification.admin
-                        ? "#4a5b64"
-                        : "",
-                  }}
+                  sx={userMenuItemSx(location.pathname === menusWithModification.admin)}
                 >
-                  <ListItemIcon>
-                    <FontAwesomeIcon color="white" icon={menuItem.logo} />
+                  <ListItemIcon sx={userMenuIconSx}>
+                    <FontAwesomeIcon icon={menuItem.logo} />
                   </ListItemIcon>
-                  <Typography sx={{ color: "white" }}>
+                  <Typography sx={{ color: COLORS.text }}>
                     {menuItem.label}
                   </Typography>
                 </MenuItem>
                 <Divider
-                  sx={{
-                    borderColor: "#ffffff30",
-                    margin: "3px 0px !important",
-                  }}
+                  sx={menuDividerSx}
                 />
               </Link>
             </Box>
@@ -895,10 +762,10 @@ export default function MiniDrawer({ children }) {
             await handleLogout();
           }}
         >
-          <ListItemIcon>
-            <LogoutIcon sx={{ color: "white" }} fontSize="small" />
+          <ListItemIcon sx={userMenuIconSx}>
+            <LogoutIcon sx={{ color: COLORS.icon }} fontSize="small" />
           </ListItemIcon>
-          <Typography sx={{ color: "white" }}>Logout</Typography>
+          <Typography sx={{ color: COLORS.text }}>Logout</Typography>
         </MenuItem>
       </Box>
     );
@@ -938,14 +805,7 @@ export default function MiniDrawer({ children }) {
         <AppBar
           position="fixed"
           open={open}
-          sx={{
-            zIndex: 500,
-            background:
-              subscriptionStatus === 2 || subscriptionStatus === 3
-                ? "rgb(90, 7, 7)"
-                : "#263238",
-            boxShadow: "none",
-          }}
+          sx={desktopAppBarSx(subscriptionStatus)}
           // sx={{ zIndex: 500, background: "#522424ff", boxShadow: "none" }}
         >
           {/* Mobile toolbar */}
@@ -983,101 +843,44 @@ export default function MiniDrawer({ children }) {
                 ? "muiMeunuBarZIndexRedBG"
                 : "muiMeunuBarZIndex"
             }
-            sx={{
-              background:
-                subscriptionStatus === 2 || subscriptionStatus === 3
-                  ? "rgb(90, 7, 7)"
-                  : "#263238",
-            }}
+            sx={desktopDrawerSx(subscriptionStatus)}
           >
             {/* Fixed section at the top of the drawer */}
             <div
               className="fixedSection"
-              style={{
-                position: "sticky",
-                top: "0",
-                left: "0",
-                background:
-                  subscriptionStatus === 2 || subscriptionStatus === 3
-                    ? "rgb(90, 7, 7)"
-                    : "#263238",
-                zIndex: "+1",
-              }}
+              style={stickySectionStyle(subscriptionStatus, "top")}
             >
-              {/* Drawer header with menu icon and close icon */}
-              <DrawerHeader variant="permanent">
-                <>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      marginLeft: open ? "1rem" : 0,
-                    }}
-                  >
-                    {/* <img
-                      src={GwLogo}
-                      alt="GwLogo"
-                      style={{ width: "2.4rem", height: "2.4rem" }}
-                    /> */}
-                    <div>
-                      <Chip
-                        label="Operations360"
-                        size="medium"
-                        sx={{
-                          backgroundColor: "#3c4a52", // Set to a light color for dark backgrounds
-                          color: "white", // Text color for contrast
-                          //border: "1px solid #ddd" // Optional border for emphasis
-                        }}
-                        avatar={
-                          <img
-                            src={GwWhiteLogo}
-                            alt="GwLogo"
-                            style={{ width: "2rem", height: "2rem" }}
-                          />
-                        }
-                      />
-                    </div>
-                  </div>
-                  {/* Menu icon button */}
-                  <IconButton
-                    color="inherit"
-                    aria-label="open drawer"
-                    onClick={handleDrawerOpen}
-                    //edge="start"
-                    sx={{
-                      marginLeft: "1.1rem",
-                      //...(open && { display: "none" }),
-                    }}
-                  >
-                    {" "}
-                    {menuShow && (
-                      <MenuIcon
-                        sx={{
-                          color: "#fff",
-                          background: "#36444a",
-                          padding: "0.2rem",
-                          borderRadius: "50%",
-                          width: "1.3em",
-                          height: "1.3em",
-                        }}
-                      />
-                    )}
-                  </IconButton>
-                </>
-                {/* Close icon */}
-                {!menuShow && (
-                  <IconButton onClick={handleDrawerClose}>
-                    {theme.direction === "rtl" ? (
-                      <ChevronRightIcon sx={{ color: "white" }} />
-                    ) : (
-                      <ChevronLeftIcon sx={{ color: "white" }} />
-                    )}
-                  </IconButton>
+              {/* Sidebar header: hamburger when collapsed, logo + chevron when expanded */}
+              <SidebarHeader open={open}>
+                {open && (
+                  <Box sx={brandLockupSx}>
+                    <Box sx={brandLogoSx}>
+                      <img src={GwWhiteLogo} alt="GwLogo" />
+                    </Box>
+                    <Typography sx={brandNameSx} noWrap>
+                      Operations<Box component="span" sx={brandAccentSx}>360</Box>
+                    </Typography>
+                  </Box>
                 )}
-              </DrawerHeader>
+                <IconButton
+                  color="inherit"
+                  aria-label={open ? "close drawer" : "open drawer"}
+                  onClick={open ? handleDrawerClose : handleDrawerOpen}
+                  sx={menuToggleButtonSx}
+                >
+                  {open ? (
+                    theme.direction === "rtl" ? (
+                      <ChevronRightIcon sx={menuToggleIconSx} />
+                    ) : (
+                      <ChevronLeftIcon sx={menuToggleIconSx} />
+                    )
+                  ) : (
+                    <MenuIcon sx={menuToggleIconSx} />
+                  )}
+                </IconButton>
+              </SidebarHeader>
               {/* Divider */}
-              <Divider sx={{ borderColor: "#ffffff30" }} />
+              <Divider sx={dividerSx} />
             </div>
             {menuJson?.length > 0 ? (
               <>
@@ -1106,7 +909,7 @@ export default function MiniDrawer({ children }) {
                           >
                             <i
                               class="fa fa-arrow-left"
-                              style={{ color: "#fffffff2" }}
+                              style={{ color: COLORS.icon }}
                               aria-hidden="true"
                             ></i>
                           </Button>
@@ -1120,7 +923,7 @@ export default function MiniDrawer({ children }) {
                         <CssTextField
                           size="small"
                           sx={{ margin: "0.5rem" }}
-                          InputProps={{ style: { color: "white" } }}
+                          InputProps={searchInputProps}
                           label="Search Reports"
                           onChange={(event) => setFilter(event.target.value)}
                           id="custom-css-outlined-input"
@@ -1132,14 +935,7 @@ export default function MiniDrawer({ children }) {
                         <Chip
                           label="No Reports Found"
                           size="small"
-                          sx={{
-                            display: "flex",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            backgroundColor: "white",
-                            // padding: "0px 10px",
-                            margin: "0.5rem",
-                          }}
+                          sx={noResultsChipSx}
                           // fullWidth
                         />
                       </>
@@ -1152,12 +948,7 @@ export default function MiniDrawer({ children }) {
                         return (
                           <>
                             <ListItem
-                              sx={{
-                                borderLeft: isSelected
-                                  ? " 5px solid #4097FF"
-                                  : "none",
-                                background: isSelected ? "#4a5b64" : "inherit",
-                              }}
+                              sx={navItemSx(isSelected)}
                             >
                               {/* Tooltip with report label */}
                               <Tooltip
@@ -1167,12 +958,7 @@ export default function MiniDrawer({ children }) {
                                 {/* Report item button */}
                                 <ListItemButton
                                   key={itemindex}
-                                  sx={{
-                                    minHeight: 48,
-                                    justifyContent: open ? "initial" : "center",
-                                    color: isSelected ? "#4097FF" : "",
-                                    marginLeft: isSelected ? "-5px" : "",
-                                  }}
+                                  sx={navButtonSx(isSelected, open)}
                                   onClick={() =>
                                     handleLinkClick(
                                       itemLogbook.path,
@@ -1184,25 +970,15 @@ export default function MiniDrawer({ children }) {
                                   {/* Report icon */}
                                   <Link
                                     href={itemLogbook.path}
-                                    style={{
-                                      textDecoration: "none",
-                                      color: "black",
-                                    }}
+                                    style={linkStyle}
                                     onClick={(event) => {
                                       event.preventDefault();
                                     }}
                                   >
                                     <ListItemIcon
-                                      sx={{
-                                        minWidth: 0,
-                                        mr: open ? 3 : "auto",
-                                        justifyContent: "center",
-                                        alignItems: "center",
-                                        color: isSelected ? "#4097FF" : "",
-                                      }}
+                                      sx={navIconSx(isSelected, open)}
                                     >
                                       <FontAwesomeIcon
-                                        color="white"
                                         icon="fa-solid fa-file-lines"
                                       />
                                     </ListItemIcon>
@@ -1211,32 +987,20 @@ export default function MiniDrawer({ children }) {
                                   {open ? (
                                     <Link
                                       href={itemLogbook.path}
-                                      style={{
-                                        textDecoration: "none",
-                                        color: "black",
-                                      }}
+                                      style={linkStyle}
                                       onClick={(event) => {
                                         event.preventDefault();
                                       }}
                                     >
                                       <ListItemText
                                         primary={itemLogbook.label}
-                                        sx={{
-                                          opacity: open ? 1 : 0,
-                                          whiteSpace: open
-                                            ? "pre-wrap"
-                                            : "none",
-                                          color: "#ffffffe8",
-                                        }}
+                                        sx={navLabelSx(open, COLORS.text)}
                                       />
                                     </Link>
                                   ) : (
                                     <ListItemText
                                       primary={itemLogbook.label}
-                                      sx={{
-                                        opacity: open ? 1 : 0,
-                                        whiteSpace: open ? "pre-wrap" : "none",
-                                      }}
+                                      sx={navLabelSx(open)}
                                     />
                                   )}
                                 </ListItemButton>
@@ -1265,7 +1029,7 @@ export default function MiniDrawer({ children }) {
                           >
                             <i
                               class="fa fa-arrow-left"
-                              style={{ color: "#fffffff2" }}
+                              style={{ color: COLORS.icon }}
                               aria-hidden="true"
                             ></i>
                           </Button>
@@ -1281,7 +1045,7 @@ export default function MiniDrawer({ children }) {
                           <CssTextField
                             size="small"
                             sx={{ margin: "0.5rem" }}
-                            InputProps={{ style: { color: "white" } }}
+                            InputProps={searchInputProps}
                             label="Search Logbook"
                             onChange={(event) => setFilter(event.target.value)}
                             id="custom-css-outlined-input"
@@ -1295,14 +1059,7 @@ export default function MiniDrawer({ children }) {
                           <Chip
                             label="No Dashboard Found"
                             size="small"
-                            sx={{
-                              display: "flex",
-                              justifyContent: "center",
-                              alignItems: "center",
-                              backgroundColor: "white",
-                              // padding: "0px 10px",
-                              margin: "0.5rem",
-                            }}
+                            sx={noResultsChipSx}
                             // fullWidth
                           />
                         </>
@@ -1316,12 +1073,7 @@ export default function MiniDrawer({ children }) {
                         return (
                           <>
                             <ListItem
-                              sx={{
-                                borderLeft: isSelected
-                                  ? " 5px solid #4097FF"
-                                  : "none",
-                                background: isSelected ? "#4a5b64" : "inherit",
-                              }}
+                              sx={navItemSx(isSelected)}
                             >
                               {/* Tooltip with report label */}
                               <Tooltip
@@ -1331,12 +1083,7 @@ export default function MiniDrawer({ children }) {
                                 {/* Report item button */}
                                 <ListItemButton
                                   key={itemindex}
-                                  sx={{
-                                    minHeight: 48,
-                                    justifyContent: open ? "initial" : "center",
-                                    color: isSelected ? "#4097FF" : "",
-                                    marginLeft: isSelected ? "-5px" : "",
-                                  }}
+                                  sx={navButtonSx(isSelected, open)}
                                   onClick={() =>
                                     handleLinkClick(
                                       itemLogbook.path,
@@ -1348,25 +1095,15 @@ export default function MiniDrawer({ children }) {
                                   {/* Logbook icon */}
                                   <Link
                                     href={itemLogbook.path}
-                                    style={{
-                                      textDecoration: "none",
-                                      color: "black",
-                                    }}
+                                    style={linkStyle}
                                     onClick={(event) => {
                                       event.preventDefault();
                                     }}
                                   >
                                     <ListItemIcon
-                                      sx={{
-                                        minWidth: 0,
-                                        mr: open ? 3 : "auto",
-                                        justifyContent: "center",
-                                        alignItems: "center",
-                                        color: isSelected ? "#4097FF" : "",
-                                      }}
+                                      sx={navIconSx(isSelected, open)}
                                     >
                                       <FontAwesomeIcon
-                                        color="white"
                                         icon="fa-solid fa-file-lines"
                                       />
                                     </ListItemIcon>
@@ -1375,32 +1112,20 @@ export default function MiniDrawer({ children }) {
                                   {open ? (
                                     <Link
                                       href={itemLogbook.path}
-                                      style={{
-                                        textDecoration: "none",
-                                        color: "black",
-                                      }}
+                                      style={linkStyle}
                                       onClick={(event) => {
                                         event.preventDefault();
                                       }}
                                     >
                                       <ListItemText
                                         primary={itemLogbook.label}
-                                        sx={{
-                                          opacity: open ? 1 : 0,
-                                          whiteSpace: open
-                                            ? "pre-wrap"
-                                            : "none",
-                                          color: "#ffffffe8",
-                                        }}
+                                        sx={navLabelSx(open, COLORS.text)}
                                       />
                                     </Link>
                                   ) : (
                                     <ListItemText
                                       primary={itemLogbook.label}
-                                      sx={{
-                                        opacity: open ? 1 : 0,
-                                        whiteSpace: open ? "pre-wrap" : "none",
-                                      }}
+                                      sx={navLabelSx(open)}
                                     />
                                   )}
                                 </ListItemButton>
@@ -1422,31 +1147,35 @@ export default function MiniDrawer({ children }) {
               </>
             )}
             {/* Divider */}
-            <Divider />
+            <Divider sx={dividerSx} />
 
             {/* Fixed section at the bottom of the drawer */}
             <div
               className="fixedSection"
-              style={{
-                position: "sticky",
-                bottom: "0",
-                left: "0",
-                marginTop: "auto",
-                background:
-                  subscriptionStatus === 2 || subscriptionStatus === 3
-                    ? "rgb(90, 7, 7)"
-                    : "#263238",
-                zIndex: "+1",
-              }}
+              style={stickySectionStyle(subscriptionStatus, "bottom")}
             >
               {/* User profile and logout button */}
               <div>
                 {/* Divider */}
-                <Divider sx={{ borderColor: "#ffffff30" }} />
+                <Divider sx={dividerSx} />
+                {/* User row: profile button + install button on the same line (stacked when collapsed) */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: open ? "row" : "column",
+                    alignItems: "center",
+                    pr: open ? 1.5 : 0,
+                    pb: open ? 0 : 1,
+                  }}
+                >
                 {/* User profile button */}
                 <ListItemButton
                   sx={{
-                    minHeight: 48,
+                    minHeight: 60,
+                    flex: open ? 1 : "none",
+                    minWidth: 0,
+                    width: open ? "auto" : "100%",
+                    px: open ? 2 : 0,
                     justifyContent: open ? "initial" : "center",
                   }}
                   onClick={handleMenuClick}
@@ -1455,7 +1184,7 @@ export default function MiniDrawer({ children }) {
                   <ListItemIcon
                     sx={{
                       minWidth: 0,
-                      mr: open ? 3 : "auto",
+                      mr: open ? 3 : 0,
                       justifyContent: "center",
                       alignItems: "center",
                     }}
@@ -1480,13 +1209,7 @@ export default function MiniDrawer({ children }) {
                       placement="right"
                     >
                       <Avatar
-                        sx={{
-                          width: 35,
-                          height: 35,
-                          fontSize: "0.9rem",
-                          background: "#4097FF",
-                          color: "white",
-                        }}
+                        sx={userAvatarSx}
                       >
                         {convertToInitials(newCurrentUser)}
                       </Avatar>
@@ -1495,6 +1218,7 @@ export default function MiniDrawer({ children }) {
                   {/* Logout button */}
                   <ListItemText
                     sx={{
+                      display: open ? "block" : "none",
                       opacity: open ? 1 : 0,
                     }}
                     primary={
@@ -1505,13 +1229,7 @@ export default function MiniDrawer({ children }) {
                             size="small"
                             //startIcon={<LogoutIcon sx={{ color: "##FF4181" }} />}
                             variant="outlined"
-                            sx={{
-                              border: "1px solid white",
-                              color: "white",
-                              borderRadius: "1rem",
-                              whiteSpace: "pre-line",
-                              fontSize: "0.75rem",
-                            }}
+                            sx={userNameButtonSx}
                           >
                             {newCurrentUser}
                           </Button>
@@ -1520,6 +1238,19 @@ export default function MiniDrawer({ children }) {
                     }
                   />
                 </ListItemButton>
+                {canInstall && !isInStandaloneMode() && (
+                  <Tooltip title="Install App" placement="right">
+                    <IconButton
+                      onClick={handleInstall}
+                      color="inherit"
+                      aria-label="install app"
+                      sx={{ flexShrink: 0 }}
+                    >
+                      <InstallDesktopIcon sx={circleIconSx} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                </Box>
                 <Popover
                   open={openMenu}
                   anchorEl={openMenu}
@@ -1539,26 +1270,6 @@ export default function MiniDrawer({ children }) {
               </div>
             </div>
 
-            {canInstall && !isInStandaloneMode() && (
-              <Tooltip title="Install App" placement="right">
-                <IconButton
-                  onClick={handleInstall}
-                  color="inherit"
-                  aria-label="open drawer"
-                >
-                  <InstallDesktopIcon
-                    sx={{
-                      color: "#fff",
-                      background: "#36444a",
-                      padding: "0.2rem",
-                      borderRadius: "50%",
-                      width: "1.3em",
-                      height: "1.3em",
-                    }}
-                  />
-                </IconButton>
-              </Tooltip>
-            )}
           </Drawer>
         )}
         {/* Mobile menubar */}

@@ -18,12 +18,10 @@ import {
   Popover,
   Slide,
   Snackbar,
-  TextField, // Import Badge component and alias it as MuiBadge to avoid naming conflicts
   Tooltip, // Import Tooltip component for displaying additional information on hover
   useMediaQuery, // Import hook for handling media queries
 } from "@mui/material"; // Import components from Material-UI
 
-import MuiAppBar from "@mui/material/AppBar"; // Import AppBar component for the top navigation bar
 import Box from "@mui/material/Box"; // Import Box component for layout and styling
 import CssBaseline from "@mui/material/CssBaseline"; // Import CssBaseline for consistent baseline styles
 import Divider from "@mui/material/Divider"; // Import Divider component for separating content
@@ -34,7 +32,7 @@ import ListItem from "@mui/material/ListItem"; // Import ListItem component for 
 import ListItemButton from "@mui/material/ListItemButton"; // Import ListItemButton for clickable list items
 import ListItemIcon from "@mui/material/ListItemIcon"; // Import ListItemIcon for icons in list items
 import ListItemText from "@mui/material/ListItemText"; // Import ListItemText for text in list items
-import { styled, useTheme } from "@mui/material/styles"; // Import styled function and useTheme hook for custom styling
+import { useTheme } from "@mui/material/styles"; // Import useTheme hook
 import Toolbar from "@mui/material/Toolbar"; // Import Toolbar component for the app bar's toolbar
 import Typography from "@mui/material/Typography"; // Import Typography component for text styling
 import { Badge } from "primereact/badge"; // Import Badge component from PrimeReact for additional notifications
@@ -66,6 +64,7 @@ import {
   getUserDetailsByUserID,
 } from "../UserModuleUpdated/UsermoduleApi"; // Import function for fetching user details by user ID
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import GwWhiteLogo from "../Image/GWWhiteLogo.png"; // white logo for the drawer header
 import { EventSourcePolyfill } from "event-source-polyfill";
 import { checkTenantExpiration } from "../Tenant/TenantApi";
 import { userHasPageAccess } from "./MenubarHelper";
@@ -73,75 +72,46 @@ import { userHasPageAccess } from "./MenubarHelper";
 import { initializePWAInstallPrompt, installPWA } from "../pwa/installPrompt";
 import InstallMobileIcon from "@mui/icons-material/InstallMobile";
 import { isIOS, isInStandaloneMode } from "../pwa/iosInstall";
+import {
+  COLORS,
+  CssTextField,
+  MobileAppBar,
+  MobileDrawerHeader,
+  MobileMain,
+  SidebarHeader,
+  brandAccentSx,
+  brandLockupSx,
+  brandLogoSx,
+  brandNameSx,
+  navBadgeSx,
+  navLabelSx,
+  navTextSx,
+  circleIconSx,
+  menuToggleButtonSx,
+  menuToggleIconSx,
+  expandButtonSx,
+  linkStyle,
+  menuDividerSx,
+  mobileAppBarSx,
+  mobileAvatarSx,
+  mobileDividerSx,
+  mobileDrawerSx,
+  mobileListBg,
+  mobileSurfaceColor,
+  mobileTitleSx,
+  navButtonSx,
+  navIconSx,
+  navItemSx,
+  noResultsChipSx,
+  searchInputProps,
+  userMenuIconSx,
+  userMenuItemSx,
+} from "./MenubarStyles"; // All menubar styling lives here
 
 const REACT_APP_TENANTID = process.env.REACT_APP_TENANTID; // Get tenant ID from environment variables
 const REACT_APP_USERID = process.env.REACT_APP_USERID; // Get user ID from environment variables
 
 library.add(fas); // Add solid icons to the Font Awesome library
-
-const drawerWidth = 240; // Define the width of the drawer
-
-const Main = styled("main", { shouldForwardProp: (prop) => prop !== "open" })(
-  ({ theme }) => ({
-    // Define the Main component with styles
-    flexGrow: 1, // Make the main content take up available space
-    padding: theme.spacing(3), // Add padding to the main content
-    transition: theme.transitions.create("margin", {
-      // Define transition for the main content
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.leavingScreen,
-    }),
-    marginLeft: `-${drawerWidth}px`, // Set the initial margin left for the main content
-    variants: [
-      {
-        props: ({ open }) => open, // Define a variant for when the drawer is open
-        style: {
-          transition: theme.transitions.create("margin", {
-            // Define transition for the main content when the drawer is open
-            easing: theme.transitions.easing.easeOut,
-            duration: theme.transitions.duration.enteringScreen,
-          }),
-          marginLeft: 0, // Set the margin left to 0 when the drawer is open
-        },
-      },
-    ],
-  }),
-);
-
-const AppBar = styled(MuiAppBar, {
-  shouldForwardProp: (prop) => prop !== "open",
-})(({ theme }) => ({
-  // Define the AppBar component with styles
-  transition: theme.transitions.create(["margin", "width"], {
-    // Define transition for the app bar
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.leavingScreen,
-  }),
-  variants: [
-    {
-      props: ({ open }) => open, // Define a variant for when the drawer is open
-      style: {
-        width: `calc(100% - ${drawerWidth}px)`, // Calculate the width of the app bar when the drawer is open
-        marginLeft: `${drawerWidth}px`, // Set the margin left for the app bar when the drawer is open
-        transition: theme.transitions.create(["margin", "width"], {
-          // Define transition for the app bar when the drawer is open
-          easing: theme.transitions.easing.easeOut,
-          duration: theme.transitions.duration.enteringScreen,
-        }),
-      },
-    },
-  ],
-}));
-
-const DrawerHeader = styled("div")(({ theme }) => ({
-  // Define the DrawerHeader component with styles
-  display: "flex", // Set the display to flex for the drawer header
-  alignItems: "center", // Center the content vertically
-  padding: theme.spacing(0, 1), // Add padding to the drawer header
-  // necessary for content to be below app bar
-  ...theme.mixins.toolbar, // Use the toolbar mixin for consistent styling
-  justifyContent: "flex-end", // Justify the content to the end of the drawer header
-}));
 
 export default function PersistentDrawerLeft() {
   const theme = useTheme();
@@ -209,32 +179,6 @@ export default function PersistentDrawerLeft() {
   const handleMenuClose = () => {
     setAnchorEl(null);
   };
-  const CssTextField = styled(TextField)({
-    "& label.Mui-focused": {
-      color: "white",
-    },
-    "& label.MuiInputLabel-root": {
-      color: "white",
-    },
-    "& label..MuiInputLabel-filled": {
-      color: "white",
-    },
-    "& .MuiInput-underline:after": {
-      borderBottomColor: "#B2BAC2",
-    },
-    "& .MuiOutlinedInput-root": {
-      "& fieldset": {
-        borderColor: "#E0E3E7",
-      },
-      "&:hover fieldset": {
-        borderColor: "#B2BAC2",
-      },
-      "&.Mui-focused fieldset": {
-        borderColor: "#6F7E8C",
-      },
-    },
-  });
-
   const renderUserAndAdmin = () => {
     const menuItems = menuJson;
 
@@ -242,9 +186,7 @@ export default function PersistentDrawerLeft() {
       <Box
         sx={{
           background:
-            subscriptionStatus === 2 || subscriptionStatus === 3
-              ? "rgb(117, 9, 9)"
-              : "#263238",
+            mobileSurfaceColor(subscriptionStatus),
         }}
       >
         {menuItems?.map((menuItem, index) =>
@@ -252,7 +194,7 @@ export default function PersistentDrawerLeft() {
             <Box key={index}>
               <Link
                 href={menuItem.path}
-                style={{ textDecoration: "none", color: "black" }}
+                style={linkStyle}
                 onClick={(event) => {
                   event.preventDefault();
 
@@ -265,29 +207,17 @@ export default function PersistentDrawerLeft() {
                 }}
               >
                 <MenuItem
-                  sx={{
-                    borderLeft:
-                      location.pathname === menusWithModification.userProfile
-                        ? " 5px solid #4097FF"
-                        : "none",
-                    background:
-                      location.pathname === menusWithModification.userProfile
-                        ? "#4a5b64"
-                        : "",
-                  }}
+                  sx={userMenuItemSx(location.pathname === menusWithModification.userProfile)}
                 >
-                  <ListItemIcon>
-                    <FontAwesomeIcon color="white" icon={menuItem.logo} />
+                  <ListItemIcon sx={userMenuIconSx}>
+                    <FontAwesomeIcon icon={menuItem.logo} />
                   </ListItemIcon>
-                  <Typography sx={{ color: "white" }}>
+                  <Typography sx={{ color: COLORS.text }}>
                     {menuItem.label}
                   </Typography>
                 </MenuItem>
                 <Divider
-                  sx={{
-                    borderColor: "#ffffff30",
-                    margin: "3px 0px !important",
-                  }}
+                  sx={menuDividerSx}
                 />
               </Link>
             </Box>
@@ -295,7 +225,7 @@ export default function PersistentDrawerLeft() {
             <Box key={index}>
               <Link
                 href={menuItem.path}
-                style={{ textDecoration: "none", color: "black" }}
+                style={linkStyle}
                 onClick={(event) => {
                   event.preventDefault();
                   menuItem?.path &&
@@ -307,29 +237,17 @@ export default function PersistentDrawerLeft() {
                 }}
               >
                 <MenuItem
-                  sx={{
-                    borderLeft:
-                      location.pathname === menusWithModification.admin
-                        ? " 5px solid #4097FF"
-                        : "none",
-                    background:
-                      location.pathname === menusWithModification.admin
-                        ? "#4a5b64"
-                        : "",
-                  }}
+                  sx={userMenuItemSx(location.pathname === menusWithModification.admin)}
                 >
-                  <ListItemIcon>
-                    <FontAwesomeIcon color="white" icon={menuItem.logo} />
+                  <ListItemIcon sx={userMenuIconSx}>
+                    <FontAwesomeIcon icon={menuItem.logo} />
                   </ListItemIcon>
-                  <Typography sx={{ color: "white" }}>
+                  <Typography sx={{ color: COLORS.text }}>
                     {menuItem.label}
                   </Typography>
                 </MenuItem>
                 <Divider
-                  sx={{
-                    borderColor: "#ffffff30",
-                    margin: "3px 0px !important",
-                  }}
+                  sx={menuDividerSx}
                 />
               </Link>
             </Box>
@@ -340,10 +258,10 @@ export default function PersistentDrawerLeft() {
             await handleLogout();
           }}
         >
-          <ListItemIcon>
-            <LogoutIcon sx={{ color: "white" }} fontSize="small" />
+          <ListItemIcon sx={userMenuIconSx}>
+            <LogoutIcon sx={{ color: COLORS.icon }} fontSize="small" />
           </ListItemIcon>
-          <Typography sx={{ color: "white" }}>Logout</Typography>
+          <Typography sx={{ color: COLORS.text }}>Logout</Typography>
         </MenuItem>
       </Box>
     );
@@ -616,6 +534,24 @@ export default function PersistentDrawerLeft() {
     }
   };
   const location = useLocation();
+
+  // Count shown on the badge of each menu entry (undefined = no badge)
+  const getBadgeCount = (path) => {
+    switch (path) {
+      case menusWithModification.performer:
+        return badgeDetails?.activitiesToPerformCount;
+      case menusWithModification.reports:
+        return badgeDetails?.reportsCount;
+      case menusWithModification.taskReviewer:
+        return badgeDetails?.tasksToReviewCount;
+      case menusWithModification.activityReviewer:
+        return badgeDetails?.activitiesToReviewCount;
+      case menusWithModification.jobReviewer:
+        return badgeDetails?.jobsToReviewCount;
+      default:
+        return undefined;
+    }
+  };
   // Function to render a tree of list items
   const renderTree = (items) => {
     // Map over each item in the items array
@@ -631,10 +567,7 @@ export default function PersistentDrawerLeft() {
             {/* // Render a ListItem component */}
             <ListItem
               // Apply styles based on whether the item is selected
-              sx={{
-                borderLeft: isSelected ? " 5px solid #4097FF" : "none",
-                background: isSelected ? "#4a5b64" : "inherit",
-              }}
+              sx={navItemSx(isSelected)}
               // Add a class name for styling
               className="menuTree scrollBarHide"
             >
@@ -649,6 +582,7 @@ export default function PersistentDrawerLeft() {
                 ) ? (
                   // If the item is already opened, render a button to close it
                   <ListItemButton
+                    sx={expandButtonSx}
                     onClick={() => {
                       setOpenedChild([]);
                     }}
@@ -658,6 +592,7 @@ export default function PersistentDrawerLeft() {
                 ) : (
                   // If the item is not opened, render a button to open it
                   <ListItemButton
+                    sx={expandButtonSx}
                     onClick={() => {
                       setOpenedChild([...openedChild, item]);
                     }}
@@ -669,12 +604,7 @@ export default function PersistentDrawerLeft() {
               <Tooltip placement="right" title={item.label}>
                 {/* // Render a ListItemButton with a custom style */}
                 <ListItemButton
-                  sx={{
-                    minHeight: 48,
-                    justifyContent: open ? "initial" : "center",
-                    color: isSelected ? "#4097FF" : "",
-                    marginLeft: isSelected ? "-5px" : "",
-                  }}
+                  sx={navButtonSx(isSelected, open)}
                   // Handle click event to navigate to the item's path
                   onClick={() =>
                     handleLinkClick(item.path, item.label, item.item)
@@ -684,53 +614,19 @@ export default function PersistentDrawerLeft() {
                   {item.logo && (
                     // Render a ListItemIcon with a custom style
                     <ListItemIcon
-                      sx={{
-                        minWidth: 0,
-                        mr: open ? 3 : "auto",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        color: isSelected ? "#4097FF" : "",
-                      }}
+                      sx={navIconSx(isSelected, open)}
                     >
                       {/* // Render a FontAwesomeIcon with a badge based on the item label */}
-                      {item.path === menusWithModification.performer ? (
+                      {getBadgeCount(item.path) !== undefined ? (
                         <MuiBadge
-                          badgeContent={badgeDetails?.activitiesToPerformCount}
-                          color="info"
+                          badgeContent={getBadgeCount(item.path)}
+                          max={999}
+                          sx={navBadgeSx(subscriptionStatus)}
                         >
-                          <FontAwesomeIcon color="white" icon={item.logo} />
-                        </MuiBadge>
-                      ) : item.path === menusWithModification.reports ? (
-                        <MuiBadge
-                          badgeContent={badgeDetails?.reportsCount}
-                          color="info"
-                        >
-                          <FontAwesomeIcon color="white" icon={item.logo} />
-                        </MuiBadge>
-                      ) : item.path === menusWithModification.taskReviewer ? (
-                        <MuiBadge
-                          badgeContent={badgeDetails?.tasksToReviewCount}
-                          color="info"
-                        >
-                          <FontAwesomeIcon color="white" icon={item.logo} />
-                        </MuiBadge>
-                      ) : item.path ===
-                        menusWithModification.activityReviewer ? (
-                        <MuiBadge
-                          badgeContent={badgeDetails?.activitiesToReviewCount}
-                          color="info"
-                        >
-                          <FontAwesomeIcon color="white" icon={item.logo} />
-                        </MuiBadge>
-                      ) : item.path === menusWithModification.jobReviewer ? (
-                        <MuiBadge
-                          badgeContent={badgeDetails?.jobsToReviewCount}
-                          color="info"
-                        >
-                          <FontAwesomeIcon color="white" icon={item.logo} />
+                          <FontAwesomeIcon icon={item.logo} />
                         </MuiBadge>
                       ) : (
-                        <FontAwesomeIcon color="white" icon={item.logo} />
+                        <FontAwesomeIcon icon={item.logo} />
                       )}
                     </ListItemIcon>
                   )}
@@ -739,11 +635,13 @@ export default function PersistentDrawerLeft() {
                     primary={
                       // Check if the item label is one of the special cases
 
-                      <Typography sx={{ color: "#ffffffe8" }}>
+                      <Typography
+                              sx={navTextSx(isSelected)}
+                            >
                         {item.label}
                       </Typography>
                     }
-                    sx={{ opacity: open ? 1 : 0 }}
+                    sx={navLabelSx(open)}
                   />
                 </ListItemButton>
               </Tooltip>
@@ -808,17 +706,10 @@ export default function PersistentDrawerLeft() {
       <CssBaseline />
       {/* // App bar with fixed position and conditional styles based on 'open' state */}
 
-      <AppBar
+      <MobileAppBar
         position="fixed"
         open={open}
-        sx={{
-          background:
-            subscriptionStatus === 2 || subscriptionStatus === 3
-              ? "rgb(117, 9, 9)"
-              : "#263238",
-          boxShadow:
-            "box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px, rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;",
-        }}
+        sx={mobileAppBarSx(subscriptionStatus)}
       >
         <Toolbar>
           {/* // Drawer toggle button with conditional display based on 'open' state */}
@@ -834,17 +725,12 @@ export default function PersistentDrawerLeft() {
               open && { display: "none" },
             ]}
           >
-            {menuShow && <MenuIcon sx={{ color: "white" }} />}
+            {menuShow && <MenuIcon sx={{ color: COLORS.icon }} />}
           </IconButton>
           {/* // App title with custom styles */}
           {!open && (
             <Typography
-              sx={{
-                fontSize: "0.6rem",
-                background: "#e1f5fe2e",
-                padding: "5px 10px",
-                borderRadius: "2rem",
-              }}
+              sx={mobileTitleSx}
               variant="h6"
               noWrap
               component="div"
@@ -854,20 +740,12 @@ export default function PersistentDrawerLeft() {
           )}
           {/* // User avatar with tooltip and conditional styles */}
           <Avatar
-            sx={{
-              width: 28,
-              height: 28,
-              fontSize: "0.75rem",
-              background: "#e1f5fe2e",
-              color: "white",
-              marginLeft: "auto",
-              //marginTop:"auto"
-            }}
+            sx={mobileAvatarSx}
           >
             {convertToInitials(newCurrentUser)}
           </Avatar>
           <IconButton onClick={handleAvatarClick}>
-            <MoreVertIcon sx={{ color: "white" }} />
+            <MoreVertIcon sx={{ color: COLORS.icon }} />
           </IconButton>
           {/* <Tooltip title="Install App">
             <IconButton
@@ -876,14 +754,7 @@ export default function PersistentDrawerLeft() {
               aria-label="open drawer"
             >
               <InstallMobileIcon
-                sx={{
-                  color: "#fff",
-                  background: "#36444a",
-                  padding: "0.2rem",
-                  borderRadius: "50%",
-                  width: "1.3em",
-                  height: "1.3em",
-                }}
+                sx={circleIconSx}
               />
             </IconButton>
           </Tooltip> */}
@@ -898,14 +769,7 @@ export default function PersistentDrawerLeft() {
                   aria-label="install app"
                 >
                   <InstallMobileIcon
-                    sx={{
-                      color: "#fff",
-                      background: "#36444a",
-                      padding: "0.2rem",
-                      borderRadius: "50%",
-                      width: "1.3em",
-                      height: "1.3em",
-                    }}
+                    sx={circleIconSx}
                   />
                 </IconButton>
               </Tooltip>
@@ -934,53 +798,45 @@ export default function PersistentDrawerLeft() {
             color="error"
           ></Button> */}
         </Toolbar>
-      </AppBar>
+      </MobileAppBar>
       {/* // Drawer component with conditional styles and content */}
       <Drawer
-        sx={{
-          //background: "#263238",
-          width: drawerWidth,
-          flexShrink: 0,
-          "& .MuiDrawer-paper": {
-            width: drawerWidth,
-            boxSizing: "border-box",
-            background:
-              subscriptionStatus === 2 || subscriptionStatus === 3
-                ? "rgb(117, 9, 9)"
-                : "#263238",
-          },
-        }}
+        sx={mobileDrawerSx(subscriptionStatus)}
         variant="persistent"
         anchor="left"
         open={open}
         //className="muiMeunuBarZIndex"
       >
-        <DrawerHeader
+        <SidebarHeader
+          open
           sx={{
-            background:
-              subscriptionStatus === 2 || subscriptionStatus === 3
-                ? "rgb(117, 9, 9)"
-                : "#263238",
-            borderRight: "1px solid #646464",
+            background: mobileSurfaceColor(subscriptionStatus),
+            borderRight: `1px solid ${COLORS.dividerMobile}`,
           }}
         >
-          {/* // Drawer close button with conditional icon based on direction */}
-          <IconButton onClick={handleDrawerClose}>
+          <Box sx={brandLockupSx}>
+            <Box sx={brandLogoSx}>
+              <img src={GwWhiteLogo} alt="GwLogo" />
+            </Box>
+            <Typography sx={brandNameSx} noWrap>
+              Operations<Box component="span" sx={brandAccentSx}>360</Box>
+            </Typography>
+          </Box>
+          {/* Drawer close button */}
+          <IconButton onClick={handleDrawerClose} sx={menuToggleButtonSx}>
             {theme.direction === "ltr" ? (
-              <ChevronLeftIcon sx={{ color: "white" }} />
+              <ChevronLeftIcon sx={menuToggleIconSx} />
             ) : (
-              <ChevronRightIcon sx={{ color: "white" }} />
+              <ChevronRightIcon sx={menuToggleIconSx} />
             )}
           </IconButton>
-        </DrawerHeader>
-        <Divider sx={{ borderColor: "#646464" }} />
+        </SidebarHeader>
+        <Divider sx={mobileDividerSx} />
         {/* // List of menu items with conditional rendering based on 'menuJson' and 'logbookReports' states */}
         <List
           sx={{
             background:
-              subscriptionStatus === 2 || subscriptionStatus === 3
-                ? "rgb(117, 9, 9)"
-                : "#263238 !important",
+              mobileListBg(subscriptionStatus),
           }}
         >
           {menuJson &&
@@ -992,9 +848,7 @@ export default function PersistentDrawerLeft() {
           <List
             sx={{
               background:
-                subscriptionStatus === 2 || subscriptionStatus === 3
-                  ? "rgb(117, 9, 9)"
-                  : "#263238 !important",
+                mobileListBg(subscriptionStatus),
             }}
           >
             {logbookReports && (
@@ -1008,10 +862,10 @@ export default function PersistentDrawerLeft() {
             )}
             {/* Logbook report items */}
             {logbookReports && open && logbookReports?.length > 0 && (
-              <TextField
+              <CssTextField
                 size="small"
                 sx={{ margin: "0.5rem" }}
-                InputProps={{ style: { color: "white" } }}
+                InputProps={searchInputProps}
                 label="Search Reports"
                 value={filterValue}
                 onChange={(event) => setFilterValue(event.target.value)}
@@ -1023,14 +877,7 @@ export default function PersistentDrawerLeft() {
                 <Chip
                   label="No Reports Found"
                   size="small"
-                  sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    backgroundColor: "white",
-                    // padding: "0px 10px",
-                    margin: "0.5rem",
-                  }}
+                  sx={noResultsChipSx}
                   // fullWidth
                 />
               </>
@@ -1043,20 +890,12 @@ export default function PersistentDrawerLeft() {
                 const isSelected = selectedReport === itemLogbook.label;
                 return (
                   <ListItem
-                    sx={{
-                      borderLeft: isSelected ? " 5px solid #4097FF" : "none",
-                      background: isSelected ? "#e9eff7" : "inherit",
-                    }}
+                    sx={navItemSx(isSelected)}
                   >
                     <Tooltip placement="right" title={itemLogbook.label}>
                       <ListItemButton
                         key={itemindex}
-                        sx={{
-                          minHeight: 48,
-                          justifyContent: open ? "initial" : "center",
-                          color: isSelected ? "#4097FF" : "",
-                          marginLeft: isSelected ? "-5px" : "",
-                        }}
+                        sx={navButtonSx(isSelected, open)}
                         onClick={() =>
                           handleLinkClick(
                             itemLogbook.path,
@@ -1066,22 +905,15 @@ export default function PersistentDrawerLeft() {
                         }
                       >
                         <ListItemIcon
-                          sx={{
-                            minWidth: 0,
-                            mr: open ? 3 : "auto",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            color: isSelected ? "#4097FF" : "",
-                          }}
+                          sx={navIconSx(isSelected, open)}
                         >
                           <FontAwesomeIcon
-                            color="white"
                             icon="fa-solid fa-file-lines"
                           />
                         </ListItemIcon>
                         <ListItemText
                           primary={itemLogbook.label}
-                          sx={{ opacity: open ? 1 : 0, color: "white" }}
+                          sx={{ opacity: open ? 1 : 0, color: COLORS.text }}
                         />
                       </ListItemButton>
                     </Tooltip>
@@ -1107,7 +939,7 @@ export default function PersistentDrawerLeft() {
                   >
                     <i
                       class="fa fa-arrow-left"
-                      style={{ color: "#fffffff2" }}
+                      style={{ color: COLORS.icon }}
                       aria-hidden="true"
                     ></i>
                   </Button>
@@ -1121,7 +953,7 @@ export default function PersistentDrawerLeft() {
                 <CssTextField
                   size="small"
                   sx={{ margin: "0.5rem" }}
-                  InputProps={{ style: { color: "white" } }}
+                  InputProps={searchInputProps}
                   label="Search Logbook"
                   onChange={(event) => setFilterValue(event.target.value)}
                   id="custom-css-outlined-input"
@@ -1133,14 +965,7 @@ export default function PersistentDrawerLeft() {
                 <Chip
                   label="No Dashboard Found"
                   size="small"
-                  sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    backgroundColor: "white",
-                    // padding: "0px 10px",
-                    margin: "0.5rem",
-                  }}
+                  sx={noResultsChipSx}
                   // fullWidth
                 />
               </>
@@ -1153,10 +978,7 @@ export default function PersistentDrawerLeft() {
                 return (
                   <>
                     <ListItem
-                      sx={{
-                        borderLeft: isSelected ? " 5px solid #4097FF" : "none",
-                        background: isSelected ? "#4a5b64" : "inherit",
-                      }}
+                      sx={navItemSx(isSelected)}
                     >
                       {/* Tooltip with report label */}
                       <Tooltip
@@ -1166,12 +988,7 @@ export default function PersistentDrawerLeft() {
                         {/* Report item button */}
                         <ListItemButton
                           key={itemindex}
-                          sx={{
-                            minHeight: 48,
-                            justifyContent: open ? "initial" : "center",
-                            color: isSelected ? "#4097FF" : "",
-                            marginLeft: isSelected ? "-5px" : "",
-                          }}
+                          sx={navButtonSx(isSelected, open)}
                           onClick={() =>
                             handleLinkClick(
                               itemLogbook.path,
@@ -1183,25 +1000,15 @@ export default function PersistentDrawerLeft() {
                           {/* Logbook icon */}
                           <Link
                             href={itemLogbook.path}
-                            style={{
-                              textDecoration: "none",
-                              color: "black",
-                            }}
+                            style={linkStyle}
                             onClick={(event) => {
                               event.preventDefault();
                             }}
                           >
                             <ListItemIcon
-                              sx={{
-                                minWidth: 0,
-                                mr: open ? 3 : "auto",
-                                justifyContent: "center",
-                                alignItems: "center",
-                                color: isSelected ? "#4097FF" : "",
-                              }}
+                              sx={navIconSx(isSelected, open)}
                             >
                               <FontAwesomeIcon
-                                color="white"
                                 icon="fa-solid fa-file-lines"
                               />
                             </ListItemIcon>
@@ -1210,30 +1017,20 @@ export default function PersistentDrawerLeft() {
                           {open ? (
                             <Link
                               href={itemLogbook.path}
-                              style={{
-                                textDecoration: "none",
-                                color: "black",
-                              }}
+                              style={linkStyle}
                               onClick={(event) => {
                                 event.preventDefault();
                               }}
                             >
                               <ListItemText
                                 primary={itemLogbook.label}
-                                sx={{
-                                  opacity: open ? 1 : 0,
-                                  whiteSpace: open ? "pre-wrap" : "none",
-                                  color: "#ffffffe8",
-                                }}
+                                sx={navLabelSx(open, COLORS.text)}
                               />
                             </Link>
                           ) : (
                             <ListItemText
                               primary={itemLogbook.label}
-                              sx={{
-                                opacity: open ? 1 : 0,
-                                whiteSpace: open ? "pre-wrap" : "none",
-                              }}
+                              sx={navLabelSx(open)}
                             />
                           )}
                         </ListItemButton>
@@ -1247,9 +1044,9 @@ export default function PersistentDrawerLeft() {
         )}
       </Drawer>
       {/* // Main content area with conditional padding based on mobile device */}
-      <Main open={open} sx={{ flexGrow: 1, p: isMobile ? 2 : 3 }}>
-        <DrawerHeader />
-      </Main>
+      <MobileMain open={open} sx={{ flexGrow: 1, p: isMobile ? 2 : 3 }}>
+        <MobileDrawerHeader />
+      </MobileMain>
 
       {/* iOS install banner — render just inside <AppBar> before <Toolbar>
       {showIOSBanner && (
