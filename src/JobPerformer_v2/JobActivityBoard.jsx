@@ -16,6 +16,7 @@ import {
   isMyActivity,
 } from "./formatters";
 import { useJobs, useJobDetail, getUserFilter } from "./useJobActivityData";
+import { RETURN_PARAM, createReturnToken, readReturnToken } from "./jobReturnToken";
 import { fetch_lv_info } from "./logbookInfo";
 import { ACTION, performActivityAction } from "./activityActions";
 import { uploadAttachment } from "./AttachmentApi_V2";
@@ -77,35 +78,53 @@ function matchesQuery(job, query) {
   return [job.jobName, job.jobID, job.instrument].some((v) => (v || "").toLowerCase().includes(q));
 }
 
-const JOB_PARAM = "job";
-// One-shot fallback for when the logbook form returns here with a hard-coded path
-// (no ?job= in the URL): we remember the job just before leaving and restore it once.
-const RETURN_JOB_KEY = "jab:returnJobId";
+// Where the logbook form sends the user back to. It carries an ENCRYPTED one-time-ish token
+// (?rt=...), never a readable job id. A plain ?job=<id> in the URL is ignored.
+const PERFORMER_PATH = "/workflow/performer";
+// Fallback for when the logbook form returns with a hard-coded path (no ?rt= in the URL): the same
+// encrypted token is kept in sessionStorage just before leaving and is used once.
+const RETURN_TOKEN_KEY = "jab:returnToken";
+
+function safeSession(op, value) {
+  try {
+    if (op === "set") sessionStorage.setItem(RETURN_TOKEN_KEY, value);
+    else if (op === "remove") sessionStorage.removeItem(RETURN_TOKEN_KEY);
+    else return sessionStorage.getItem(RETURN_TOKEN_KEY);
+  } catch (e) {
+    /* storage unavailable */
+  }
+  return null;
+}
 
 export default function JobActivityBoard() {
   const navigate = useNavigate();
   const [loadingBackdrop, setLoadingBackdrop] = useState(false);
-  // The open job lives in the URL (?job=<id>) so it survives navigating to the
-  // logbook form and pressing Back: the browser returns to /workflow/performer?job=<id>.
-  // replace:true keeps one history entry for this page instead of stacking one per click.
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedJobId = searchParams.get(JOB_PARAM);
-  const setSelectedJobId = useCallback(
-    (id) =>
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (id) next.set(JOB_PARAM, id);
-          else {
-            next.delete(JOB_PARAM);
+
+  // The open job lives in React state, NOT in the URL, so typing an id into the address bar
+  // cannot open a job. It is restored only from a valid return token (see jobReturnToken.js).
+  const [selectedJobId, setSelectedJobId] = useState(null);
+  const [restoring, setRestoring] = useState(
+    () => Boolean(searchParams.get(RETURN_PARAM)) || Boolean(safeSession("get")),
+  );
+
+  const selectJob = useCallback(
+    (id) => {
+      setSelectedJobId(id || null);
+      if (!id) {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
             next.delete(VIEW_PARAM); // the list/flow choice belongs to an open job
-          }
-          return next;
-        },
-        { replace: true },
-      ),
+            return next;
+          },
+          { replace: true },
+        );
+      }
+    },
     [setSearchParams],
   );
+
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [monthFilter, setMonthFilter] = useState(EMPTY_MONTH_FILTER);
@@ -254,18 +273,50 @@ export default function JobActivityBoard() {
     return (live.activityStatus || "").trim().toLowerCase() === "started" && mine;
   };
 
+  // Back from the logbook: reopen the job we left from, but only for a valid token that belongs to
+  // this user and this tab. Anything else (typed ?job=<id>, forged / expired / foreign token) is ignored.
   useEffect(() => {
-    // Back from the logbook without ?job= in the URL: reopen the job we left from.
-    let saved = null;
-    try {
-      saved = sessionStorage.getItem(RETURN_JOB_KEY);
-      sessionStorage.removeItem(RETURN_JOB_KEY);
-    } catch (e) {
-      /* storage unavailable */
-    }
-    if (saved && !searchParams.get(JOB_PARAM)) setSelectedJobId(saved);
+    let cancelled = false;
+    (async () => {
+      const token = searchParams.get(RETURN_PARAM) || safeSession("get");
+      if (!token) return;
+      const restored = await readReturnToken(token, fetchCurrentUser());
+      if (cancelled) return; // (StrictMode re-run: keep the stored token for the second pass)
+      safeSession("remove"); // use-once for the sessionStorage fallback
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete(RETURN_PARAM); // never leave the token / job in the address bar
+          next.delete("job"); // legacy plain-id param is not honoured
+          if (restored?.view) next.set(VIEW_PARAM, restored.view);
+          else next.delete(VIEW_PARAM);
+          return next;
+        },
+        { replace: true },
+      );
+      if (restored) setSelectedJobId(restored.jobId);
+    })().finally(() => !cancelled && setRestoring(false));
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A plain ?job=<id> typed into the URL: drop it (and the view choice that belongs to it).
+  useEffect(() => {
+    if (!restoring && !selectedJobId && (searchParams.has("job") || searchParams.has(VIEW_PARAM))) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("job");
+          next.delete(VIEW_PARAM);
+          return next;
+        },
+        { replace: true },
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restoring, selectedJobId, searchParams]);
 
   // Manual refresh of the open job's activities; also updates the list data behind the header and cards.
   const handleRefreshActivities = () => {
@@ -275,7 +326,7 @@ export default function JobActivityBoard() {
 
   const closeJob = () => {
     enableFlagsRef.current = { jobId: null, flags: {} };
-    setSelectedJobId(null);
+    selectJob(null);
     reloadJobs(); // job cards show status/progress that start/stop may have changed
   };
 
@@ -299,14 +350,15 @@ export default function JobActivityBoard() {
       selectedDate?.length > 0 &&
         sessionStorage.setItem(process.env.REACT_APP_SELECTEDDATEINPERFORMER, selectedDate);
 
-      try {
-        sessionStorage.setItem(RETURN_JOB_KEY, selectedJobId);
-      } catch (e) {
-        /* storage unavailable */
-      }
-      // returnTo lets the logbook page send the user straight back to this job.
+      // Encrypted return token: the logbook page sends the user back to /workflow/performer?rt=<token>.
+      const token = await createReturnToken({
+        jobId: selectedJobId,
+        view: searchParams.get(VIEW_PARAM) || "",
+        userId: fetchCurrentUser(),
+      });
+      if (token) safeSession("set", token);
       navigate("/workflow/LogbookForm", {
-        state: { ...lv_info, returnTo: `/workflow/performer?${JOB_PARAM}=${encodeURIComponent(selectedJobId)}${searchParams.get(VIEW_PARAM) ? `&${VIEW_PARAM}=${encodeURIComponent(searchParams.get(VIEW_PARAM))}` : ""}` },
+        state: { ...lv_info, returnTo: token ? `${PERFORMER_PATH}?${RETURN_PARAM}=${encodeURIComponent(token)}` : PERFORMER_PATH },
       }); // navigate to the logbook page
     } catch (e) {
       console.error("Could not open logbook:", e);
@@ -339,7 +391,7 @@ export default function JobActivityBoard() {
           )}
         </header>
 
-        {!selectedJobId && (
+        {!selectedJobId && !restoring && (
           <>
             {jobsError && (
               <div className="jab-jobs-grid__empty" role="alert">
@@ -351,7 +403,7 @@ export default function JobActivityBoard() {
               jobs={filteredJobs}
               loading={jobsLoading}
               selectedJobId={selectedJobId}
-              onSelectJob={(job) => setSelectedJobId(job.jobID)}
+              onSelectJob={(job) => selectJob(job.jobID)}
               onShowDetail={(job) => setDetail({ kind: "job", item: job })}
               onShowFlow={setFlowJob}
             />
