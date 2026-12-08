@@ -1,4 +1,5 @@
 import axios from "axios";
+import dayjs from "dayjs";
 
 const BASE_URL = process.env.REACT_APP_JOBAPI;
 
@@ -24,24 +25,44 @@ function capitalize(text) {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
 
-/** Normalize axios errors into a single Error with a readable message. */
+/**
+ * Messages for statuses whose body may carry no text (Spring Boot hides ResponseStatusException messages unless
+ * server.error.include-message is set), so the user still gets a meaningful sentence.
+ */
+const STATUS_MESSAGES = {
+  503: "The service is temporarily unavailable, please try again",
+  504: "The change is queued but not confirmed yet; refresh in a moment",
+};
+
+/**
+ * Normalize axios errors into a single Error with a readable message.
+ * The Error carries `status` (HTTP status, undefined when the server was unreachable) and `queued`:
+ * true for a 504 from a status change, meaning the command is in Kafka and WILL still be applied.
+ */
 function toError(error) {
+  const status = error.response?.status;
   const data = error.response?.data;
   const message =
     data?.error ||
     data?.message ||
-    (error.response
-      ? `Request failed (${error.response.status})`
-      : "Cannot reach the server");
-  return new Error(capitalize(message));
+    STATUS_MESSAGES[status] ||
+    (error.response ? `Request failed (${status})` : "Cannot reach the server");
+  const e = new Error(capitalize(message));
+  e.status = status;
+  e.queued = status === 504;
+  return e;
 }
 
-/** Accepts a Date, dayjs object, or string; returns an ISO string (or undefined). */
-function toIso(value) {
+/**
+ * Accepts a Date, dayjs object, or string; returns "yyyy-MM-dd" (or undefined).
+ * The backend binds startRange / endRange with @DateTimeFormat("yyyy-MM-dd") and compares whole days (the end day is
+ * inclusive), so a full ISO timestamp would be rejected with 400. Formatted in local time on purpose:
+ * toISOString() is UTC and can move the date by a day in IST.
+ */
+function toDateParam(value) {
   if (!value) return undefined;
-  return typeof value.toISOString === "function"
-    ? value.toISOString()
-    : String(value);
+  const d = dayjs(value);
+  return d.isValid() ? d.format("YYYY-MM-DD") : undefined;
 }
 
 /** Query params matching the Java UserDataFilter POJO. */
@@ -50,8 +71,8 @@ function buildUserParams({ userId, tenantId, groups, startRange, endRange }) {
     userId,
     tenantId: tenantId || "",
     groups: groups || [],
-    startRange: toIso(startRange),
-    endRange: toIso(endRange),
+    startRange: toDateParam(startRange),
+    endRange: toDateParam(endRange),
   };
 }
 
@@ -125,20 +146,52 @@ export async function addUpdateJobDetails(tenantId, job) {
 }
 
 /**
- * POST /jobperform/sendMailForNextActivities
- * Mails (and push-notifies) the performers, or the members of the group, of the job's activities that are
- * available to start. Call it after an activity became Completed. The server works out who to tell.
- * @returns {Promise<string>} "Mail Sent Successfully"
+ * POST /jobactivity/{tenantId}/jobs/{jobId}/notify-next-performers
+ * Mails (and push-notifies) the performers, or the members of the group, of the job's activities that can be
+ * started now. Call it after an activity became Completed. The server works out who to tell; no body is needed
+ * and identity comes from the bearer token.
+ * @returns {Promise<number>} how many activities were mailed
  */
 export async function sendMailForNextActivities({ tenantId, jobId }) {
   try {
-    const { data } = await client.post("/jobperform/sendMailForNextActivities", {
-      tenantid: tenantId,
-      jobid: jobId,
-      token: localStorage.getItem("token") ?? "",
-    });
-    return data;
+    const { data } = await client.post(
+      `/jobactivity/${encodeURIComponent(tenantId)}/jobs/${encodeURIComponent(jobId)}/notify-next-performers`,
+    );
+    return data?.notified ?? 0;
   } catch (error) {
     throw toError(error);
   }
+}
+
+/**
+ * POST /jobactivity/ws-ticket
+ * Short-lived ticket for the live-update WebSocket. A browser cannot send an Authorization header on a WebSocket,
+ * so the page asks for a ticket here (authenticated like any other call) and puts it in the socket URL.
+ * Rejects with an Error that carries `status`; 404 / 503 mean the backend has live updates switched off.
+ * @returns {Promise<{ticket: string, expiresInSeconds: number}>}
+ */
+export async function getWsTicket(tenantId) {
+  try {
+    const { data } = await client.post("/jobactivity/ws-ticket", null, { params: { tenantId: tenantId || "" } });
+    return data;
+  } catch (error) {
+    throw toError(error); // carries `status`; 404 / 503 mean live updates are off
+  }
+}
+
+/**
+ * ws:// or wss:// URL of the live-update socket. REACT_APP_JOBAPI_WS, if set, is a BASE URL only (e.g. wss://host/jobapi_op360);
+ * "/jobactivity/ws" is appended here. Leave it unset to derive the base from REACT_APP_JOBAPI.
+ */
+export function jobEventsUrl(ticket) {
+  const override = process.env.REACT_APP_JOBAPI_WS;
+  let base;
+  if (override) {
+    base = override;
+  } else {
+    const u = new URL(BASE_URL || "/", window.location.href);
+    u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
+    base = u.toString();
+  }
+  return `${base.replace(/\/$/, "")}/jobactivity/ws?ticket=${encodeURIComponent(ticket)}`;
 }

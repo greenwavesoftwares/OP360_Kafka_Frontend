@@ -41,11 +41,12 @@ export class ActionBlockedError extends Error {}
  * @param {Object}   args.job       selected job (flat `activities`, `task` as returned by GET /jobs/{id})
  * @param {Object}   args.activity  the row/card the user clicked
  * @param {string}   args.action    one of ACTION
+ * @param {string}   [args.remarks] optional; replaces the activity remarks (e.g. the reviewer's rejection reason)
  * @param {Function} [args.onMessage]  (text, severity) => void, used by the unsaved-transaction prompt
  * @returns {Promise<Object>} the server's ActivityStatusResult (new status + actual times + job status)
  * @throws {ActionBlockedError | Error} message is safe to show to the user
  */
-export async function performActivityAction({ job, activity, action, onMessage = () => {} }) {
+export async function performActivityAction({ job, activity, action, remarks, onMessage = () => {} }) {
   if (isJobLocked(job)) {
     throw new ActionBlockedError(`No actions are allowed on a ${job.jobStatus} job`);
   }
@@ -63,6 +64,7 @@ export async function performActivityAction({ job, activity, action, onMessage =
     action,
     userId: user.userId,
     groups: user.groups,
+    remarks,
   });
 
   // The status is saved. Mails are best-effort: a mail failure must not look like a failed update.

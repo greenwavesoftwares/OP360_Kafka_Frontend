@@ -112,6 +112,7 @@ const ActivityNode = memo(function ActivityNode({ data }) {
             activity={activity}
             isMine={mine}
             locked={ctx?.locked}
+            attachLocked={ctx?.attachLocked}
             busy={ctx?.busyActivityId === activity.activityId}
             onAdvance={(action) => ctx?.onAdvance(activity, action)}
             onAttachFile={ctx?.onAttachFile}
@@ -152,6 +153,7 @@ export default function ActivityFlow({
   activities,
   connections,
   locked = false,
+  attachLocked = false,
   readOnly = false, // display only: no start/stop/attach, no details or logbook buttons
   showLegend = true, // false when the host renders <FlowLegend /> itself
   busyActivityId = null,
@@ -166,8 +168,8 @@ export default function ActivityFlow({
   }, [activities, connections]);
 
   const actions = useMemo(
-    () => ({ locked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick }),
-    [locked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick],
+    () => ({ locked, attachLocked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick }),
+    [locked, attachLocked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick],
   );
 
   if (!nodes.length) {

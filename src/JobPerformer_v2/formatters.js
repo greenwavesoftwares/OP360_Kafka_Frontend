@@ -7,6 +7,13 @@ export function isJobLocked(job) {
   return s === "rejected" || s === "aborted";
 }
 
+// The backend refuses attachment changes once the job is closed: Rejected, Aborted, Completed or Sent For Approval.
+// (Wider than isJobLocked, which only blocks start/stop for Rejected / Aborted jobs.)
+export function isAttachmentLocked(job) {
+  const s = (job?.jobStatus || "").trim().toLowerCase();
+  return s === "rejected" || s === "aborted" || s === "completed" || s === "sent for approval";
+}
+
 // True when `activity` is assigned to `currentPerformer` — either as
 // the named individual (performer) or as the group/department that
 // currently owns the row (groupOrDeptName). Used to highlight "my"

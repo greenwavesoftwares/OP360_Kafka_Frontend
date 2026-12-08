@@ -14,7 +14,7 @@ import "./ActivityRow.css";
  * state shows "—". The button is not disabled when the activity is blocked by sequence: the click
  * is handled by the board, which shows a toast. `busy` disables it while a request is in flight.
  */
-export function ActivityActions({ activity, onAdvance, isMine, busy = false, locked = false, onAttachFile, onShowDetail }) {
+export function ActivityActions({ activity, onAdvance, isMine, busy = false, locked = false, attachLocked = false, onAttachFile, onShowDetail }) {
   const fileInput = useRef(null);
   const s = (activity.activityStatus || "").toLowerCase();
   const running = s === "started";
@@ -25,7 +25,7 @@ export function ActivityActions({ activity, onAdvance, isMine, busy = false, loc
   // The attachment mark lives here and nowhere else. While the activity is running, the performer's paperclip
   // button doubles as the mark (highlighted when a file exists, click = add / replace). In every other state
   // the mark is a read-only indicator that opens the detail panel, so it is visible even when no action is available.
-  const canAttach = canAct && running && Boolean(onAttachFile);
+  const canAttach = canAct && running && !attachLocked && Boolean(onAttachFile);
   const showMark = hasAttachment && !canAttach;
 
   if (!canAct && !showMark) return <span className="jab-activity-action-none">—</span>;
@@ -90,7 +90,7 @@ export function ActivityActions({ activity, onAdvance, isMine, busy = false, loc
 // One row = one ActivityDetails record belonging to the selected job.
 // `isMine` marks a row as belonging to the signed-in performer, so
 // it can be visually highlighted in the list.
-export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false }) {
+export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false, attachLocked = false }) {
   return (
     <tr className={`jab-activity-row ${isMine ? "jab-activity-row--mine" : ""}`}>
       <td className="jab-activity-row__seq">{String(activity.sequence).padStart(2, "0")}</td>
@@ -149,7 +149,7 @@ export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowD
       </td>
 
       <td>
-        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
+        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} attachLocked={attachLocked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
       </td>
 
       <td>

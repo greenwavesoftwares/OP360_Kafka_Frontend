@@ -67,10 +67,18 @@ async function toError(error) {
       data = null;
     }
   }
+  const status = error.response?.status;
+  const fallback = {
+    503: "The service is temporarily unavailable, please try again",
+    504: "The change is queued but not confirmed yet; refresh in a moment",
+  }[status];
   const message =
-    data?.error || data?.message || (error.response ? `Request failed (${error.response.status})` : "Cannot reach the server");
+    data?.error || data?.message || fallback || (error.response ? `Request failed (${status})` : "Cannot reach the server");
   const t = String(message).trim();
-  return new Error(t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+  const e = new Error(t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+  e.status = status;
+  e.queued = status === 504; // queued in Kafka, will still be applied
+  return e;
 }
 
 /**

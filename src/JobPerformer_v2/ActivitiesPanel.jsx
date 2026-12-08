@@ -14,7 +14,7 @@ import ActivityFilterBar, {
   applyActivityFilters,
   isActivityFilterActive,
 } from "./ActivityFilterBar";
-import { isMyActivity, isJobLocked } from "./formatters";
+import { isMyActivity, isJobLocked, isAttachmentLocked } from "./formatters";
 import "./ActivitiesPanel.css";
 import SectionLoader from "./SectionLoader";
 
@@ -144,6 +144,7 @@ export default function ActivitiesPanel({
   const hasActivities = activities.length > 0;
   // Rejected / Aborted job: view-only (detail buttons still work).
   const locked = isJobLocked(job);
+  const attachLocked = isAttachmentLocked(job);
   // The backend flags assignment with `mine`; fall back to name matching if it's absent.
   const isMine = (a) => a.mine ?? isMyActivity(a, currentPerformer);
   const myCount = activities.filter(isMine).length;
@@ -253,6 +254,7 @@ export default function ActivitiesPanel({
             activities={activities}
             connections={job.connections}
             locked={locked}
+            attachLocked={attachLocked}
             busyActivityId={busyActivityId}
             onAdvance={advance}
             onAttachFile={attach}
@@ -319,6 +321,7 @@ export default function ActivitiesPanel({
                 onAttachFile={attach}
                 busy={busyActivityId === activity.activityId}
                 locked={locked}
+            attachLocked={attachLocked}
                 onShowDetail={onShowDetail}
                 onLogbookClick={onLogbookClick}
               />
@@ -345,6 +348,7 @@ export default function ActivitiesPanel({
             onAttachFile={attach}
             busy={busyActivityId === activity.activityId}
                 locked={locked}
+            attachLocked={attachLocked}
             onShowDetail={onShowDetail}
             onLogbookClick={onLogbookClick}
           />

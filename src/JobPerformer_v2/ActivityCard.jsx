@@ -12,7 +12,7 @@ import "./ActivityCard.css";
 // data and actions, laid out for a single narrow column instead of
 // a table row. `isMine` marks a card as belonging to the signed-in
 // performer, so it can be visually highlighted in the list.
-export default function ActivityCard({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false }) {
+export default function ActivityCard({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false, attachLocked = false }) {
   const performerName = activity.groupOrDeptName?.length > 0 ? activity.groupOrDeptName : activity.performer;
   const performerType = activity.groupOrDeptName?.length > 0 ? "Group" : "Individual";
 
@@ -107,7 +107,7 @@ export default function ActivityCard({ activity, onAdvance, onAttachFile, onShow
       </div>
 
       <div className="jab-activity-card__footer">
-        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
+        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} attachLocked={attachLocked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
       </div>
     </div>
   );

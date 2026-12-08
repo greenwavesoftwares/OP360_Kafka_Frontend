@@ -34,6 +34,16 @@ function mapJobSummary(job) {
   return Array.isArray(raw) ? { ...job, activities: raw.map(mapActivity) } : job;
 }
 
+/**
+ * A job pushed over the WebSocket (REST shape, activities under task.activities) -> the list-card shape: the same
+ * fields as a list item (status, progress, the user's own counters ...) without the activities, so "no data" stays
+ * different from "0 activities" in the list.
+ */
+export function pushedToSummary(job) {
+  const { task, ...summary } = job; // eslint-disable-line no-unused-vars
+  return summary;
+}
+
 // userId -> Promise<string[]> of group names (one lookup per user per page load).
 const groupsCache = new Map();
 
@@ -117,7 +127,10 @@ function useAsyncData(loader, enabled, deps) {
     setTick((t) => t + 1);
   }, []);
 
-  return { ...state, refreshing, reload };
+  // Change the loaded data in place (no request): `update(prevData) -> nextData`.
+  const setData = useCallback((update) => setState((prev) => ({ ...prev, data: update(prev.data) })), []);
+
+  return { ...state, refreshing, reload, setData };
 }
 
 /**
@@ -126,7 +139,7 @@ function useAsyncData(loader, enabled, deps) {
  * @returns {{ jobs: Array, loading: boolean, error: string|null, refreshing: boolean, reload: () => void }}
  */
 export function useJobs(range) {
-  const { data, loading, error, refreshing, reload } = useAsyncData(
+  const { data, loading, error, refreshing, reload, setData } = useAsyncData(
     async () => {
       const startRange = range?.start ?? dayjs().subtract(DEFAULT_WINDOW_MONTHS, "month").toDate();
       const endRange = range?.end ?? dayjs().add(DEFAULT_WINDOW_MONTHS, "month").toDate();
@@ -137,7 +150,37 @@ export function useJobs(range) {
     [range],
   );
 
-  return { jobs: data ?? [], loading, error, refreshing, reload };
+  // Add a job to the loaded list (or refresh it if it is already there) without reloading the whole list.
+  const upsertJob = useCallback(
+    (job) =>
+      setData((prev) => {
+        const list = prev ?? [];
+        const i = list.findIndex((j) => j.jobID === job.jobID);
+        if (i < 0) return [job, ...list];
+        const next = [...list];
+        next[i] = { ...list[i], ...job };
+        return next;
+      }),
+    [setData],
+  );
+
+  // Change a few fields of a job that is already in the list (no request); does nothing for an unknown job.
+  const patchJob = useCallback(
+    (jobId, patch) => setData((prev) => (prev ?? []).map((j) => (j.jobID === jobId ? { ...j, ...patch } : j))),
+    [setData],
+  );
+
+  return { jobs: data ?? [], loading, error, refreshing, reload, upsertJob, patchJob };
+}
+
+/**
+ * Asks the server (GET /jobactivity/jobs/{jobId}, which applies the same per-user rules as the list: the user's own
+ * activities and those of the user's groups) whether this job belongs to the current user.
+ * @returns {Promise<Object|null>} the job in list shape, or null when it is not this user's
+ */
+export async function fetchVisibleJob(jobId) {
+  const job = await getJobById({ jobId, ...(await getUserFilter()) });
+  return job ? mapJobSummary(job) : null;
 }
 
 /**
@@ -145,7 +188,7 @@ export function useJobs(range) {
  * @returns {{ jobDetail: Object|null, loading: boolean, error: string|null, refreshing: boolean, reload: () => void }}
  */
 export function useJobDetail(jobId) {
-  const { data, loading, error, refreshing, reload } = useAsyncData(
+  const { data, loading, error, refreshing, reload, setData } = useAsyncData(
     async () => {
       const job = await getJobById({ jobId, ...(await getUserFilter()) });
       if (job === null) throw new Error("Job not found");
@@ -155,5 +198,28 @@ export function useJobDetail(jobId) {
     [jobId],
   );
 
-  return { jobDetail: data, loading, error, refreshing, reload };
+  // A job pushed over the WebSocket replaces the loaded one in place (no request). Ignored when it is not the open job.
+  // Pushes carry no flow connections (they never change with a status), so the loaded ones are kept.
+  const applyPushed = useCallback(
+    (pushed) =>
+      setData((prev) => {
+        if (!prev || prev.jobID !== pushed.jobID) return prev;
+        const next = mapJobDetail(pushed);
+        const connections = pushed.task?.connections ?? prev.connections;
+        return { ...prev, ...next, connections, task: { ...prev.task, ...pushed.task, connections } };
+      }),
+    [setData],
+  );
+
+  // Change one activity / the job itself with what an action's reply already says (no request).
+  const patchActivity = useCallback(
+    (activityId, patch) =>
+      setData((prev) =>
+        prev ? { ...prev, activities: prev.activities.map((a) => (a.activityId === activityId ? { ...a, ...patch } : a)) } : prev,
+      ),
+    [setData],
+  );
+  const patchJobDetail = useCallback((patch) => setData((prev) => (prev ? { ...prev, ...patch } : prev)), [setData]);
+
+  return { jobDetail: data, loading, error, refreshing, reload, applyPushed, patchActivity, patchJobDetail };
 }

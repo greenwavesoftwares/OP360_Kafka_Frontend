@@ -11,11 +11,13 @@ import {
   getTodayRange,
   isDateWithinRange,
   isJobLocked,
+  isAttachmentLocked,
   isLogbookOpenable,
   isLogbookViewOnly,
   isMyActivity,
 } from "./formatters";
-import { useJobs, useJobDetail, getUserFilter } from "./useJobActivityData";
+import { useJobs, useJobDetail, getUserFilter, pushedToSummary } from "./useJobActivityData";
+import useJobEvents from "./useJobEvents";
 import { RETURN_PARAM, createReturnToken, readReturnToken } from "./jobReturnToken";
 import { fetch_lv_info } from "./logbookInfo";
 import { ACTION, performActivityAction } from "./activityActions";
@@ -145,10 +147,66 @@ export default function JobActivityBoard() {
   const monthRange = useMemo(() => getRangeForPreset(monthFilter), [monthFilter]);
 
   // Job list: refetched whenever the date range changes.
-  const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs } = useJobs(monthRange);
+  const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs, upsertJob, patchJob } = useJobs(monthRange);
 
   // Selected job: fetched (with its activities) whenever a card is opened.
-  const { jobDetail, loading: detailLoading, error: detailError, refreshing: detailRefreshing, reload: reloadJobDetail } = useJobDetail(selectedJobId);
+  const {
+    jobDetail,
+    loading: detailLoading,
+    error: detailError,
+    refreshing: detailRefreshing,
+    reload: reloadJobDetail,
+    applyPushed: applyPushedDetail,
+    patchActivity,
+    patchJobDetail,
+  } = useJobDetail(selectedJobId);
+
+  // Live updates. REST is used when the page loads (job list, a job when it is opened) and for the manual refresh
+  // button. After that every change - yours and other people's - arrives over the WebSocket as the job itself, already
+  // reduced to this user (mine, enableActivityPerformance, own counters), and the list and the open job are updated
+  // from it with no request. The server sends a job only to people who can see it, so there is nothing to check here.
+  // A reload over REST happens only when the server asks for it (resync) and once after a reconnect.
+  const lastPush = useRef(new Map()); // jobId -> { at: server time of the newest push applied, received: Date.now() }
+
+  const onJobPushed = useCallback(
+    (m) => {
+      const job = m.job;
+      if (!job?.jobID) return;
+      const at = Date.parse(m.at);
+      const seen = lastPush.current.get(job.jobID);
+      if (seen && Number.isFinite(at) && at < seen.at) return; // an older push that was overtaken by a newer one
+      lastPush.current.set(job.jobID, { at: Number.isFinite(at) ? at : 0, received: Date.now() });
+      upsertJob(pushedToSummary(job)); // the card: new status / progress / own counters, or a job just assigned to me
+      applyPushedDetail(job); // the open job's activities (ignored when it is another job)
+    },
+    [upsertJob, applyPushedDetail],
+  );
+
+  const selectedJobIdRef = useRef(selectedJobId);
+  useEffect(() => {
+    selectedJobIdRef.current = selectedJobId;
+  }, [selectedJobId]);
+
+  const onResync = useCallback(
+    (m) => {
+      reloadJobs();
+      if (selectedJobIdRef.current && (!m?.jobId || m.jobId === selectedJobIdRef.current)) reloadJobDetail();
+    },
+    [reloadJobs, reloadJobDetail],
+  );
+
+  const connection = useJobEvents({ onJobPushed, onResync });
+  const connectionRef = useRef(connection);
+  useEffect(() => {
+    connectionRef.current = connection;
+  }, [connection]);
+
+  // Without a live socket nobody tells us what changed, so after your own action go back to REST, as before.
+  const reloadIfNotLive = useCallback(() => {
+    if (connectionRef.current === "live") return;
+    reloadJobDetail();
+    reloadJobs();
+  }, [reloadJobDetail, reloadJobs]);
 
   const filteredJobs = useMemo(
     () =>
@@ -170,19 +228,48 @@ export default function JobActivityBoard() {
     return { ...listJob, ...jobDetail, activities: jobDetail?.activities ?? [] };
   }, [jobs, jobDetail, selectedJobId]);
 
-  // Start / stop. The server validates, decides the new status and stamps the actual times; afterwards the
-  // job is refetched in the background because finishing one activity can unlock the next one.
+  // What an action's reply already says about the activity and its job, shown at once instead of waiting for the push
+  // (which follows within moments and carries everything else, e.g. which activity can be started next). Skipped when a
+  // push for this job arrived after the request was sent: that push is newer than this reply.
+  const applyActionResult = (job, activity, startedAt, result) => {
+    const jobId = activity.jobId ?? activity.jobID ?? job.jobID;
+    const seen = lastPush.current.get(jobId);
+    if (seen && seen.received >= startedAt) return;
+    patchActivity(activity.activityId, {
+      activityStatus: result.activityStatus,
+      status: result.activityStatus,
+      actualActivityStartTime: result.actualActivityStartTime ?? null,
+      actualActivityEndTime: result.actualActivityEndTime ?? null,
+    });
+    const jobPatch = {
+      jobStatus: result.jobStatus,
+      actualJobStartTime: result.actualJobStartTime ?? null,
+      actualJobEndTime: result.actualJobEndTime ?? null,
+      reviewerIntimationTime: result.reviewerIntimationTime ?? null,
+    };
+    patchJobDetail(jobPatch);
+    patchJob(jobId, jobPatch);
+  };
+
+  // Start / stop. The server validates, decides the new status and stamps the actual times. The screen then follows the
+  // reply and the push; only without a live socket is the job refetched.
   const runActivityAction = async (job, activity, action) => {
     setBusyActivityId(activity.activityId);
+    const startedAt = Date.now();
     try {
-      await performActivityAction({ job, activity, action, onMessage: showSnack });
+      const result = await performActivityAction({ job, activity, action, onMessage: showSnack });
       showSnack("Update Successful", "success");
-      reloadJobDetail();
-      reloadJobs(); // keep the cards' activity counts and progress current
+      applyActionResult(job, activity, startedAt, result);
+      reloadIfNotLive();
     } catch (e) {
-      showSnack(e.message || "Error", "error");
-      reloadJobDetail();
-      reloadJobs(); // the state may have changed under us (someone else started it, etc.)
+      if (e.queued) {
+        // 504: the change is queued and will be applied; the push will show it. Not a failure.
+        showSnack(e.message, "info");
+        setTimeout(reloadIfNotLive, 2000);
+      } else {
+        showSnack(e.message || "Error", "error"); // a refused action changed nothing; real changes arrive as pushes
+        reloadIfNotLive();
+      }
     } finally {
       setBusyActivityId(null);
     }
@@ -190,14 +277,14 @@ export default function JobActivityBoard() {
 
   // "Add / replace attachment" button in the Actions column (activity Started, my activity, job open).
   const handleAttachFile = async (job, activity, file) => {
-    if (isJobLocked(job)) {
-      showSnack(`No actions are allowed on a ${job.jobStatus} job`, "error");
+    if (isAttachmentLocked(job)) {
+      showSnack(`No changes are allowed on a ${job.jobStatus} job`, "error");
       return;
     }
     setBusyActivityId(activity.activityId);
     try {
       const user = await getUserFilter();
-      await uploadAttachment(
+      const info = await uploadAttachment(
         {
           tenantId: user.tenantId,
           userId: user.userId,
@@ -208,10 +295,12 @@ export default function JobActivityBoard() {
         file,
       );
       showSnack("Attachment saved", "success");
+      patchActivity(activity.activityId, { attachmentName: info?.attachmentName ?? null }); // the push confirms it
     } catch (e) {
-      showSnack(e.message || "Could not attach the file", "error");
+      showSnack(e.message || "Could not attach the file", e.queued ? "info" : "error");
+      if (e.queued) setTimeout(reloadIfNotLive, 2000); // applied a moment later
     } finally {
-      reloadJobDetail(); // pulls the new attachment name into the row / detail panel
+      reloadIfNotLive();
       setBusyActivityId(null);
     }
   };
@@ -263,10 +352,10 @@ export default function JobActivityBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobDetail, selectedJobId]);
 
-  // Attachments can be added / removed only while the activity is Started, on a job that is not Rejected / Aborted,
+  // Attachments can be added / removed only while the activity is Started, on a job that is still open (not Rejected / Aborted / Completed / Sent For Approval),
   // and only by the activity's own performer. Viewing and downloading is always possible.
   const canModifyAttachments = (d) => {
-    if (d.kind !== "activity" || !selectedJob || isJobLocked(selectedJob)) return false;
+    if (d.kind !== "activity" || !selectedJob || isAttachmentLocked(selectedJob)) return false;
     // Take the live row (not the snapshot stored when the panel opened) so a stop / refresh is respected.
     const live = selectedJob.activities.find((a) => a.activityId === d.item.activityId) ?? d.item;
     const mine = live.mine ?? isMyActivity(live, currentPerformer);
@@ -326,8 +415,7 @@ export default function JobActivityBoard() {
 
   const closeJob = () => {
     enableFlagsRef.current = { jobId: null, flags: {} };
-    selectJob(null);
-    reloadJobs(); // job cards show status/progress that start/stop may have changed
+    selectJob(null); // the cards were kept current by the pushes while the job was open
   };
 
   // Logbook link click: load the logbook/form info for the activity row,
@@ -467,7 +555,10 @@ export default function JobActivityBoard() {
           item={detail.item}
           kind={detail.kind}
           canModifyAttachments={canModifyAttachments(detail)}
-          onAttachmentChanged={reloadJobDetail}
+          onAttachmentChanged={(info) => {
+            if (detail.kind === "activity" && info) patchActivity(detail.item.activityId, { attachmentName: info.attachmentName });
+            reloadIfNotLive();
+          }}
           onClose={() => setDetail(null)}
         />
       )}

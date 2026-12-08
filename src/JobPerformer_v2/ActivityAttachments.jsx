@@ -63,7 +63,7 @@ export default function ActivityAttachments({ activity, canModify, onChanged }) 
     run(`Uploading ${file.name}…`, async (ref) => {
       const result = await uploadAttachment(ref, file, (p) => setBusy(`Uploading ${file.name}… ${p}%`));
       setName(result.attachmentName);
-      onChanged?.();
+      onChanged?.({ attachmentName: result.attachmentName ?? null });
     });
   };
 
@@ -72,7 +72,7 @@ export default function ActivityAttachments({ activity, canModify, onChanged }) 
     run("Deleting…", async (ref) => {
       await deleteAttachment(ref);
       setName(null);
-      onChanged?.();
+      onChanged?.({ attachmentName: null });
     });
   };
 
