@@ -379,20 +379,16 @@ const JobAssign = () => {
   };
 
 
-     const onJobPushed = useCallback(
+     const onJobPushed = 
       (m) => {
        console.log("onJobPushed Message : ",m)
        ;
-      },
-      [],
-    );
+      }
 
-    const onResync = useCallback(
+    const onResync =
       (m) => {
        console.log("onResync Message : ",m)
-      },
-      [],
-    );
+      }
   
     const connection = useJobEvents({ onJobPushed, onResync });
     const connectionRef = useRef(connection);

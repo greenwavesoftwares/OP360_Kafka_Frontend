@@ -827,7 +827,7 @@ console.log("Month and Year to set after saving repeatable jobs : ", month, year
                               }}
                             >
                               <div>
-                                {row.actvityStatus.toLowerCase() ===
+                                {row?.actvityStatus?.toLowerCase() ===
                                   "started" && (
                                   <div
                                     style={{
@@ -848,7 +848,7 @@ console.log("Month and Year to set after saving repeatable jobs : ", month, year
                                   </div>
                                 )}
 
-                                {row.actvityStatus.toLowerCase() ===
+                                {row?.actvityStatus?.toLowerCase() ===
                                   "rejected" && (
                                   <Tooltip title="Rejected">
                                     <DangerousIcon
@@ -863,9 +863,7 @@ console.log("Month and Year to set after saving repeatable jobs : ", month, year
                                     />
                                   </Tooltip>
                                 )}
-                                {row.actvityStatus
-                                  .toLowerCase()
-                                  .toLowerCase() === "completed" && (
+                                {row?.actvityStatus?.toLowerCase() === "completed" && (
                                   <Tooltip title="Completed">
                                     <CheckCircleRoundedIcon
                                       fontSize="small"
