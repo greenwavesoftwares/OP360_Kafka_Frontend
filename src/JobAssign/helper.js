@@ -1039,5 +1039,18 @@ export const processWorkingHours = (
 
   setActivityList(processedActivityList);
 };
+
+export const translateJobForKafka = (jobDetails) => {
+  const { activityList, ...restOfTask } = jobDetails.task;
+
+  return {
+    ...jobDetails,
+    task: {
+      ...restOfTask,
+      activities: activityList,
+    },
+  };
+};
+
   
       

@@ -50,7 +50,7 @@ import {
 
 import { Button as AntButton, Flex } from "antd";
 // Importing React along with useEffect and useState hooks
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 // Importing additional Material UI icons for UI elements
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded"; // Checkmark icon
 // import EngineeringIcon from "@mui/icons-material/Engineering"; // Engineering icon
@@ -131,6 +131,7 @@ import {
   fetchCurrentActivityList, //** Helper function to fetch current activity list
   formatDatetime,
   generateToMailUsers,
+  translateJobForKafka,
 } from "./helper";
 
 // Importing DangerousIcon from Material UI to display a warning/error icon
@@ -148,6 +149,7 @@ import { message } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { sendNotification } from "../pwa/pushNotification";
 import { PoweroffOutlined, SyncOutlined } from "@ant-design/icons";
+import useJobEvents from "../JobPerformer_v2/useJobEvents";
 
 //** */ PLEASE ADD 'BETTER COMMENTS' EXTENSION FOR BETTER READABILITY
 
@@ -375,6 +377,28 @@ const JobAssign = () => {
       setCurrentEvents(calendarEvents);
     }
   };
+
+
+     const onJobPushed = useCallback(
+      (m) => {
+       console.log("onJobPushed Message : ",m)
+       ;
+      },
+      [],
+    );
+
+    const onResync = useCallback(
+      (m) => {
+       console.log("onResync Message : ",m)
+      },
+      [],
+    );
+  
+    const connection = useJobEvents({ onJobPushed, onResync });
+    const connectionRef = useRef(connection);
+      useEffect(() => {
+        connectionRef.current = connection;
+      }, [connection]);
 
   /**
    ** This function fetches all the users from the user module and filters them based on
@@ -1606,7 +1630,15 @@ const JobAssign = () => {
     }
     console.log("Final Job :", finalJob);
     //* when a single job need to be processed
-    const success = await updateJobAndActivity(finalJob);
+ const translatedJob=translateJobForKafka(finalJob)
+  //   const copyJob={...finalJob}
+  //  copyJob.task.activities=copyJob.task.activityList;
+  //  delete copyJob.task.activityList;
+
+
+console.log("Updated Job : ",translatedJob)
+
+const success = await updateJobAndActivity(translatedJob);
 
     const month = dayjs(finalJob.scheduledJobStartTime).month() + 1; // 1-12
     const year = dayjs(finalJob.scheduledJobStartTime).year();
@@ -1622,7 +1654,13 @@ const JobAssign = () => {
     if (success?.status === 200) {
       //process mail
       const finalRepeatableJobsArray = [];
+      // finalRepeatableJobsArray.push(finalJob);
+
+
+     //keeping the original job in the array for sending mail to the performers
       finalRepeatableJobsArray.push(finalJob);
+
+
       const toMailList = generateToMailUsers(
         finalRepeatableJobsArray,
         allUsersData,
