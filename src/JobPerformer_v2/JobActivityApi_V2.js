@@ -183,7 +183,7 @@ export async function getWsTicket(tenantId) {
  * ws:// or wss:// URL of the live-update socket. REACT_APP_JOBAPI_WS, if set, is a BASE URL only (e.g. wss://host/jobapi_op360);
  * "/jobactivity/ws" is appended here. Leave it unset to derive the base from REACT_APP_JOBAPI.
  */
-export function jobEventsUrl(ticket) {
+export function jobEventsUrl(ticket, view) {
   const override = process.env.REACT_APP_JOBAPI_WS;
   let base;
   if (override) {
@@ -193,5 +193,8 @@ export function jobEventsUrl(ticket) {
     u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
     base = u.toString();
   }
-  return `${base.replace(/\/$/, "")}/jobactivity/ws?ticket=${encodeURIComponent(ticket)}`;
+  // view="assigner": the socket is opened from the assigner page and receives the whole job whenever a job this user
+  // assigned changes. Without it (the performer page) nothing changes. It only selects the feed, it grants no access.
+  const viewParam = view === "assigner" ? "&view=assigner" : "";
+  return `${base.replace(/\/$/, "")}/jobactivity/ws?ticket=${encodeURIComponent(ticket)}${viewParam}`;
 }
