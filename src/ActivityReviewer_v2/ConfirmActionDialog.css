@@ -1,0 +1,189 @@
+/* Rendered in a portal, so the overlay carries .jab-scope itself to pick up the tokens. */
+.jab-scope.jab-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  animation: jab-confirm-fade 0.15s ease-out;
+}
+
+.jab-confirm {
+  position: relative;
+  width: 440px;
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-lg);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: jab-confirm-pop 0.18s ease-out;
+}
+
+.jab-confirm__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--jab-radius-sm);
+  background: none;
+  color: var(--jab-text-faint);
+  cursor: pointer;
+}
+.jab-confirm__close:hover:not(:disabled) { background: var(--jab-neutral-bg); color: var(--jab-text-secondary); }
+.jab-confirm__close:disabled { opacity: 0.4; cursor: default; }
+
+.jab-confirm__head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding-right: 24px;
+}
+
+.jab-confirm__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.jab-confirm__icon--start { background: var(--jab-info-bg); color: var(--jab-info); border: 1px solid var(--jab-info-border); }
+.jab-confirm__icon--complete { background: var(--jab-success-bg); color: var(--jab-success); border: 1px solid var(--jab-success-border); }
+
+.jab-confirm__title {
+  margin: 0;
+  font-family: var(--jab-heading-font);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jab-text-primary);
+}
+.jab-confirm__lead {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--jab-text-muted);
+}
+
+.jab-confirm__summary {
+  background: var(--jab-surface-muted);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jab-confirm__activity { display: flex; align-items: center; gap: 10px; }
+.jab-confirm__seq {
+  flex: none;
+  min-width: 28px;
+  padding: 3px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--jab-text-muted);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border-strong);
+  border-radius: var(--jab-radius-sm);
+}
+.jab-confirm__activity-text { min-width: 0; }
+.jab-confirm__activity-name { font-size: 14px; font-weight: 600; color: var(--jab-text-primary); overflow-wrap: anywhere; }
+.jab-confirm__activity-job { font-size: 12px; color: var(--jab-text-muted); overflow-wrap: anywhere; }
+
+.jab-confirm__grid { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.jab-confirm__grid dt {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--jab-text-faint);
+}
+.jab-confirm__grid dd { margin: 2px 0 0; font-size: 13px; color: var(--jab-text-primary); }
+
+.jab-confirm__transition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--jab-border-strong);
+}
+.jab-confirm__arrow { color: var(--jab-text-faint); font-size: 14px; }
+
+.jab-confirm__notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.jab-confirm__notes li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--jab-warning);
+  background: var(--jab-warning-bg);
+  border: 1px solid var(--jab-warning-border);
+  border-radius: var(--jab-radius-md);
+}
+.jab-confirm__notes li svg { flex: none; margin-top: 2px; }
+
+.jab-confirm__footer { display: flex; justify-content: flex-end; gap: 10px; }
+
+.jab-confirm__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--jab-radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.jab-confirm__btn:focus-visible { outline: 2px solid var(--jab-primary); outline-offset: 2px; }
+.jab-confirm__btn:disabled { opacity: 0.7; cursor: default; }
+
+.jab-confirm__btn--ghost { background: var(--jab-surface); color: var(--jab-text-secondary); border-color: var(--jab-border-strong); }
+.jab-confirm__btn--ghost:hover:not(:disabled) { background: var(--jab-neutral-bg); }
+
+.jab-confirm__btn--start { background: var(--jab-primary); color: #fff; }
+.jab-confirm__btn--start:hover:not(:disabled) { background: var(--jab-primary-hover); }
+
+.jab-confirm__btn--complete { background: var(--jab-success); color: #fff; }
+.jab-confirm__btn--complete:hover:not(:disabled) { filter: brightness(0.92); }
+
+.jab-confirm__spinner { animation: jab-confirm-spin 0.8s linear infinite; }
+
+@keyframes jab-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jab-confirm-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes jab-confirm-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .jab-confirm { padding: 18px; }
+  .jab-confirm__footer { flex-direction: column-reverse; }
+  .jab-confirm__btn { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jab-scope.jab-confirm-overlay, .jab-confirm { animation: none; }
+}

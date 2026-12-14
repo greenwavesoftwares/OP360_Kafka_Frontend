@@ -1,0 +1,381 @@
+.jab-activities-panel {
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-lg);
+  margin-top: 16px;
+  overflow: hidden;
+  box-shadow: var(--jab-shadow-sm);
+}
+
+.jab-activities-panel__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 0 24px;
+  padding: 7px 12px;
+  border-radius: var(--jab-radius-md);
+  border: 1px solid var(--jab-border);
+  background: var(--jab-surface);
+  box-shadow: var(--jab-shadow-xs);
+  color: var(--jab-text-secondary);
+  font-size: 13px;
+  font-weight: 550;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.jab-activities-panel__back:hover {
+  background: var(--jab-surface);
+  border-color: var(--jab-border-strong);
+  color: var(--jab-text-primary);
+}
+
+.jab-activities-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 24px 20px;
+  border-bottom: 1px solid var(--jab-border);
+}
+
+.jab-activities-panel__header-main {
+  min-width: 0;
+}
+
+.jab-activities-panel__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--jab-primary);
+  margin: 0 0 6px;
+}
+
+.jab-activities-panel__title {
+  font-family: var(--jab-heading-font);
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--jab-text-primary);
+  margin: 0;
+}
+
+.jab-activities-panel__id {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jab-text-faint);
+  margin-left: 4px;
+}
+
+.jab-activities-panel__context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.jab-activities-panel__instrument {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--jab-text-secondary);
+}
+
+.jab-activities-panel__instrument svg {
+  color: var(--jab-text-faint);
+}
+
+.jab-activities-panel__people {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--jab-text-secondary);
+  flex-wrap: wrap;
+}
+
+.jab-activities-panel__arrow {
+  color: var(--jab-text-faint);
+}
+
+.jab-activities-panel__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.jab-activities-panel__mine-banner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jab-primary);
+  background: var(--jab-primary-bg);
+  border-bottom: 1px solid var(--jab-border);
+}
+
+.jab-activities-panel__scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Card list is the mobile layout; hidden by default and swapped in
+   for the table below the breakpoint (see media query). */
+.jab-activities-panel__cards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.jab-activities-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.jab-activities-panel thead tr {
+  background: var(--jab-surface-muted);
+}
+
+.jab-activities-panel th {
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--jab-text-muted);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--jab-border);
+}
+
+/* Holds the column label plus its filter chip (when the column is
+   filterable) side by side, right in the header row — this is what
+   replaces the old separate filter strip on desktop. */
+.jab-activities-panel__th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Small icon-only "clear all filters" affordance tucked into the last
+   (otherwise-empty) header cell, so it only appears when needed and
+   never forces a dedicated row or column of its own. */
+.jab-activities-panel__th-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--jab-radius-sm);
+  background: transparent;
+  color: var(--jab-text-faint);
+  cursor: pointer;
+}
+
+.jab-activities-panel__th-clear:hover {
+  background: var(--jab-surface);
+  color: var(--jab-text-secondary);
+}
+
+.jab-activities-panel__no-activities {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--jab-text-muted);
+  font-size: 14px;
+}
+
+/* empty state, shown before any job is selected */
+.jab-activities-panel--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+.jab-activities-panel__empty-icon {
+  color: var(--jab-text-faint);
+  margin-bottom: 10px;
+}
+
+.jab-activities-panel__empty-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--jab-text-secondary);
+  margin: 0;
+}
+
+.jab-activities-panel__empty-sub {
+  font-size: 12px;
+  color: var(--jab-text-faint);
+  margin: 4px 0 0;
+}
+
+@media (max-width: 640px) {
+  .jab-activities-panel__header {
+    flex-direction: column;
+  }
+
+  /* Below the breakpoint, swap the table out for the card list so
+     nothing needs to be scrolled horizontally to be read. */
+  .jab-activities-panel__scroll {
+    display: none;
+  }
+
+  .jab-activities-panel__cards {
+    display: flex;
+  }
+
+  .jab-activities-panel__back {
+    margin: 10px 0 0 10px;
+  }
+
+  .jab-activities-panel__header {
+    padding: 10px 12px 12px;
+  }
+
+  .jab-activities-panel__mine-banner {
+    padding: 8px 12px;
+  }
+}
+
+.jab-activities-panel__person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jab-activities-panel th:first-child,
+.jab-activities-panel td:first-child {
+  padding-left: 24px;
+}
+
+.jab-activities-panel th:last-child,
+.jab-activities-panel td:last-child {
+  padding-right: 24px;
+}
+
+/* wide screens: let the table breathe instead of hugging the left */
+@media (min-width: 1400px) {
+  .jab-activities-panel th,
+  .jab-activities-panel td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+}
+
+/* ---- compact enterprise panel ---- */
+.jab-activities-panel { margin-top: 10px; box-shadow: none; border-radius: 6px; }
+.jab-activities-panel__back {
+  margin: 12px 0 0 16px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.jab-activities-panel__header { padding: 12px 16px 14px; }
+.jab-activities-panel__eyebrow { font-size: 11px; letter-spacing: 0.05em; color: var(--jab-text-faint); }
+.jab-activities-panel__title { font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.jab-activities-panel__context { gap: 14px; margin-top: 6px; }
+.jab-activities-panel__instrument,
+.jab-activities-panel__people { font-size: 12.5px; }
+.jab-activities-panel__mine-banner { padding: 8px 16px; font-size: 12.5px; }
+.jab-activities-panel th {
+  padding: 9px 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  background: var(--jab-surface-muted);
+}
+.jab-activities-panel th:first-child,
+.jab-activities-panel td:first-child { padding-left: 16px; }
+.jab-activities-panel th:last-child,
+.jab-activities-panel td:last-child { padding-right: 16px; }
+@media (min-width: 1400px) {
+  .jab-activities-panel th, .jab-activities-panel td { padding-top: 9px; padding-bottom: 9px; }
+}
+
+/* ---- List / Flow switch ---- */
+.jab-view-toggle {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  gap: 2px;
+  background: var(--jab-page-bg);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-md);
+}
+.jab-view-toggle__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--jab-radius-sm);
+  background: transparent;
+  color: var(--jab-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.jab-view-toggle__btn:hover { color: var(--jab-text-primary); }
+.jab-view-toggle__btn--on {
+  background: var(--jab-surface);
+  color: var(--jab-primary);
+  box-shadow: var(--jab-shadow-xs);
+}
+
+/* ---- refresh ---- */
+/* Toggle and refresh share one row; stretch makes the icon button exactly as tall as the toggle. */
+.jab-activities-panel__viewbar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 14px 24px 0;
+}
+.jab-activities-panel__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.jab-activities-panel__topbar .jab-activities-panel__back { margin-right: 0; }
+.jab-activities-panel__topbar .jab-activities-panel__refresh { margin: 12px 16px 0 0; height: 32px; }
+.jab-activities-panel__refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+  border-radius: var(--jab-radius-md);
+  border: 1px solid var(--jab-border);
+  background: var(--jab-surface);
+  color: var(--jab-text-secondary);
+  cursor: pointer;
+}
+.jab-activities-panel__topbar .jab-activities-panel__refresh { width: 32px; }
+.jab-activities-panel__refresh:hover:not(:disabled) {
+  border-color: var(--jab-border-strong);
+  color: var(--jab-text-primary);
+}
+.jab-activities-panel__refresh:disabled { opacity: 0.65; cursor: default; }
+@media (max-width: 640px) {
+  .jab-activities-panel__viewbar { margin: 12px 12px 0; }
+}

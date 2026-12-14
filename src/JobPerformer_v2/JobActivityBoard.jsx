@@ -195,7 +195,7 @@ export default function JobActivityBoard() {
     [reloadJobs, reloadJobDetail],
   );
 
-  const connection = useJobEvents({ onJobPushed, onResync });
+  const connection = useJobEvents({view:'performer', onJobPushed, onResync });
   const connectionRef = useRef(connection);
   useEffect(() => {
     connectionRef.current = connection;
