@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import Tooltip from "./Tooltip";
 import { ChevronDown, Filter, X } from "lucide-react";
 import { getMonthRange, isDateWithinRange } from "./formatters";
 import "./ActivityFilterBar.css";
+import { Tooltip } from "./performerShared";
 
 // Date-range filter shape used by the Sched. start / Sched. end columns.
 // Mirrors the jobs toolbar presets (current / last / upcoming month) and
@@ -106,6 +106,7 @@ export function applyActivityFilters(activities, filters) {
     if (filters.seq.length > 0 && !filters.seq.includes(String(a.sequence))) return false;
     if (filters.name.length > 0 && !filters.name.includes(a.activityName || "")) return false;
     if (filters.performer.length > 0 && !filters.performer.includes(getPerformerLabel(a))) return false;
+    if (filters.reviewer.length > 0 && !filters.reviewer.includes(a.approver || "")) return false;
     if (filters.logbook.length > 0 && !filters.logbook.includes(a.logbook || "")) return false;
 
     const startRange = getDateFilterRange(filters.startDate);

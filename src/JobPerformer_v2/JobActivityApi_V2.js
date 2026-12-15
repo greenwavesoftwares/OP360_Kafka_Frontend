@@ -196,5 +196,5 @@ export function jobEventsUrl(ticket, view) {
   // view="assigner": the socket is opened from the assigner page and receives the whole job whenever a job this user
   // assigned changes. Without it (the performer page) nothing changes. It only selects the feed, it grants no access.
   const viewParam = view === "assigner" ? "&view=assigner" : "";
-  return `${base.replace(/\/$/, "")}/jobactivity/ws?ticket=${encodeURIComponent(ticket)}${viewParam}`;
+  return `${base.replace(/\/$/, "")}/ws/jobactivity?ticket=${encodeURIComponent(ticket)}${viewParam}`;
 }

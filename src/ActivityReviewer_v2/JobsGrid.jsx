@@ -1,7 +1,7 @@
 import React from "react";
 import JobCard from "./JobCard";
-import SectionLoader from "./SectionLoader";
 import "./JobsGrid.css";
+import { SectionLoader } from "./performerShared";
 
 // Renders job metadata only (JobDetails records) as a responsive
 // card grid. Activities are intentionally not shown here — see

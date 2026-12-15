@@ -2,14 +2,11 @@ import React, { createContext, memo, useContext, useMemo } from "react";
 import ReactFlow, { Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position } from "reactflow";
 import { Info, Lock, MessageSquare, UserCheck, Wrench } from "lucide-react";
 import "reactflow/dist/style.css";
-import Avatar from "./Avatar";
 import StatusBadge from "./StatusBadge";
-import Tooltip from "./Tooltip";
 import { ActivityActions } from "./ActivityRow";
-import { buildFlowGraph, NODE_WIDTH } from "./activityFlowLayout";
 import "./ActivityFlow.css";
-import { isLogbookOpenable } from "./formatters";
-import FlowLegend from "./FlowLegend";
+import { isLogbookOpenable, isInReview, isReviewerOf } from "./formatters";
+import { Avatar, buildFlowGraph, fetchCurrentUser, FlowLegend, NODE_WIDTH, Tooltip } from "./performerShared";
 
 // Handlers and busy/locked state reach the nodes through context. The graph itself (nodes/edges) is built only
 // from the activities and connections, so a start/stop in flight does not rebuild or re-fit the canvas.
@@ -19,6 +16,7 @@ const STATUS_CLASS = {
   "not started": "pending",
   started: "running",
   "sent for approval": "running",
+  "review started": "running",
   completed: "done",
   rejected: "failed",
   aborted: "failed",
@@ -31,16 +29,16 @@ const EDGE_COLOR = { done: "#12B76A", active: "#2E90FA", waiting: "#98A2B3" };
 const ActivityNode = memo(function ActivityNode({ data }) {
   const { activity } = data;
   const ctx = useContext(FlowActions);
-  const mine = activity.mine ?? false;
+  const mine = isReviewerOf(activity, ctx?.me); // on the reviewer page "mine" means: I am this activity's reviewer
   const tone = statusClass(activity.activityStatus);
   const performer = activity.groupOrDeptName?.length > 0 ? activity.groupOrDeptName : activity.performer;
   const performerType = activity.groupOrDeptName?.length > 0 ? "Group" : "Individual";
-  const status = (activity.activityStatus || "").trim().toLowerCase();
-  const waiting = !activity.enableActivityPerformance && status === "not started";
+  const awaiting = mine && isInReview(activity.activityStatus); // waiting for my decision
+  const waiting = false; // the "waiting for previous activities" lock is a performer concept; reviewers have no start
 
   return (
     <div
-      className={`jab-flow-node jab-flow-node--${tone} ${mine ? "jab-flow-node--mine" : ""} ${waiting ? "jab-flow-node--waiting" : ""}`}
+      className={`jab-flow-node jab-flow-node--${tone} ${mine ? "jab-flow-node--mine" : ""} ${awaiting ? "jab-flow-node--awaiting" : ""} ${waiting ? "jab-flow-node--waiting" : ""}`}
       style={{ width: NODE_WIDTH }}
     >
       <Handle type="target" position={Position.Left} className="jab-flow-handle" isConnectable={false} />
@@ -68,7 +66,7 @@ const ActivityNode = memo(function ActivityNode({ data }) {
       <div className="jab-flow-node__row">
         <StatusBadge status={activity.activityStatus} />
         {mine && (
-          <Tooltip content="Assigned to you">
+          <Tooltip content="You review this activity">
             <span className="jab-flow-node__mine">
               <UserCheck size={10} />
               You
@@ -110,12 +108,10 @@ const ActivityNode = memo(function ActivityNode({ data }) {
         {!ctx?.readOnly && (
           <ActivityActions
             activity={activity}
-            isMine={mine}
+            isReviewer={mine}
             locked={ctx?.locked}
-            attachLocked={ctx?.attachLocked}
             busy={ctx?.busyActivityId === activity.activityId}
             onAdvance={(action) => ctx?.onAdvance(activity, action)}
-            onAttachFile={ctx?.onAttachFile}
             onShowDetail={ctx?.onShowDetail}
           />
         )}
@@ -153,12 +149,10 @@ export default function ActivityFlow({
   activities,
   connections,
   locked = false,
-  attachLocked = false,
   readOnly = false, // display only: no start/stop/attach, no details or logbook buttons
   showLegend = true, // false when the host renders <FlowLegend /> itself
   busyActivityId = null,
   onAdvance,
-  onAttachFile,
   onShowDetail,
   onLogbookClick,
 }) {
@@ -167,9 +161,12 @@ export default function ActivityFlow({
     return { nodes: graph.nodes, edges: styleEdges(graph.edges) };
   }, [activities, connections]);
 
+  // The signed-in user, so each node can tell whether it is one of "my" activities to review.
+  const me = useMemo(() => fetchCurrentUser(), []);
+
   const actions = useMemo(
-    () => ({ locked, attachLocked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick }),
-    [locked, attachLocked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick],
+    () => ({ me, locked, readOnly, busyActivityId, onAdvance, onShowDetail, onLogbookClick }),
+    [me, locked, readOnly, busyActivityId, onAdvance, onShowDetail, onLogbookClick],
   );
 
   if (!nodes.length) {

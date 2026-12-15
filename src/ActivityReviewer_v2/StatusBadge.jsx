@@ -5,6 +5,7 @@ const STATUS_MAP = {
   "not started":       { label: "Not Started",       tone: "warning" },
   started:             { label: "Started",           tone: "info", pulse: true },
   "sent for approval": { label: "Sent For Approval", tone: "info" },
+  "review started":    { label: "Review Started",    tone: "info", pulse: true },
   completed:           { label: "Completed",         tone: "success" },
   rejected:            { label: "Rejected",          tone: "danger" },
   aborted:             { label: "Aborted",           tone: "danger" },

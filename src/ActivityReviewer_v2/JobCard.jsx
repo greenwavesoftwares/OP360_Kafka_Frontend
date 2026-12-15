@@ -1,12 +1,8 @@
 import React from "react";
-import { Wrench, Info, Clock, ListChecks, Hourglass, GitBranch } from "lucide-react";
-import Tooltip from "./Tooltip";
+import { Info, ListChecks, Hourglass, GitBranch, ClipboardCheck } from "lucide-react";
 import StatusBadge from "./StatusBadge";
-import PriorityTag from "./PriorityTag";
-import ProgressBar from "./ProgressBar";
-import Avatar from "./Avatar";
-import { getActivityStats } from "./jobActivityStats";
 import "./JobCard.css";
+import { getActivityStats, PriorityTag, ProgressBar, Tooltip } from "./performerShared";
 
 // One card = one JobDetails record. Selecting a card is what drives
 // which job's activities are shown in ActivitiesPanel — the card
@@ -21,11 +17,11 @@ export default function JobCard({ job, isSelected, onSelect, onShowDetail, onSho
   const totalActivities = stats ? stats.total : "—";
   const remaining = stats ? stats.remaining : "—";
 
-  const performer = job.currentPerformer;
+  const needsReview = stats ? stats.remaining > 0 : false; // activities waiting for MY decision
 
   return (
     <div
-      className={`jab-job-card ${isSelected ? "jab-job-card--selected" : ""}`}
+      className={`jab-job-card ${isSelected ? "jab-job-card--selected" : ""} ${needsReview ? "jab-job-card--attention" : ""}`}
       onClick={() => onSelect(job)}
       role="button"
       tabIndex={0}
@@ -77,6 +73,12 @@ export default function JobCard({ job, isSelected, onSelect, onShowDetail, onSho
       <div className="jab-job-card__badges">
         <StatusBadge status={job.jobStatus} />
         <PriorityTag priority={job.priority} />
+        {needsReview && (
+          <span className="jab-job-card__attention">
+            <ClipboardCheck size={11} />
+            Needs review
+          </span>
+        )}
       </div>
 
 
@@ -84,13 +86,13 @@ export default function JobCard({ job, isSelected, onSelect, onShowDetail, onSho
         <div className="jab-job-card__stat">
           <ListChecks size={13} />
           <span>
-            <strong>{totalActivities}</strong> assigned
+            <strong>{totalActivities}</strong> to review
           </span>
         </div>
-        <div className="jab-job-card__stat">
+        <div className={`jab-job-card__stat ${needsReview ? "jab-job-card__stat--attention" : ""}`}>
           <Hourglass size={13} />
           <span>
-            <strong>{remaining}</strong> remaining
+            <strong>{remaining}</strong> awaiting review
           </span>
         </div>
         
