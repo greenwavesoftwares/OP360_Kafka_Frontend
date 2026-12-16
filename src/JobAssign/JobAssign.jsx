@@ -50,7 +50,7 @@ import {
 
 import { Button as AntButton, Flex } from "antd";
 // Importing React along with useEffect and useState hooks
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // Importing additional Material UI icons for UI elements
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded"; // Checkmark icon
 // import EngineeringIcon from "@mui/icons-material/Engineering"; // Engineering icon
@@ -254,7 +254,7 @@ const JobAssign = () => {
   const [refreshData, setRefreshData] = useState(false); // State for refreshing data
 
   // State for storing current events
-  const [currentEvents, setCurrentEvents] = useState([]); // State for storing the list of current events
+  // const [currentEvents, setCurrentEvents] = useState([]); // State for storing the list of current events
   const [filteredEventsList, setfilteredEventsList] = useState([]); // State for storing the filtered events list
 
   // State for disabling the save button
@@ -352,49 +352,106 @@ const JobAssign = () => {
    * @param {array} eventsList - eventsList is an array of events which is fetched from the getAllCalendarAssignedEvents API
    * @returns {void} - This function does not return any value
    */
-  const fetchAllCalendarEvents = (eventsList) => {
-    // console.log('Event List : ',eventsList)
+  // const fetchAllCalendarEvents = (eventsList) => {
+  //   // console.log('Event List : ',eventsList)
 
-    //Currently all jobs are showing
-    if (eventsList) {
-      const calendarEvents = eventsList
-        // .filter(event => event.assigner === getCurrentUser()) // Filter first
-        .map((event) => ({
-          id: event.jobID,
-          title: event.jobName,
-          start: event.scheduledJobStartTime,
-          end: event.scheduledJobEndTime,
-          jobId: event.jobID,
-          eventStatus: event.jobStatus,
-          eventEndTime: event.scheduledJobEndTime,
-          priority: event.priority,
-          description: `Priority: ${event.priority} Job ID: ${event.jobID} JobName: ${event.jobName}`,
-          adhoc: event.adhoc,
-        }));
+  //   //Currently all jobs are showing
+  //   if (eventsList) {
+  //     const calendarEvents = eventsList
+  //       // .filter(event => event.assigner === getCurrentUser()) // Filter first
+  //       .map((event) => ({
+  //         id: event.jobID,
+  //         title: event.jobName,
+  //         start: event.scheduledJobStartTime,
+  //         end: event.scheduledJobEndTime,
+  //         jobId: event.jobID,
+  //         eventStatus: event.jobStatus,
+  //         eventEndTime: event.scheduledJobEndTime,
+  //         priority: event.priority,
+  //         description: `Priority: ${event.priority} Job ID: ${event.jobID} JobName: ${event.jobName}`,
+  //         adhoc: event.adhoc,
+  //       }));
 
-      console.log("Final Calendar Events : ", calendarEvents);
+  //     console.log("Final Calendar Events : ", calendarEvents);
 
-      setCurrentEvents(calendarEvents);
+  //     setCurrentEvents(calendarEvents);
+  //   }
+  // };
+
+
+  const refreshJobs = (incomingJob, m) => {
+    console.log("Incoming Job : ",incomingJob,' m : ',m)
+  setAllJobs((prev) => {
+    if (m.type === "JOB_DELETED") {
+      return prev.filter((job) => job.jobID !== incomingJob.jobID);
     }
-  };
+
+    const updatedJob = { ...incomingJob, kafkaStatus: m.type };
+    const exists = prev.some((job) => job.jobID === incomingJob.jobID);
+
+    if (exists) {
+      return prev.map((job) =>
+        job.jobID === incomingJob.jobID ? updatedJob : job
+      );
+    }
+    return m.type === "JOB_UPSERTED" ? [...prev, updatedJob] : prev;
+  });
+};
 
 
-     const onJobPushed = 
-      (m) => {
-       console.log("onJobPushed Message : ",m)
-       ;
-      }
 
-    const onResync =
-      (m) => {
-       console.log("onResync Message : ",m)
-      }
+// Derived, so it can never get out of sync
+const currentEvents = useMemo(
+  () =>
+    allJobs.map((event) => ({
+      id: event.jobID,
+      title: event.jobName,
+      start: event.scheduledJobStartTime,
+      end: event.scheduledJobEndTime,
+      jobId: event.jobID,
+      eventStatus: event.jobStatus,
+      eventEndTime: event.scheduledJobEndTime,
+      priority: event.priority,
+      description: `Priority: ${event.priority} Job ID: ${event.jobID} JobName: ${event.jobName}`,
+    })),
+  [allJobs]
+);
+
+// 1. Memoize the callbacks
+const onJobPushed = useCallback((m) => {
+  console.log("onJobPushed Message : ", m);
   
-    const connection = useJobEvents({ onJobPushed, onResync });
-    const connectionRef = useRef(connection);
-      useEffect(() => {
-        connectionRef.current = connection;
-      }, [connection]);
+  const incomingJob = m.job;
+
+  if(!incomingJob) return;
+
+  //Resuming the data back to activityList
+  incomingJob.task.activityList=incomingJob.task.activities
+  
+  refreshJobs(incomingJob,m);
+}, [allJobs]); // Note: Ensure refreshJobs uses functional state updates (setJobs(prev => ...)) so it doesn't need to be a dependency
+
+const onResync = useCallback((m) => {
+  console.log("onResync Message : ", m);
+}, [allJobs]);
+
+// 2. Pass the stable references to your custom hook
+const connection = useJobEvents({ 
+  onJobPushed, 
+  onResync, 
+  enabled: true, 
+  view: 'assigner' 
+});
+
+useEffect(() => {
+  console.log('Connection changed ',connection)
+},[connection]);
+
+const connectionRef = useRef(connection);
+useEffect(() => {
+  connectionRef.current = connection;
+}, [connection]);
+
 
   /**
    ** This function fetches all the users from the user module and filters them based on
@@ -522,7 +579,7 @@ const JobAssign = () => {
           const regularJobs = newJobs.filter(
             (job) => !job.adhoc || job?.jobStatus?.toLowerCase() !== "aborted",
           );
-          fetchAllCalendarEvents(regularJobs);
+          // fetchAllCalendarEvents(regularJobs);
           //  fetchAllCalendarEvents(newJobs);
           //  console.log('newJobs',newJobs);
           // Filter first
@@ -666,7 +723,7 @@ const JobAssign = () => {
       const regularJobs = newJobs.filter(
         (job) => !job.adhoc || job?.jobStatus?.toLowerCase() !== "aborted",
       );
-      fetchAllCalendarEvents(regularJobs);
+      // fetchAllCalendarEvents(regularJobs);
       //  fetchAllCalendarEvents(newJobs);
       //  console.log('newJobs',newJobs);
       // Filter first
@@ -691,7 +748,7 @@ const JobAssign = () => {
    *                                       modal open state
    */
   const handleEventClick = async (info) => {
-    message.loading("Fetching Job Details...");
+   
     // let eventStart = dayjs(info.event.start).format("YYYY-MM-DD HH:mm:ss.SSS");
     // let eventStop = dayjs(info.event.extendedProps.eventEndTime).format(
     //   "YYYY-MM-DD HH:mm:ss.SSS"
@@ -704,6 +761,13 @@ const JobAssign = () => {
     // );
 
     const eventJobId = info.event.extendedProps.jobId;
+    const foundJob= allJobs.find((job) => job.jobID === eventJobId);
+    if(foundJob?.kafkaStatus==='COMMAND_QUEUED')
+    {
+      message.info("Please wait, the job is being processed. You can check back later for details.",1);
+      return;
+    }
+       message.loading("Fetching Job Details...");
     const fetchedEventJob = await getOnEventClickJob(
       info.event.title,
       eventJobId,
@@ -734,7 +798,7 @@ const JobAssign = () => {
     const copyJobData = structuredClone(eventJobDetails);
     copyJobData.jobID = "J" + dayjs().format("YYYYMMDDTHHmmssSSS") + "C"; // C for Copy Job
     copyJobData.task?.activityList?.forEach((activity) => {
-      activity.actvityStatus = "Not Started";
+      activity.activityStatus = "Not Started";
     });
     copyJobData.jobStatus = "Not Started";
     setFinalJob(copyJobData);
@@ -931,8 +995,13 @@ const JobAssign = () => {
       copyEventJob.weekdays,
     );
     copyEventJob.task.activityList = newList;
-    const success = await updateJobAndActivity(copyEventJob);
-    if (success.status === 200) {
+
+    const translatedJob=  translateJobForKafka(copyEventJob);
+
+    const success = await updateJobAndActivity(translatedJob);
+    if (success?.status === 200) {
+      const updatedJobs=allJobs.map((job)=>job.jobID===copyEventJob.jobID ? {...copyEventJob,kafkaStatus:"COMMAND_QUEUED"} : job);
+      setAllJobs(updatedJobs);
       setEventModalClick(false);
 
       const month = dayjs(copyEventJob.scheduledJobStartTime).month() + 1; // 1-12
@@ -942,7 +1011,7 @@ const JobAssign = () => {
         month,
         year,
       );
-      handleDatesSet(month, year);
+      // handleDatesSet(month, year);
       setSeverityText("Data Updated successfully ! ");
       setSeverityType("success");
       setSnackbarOpen(true);
@@ -1261,6 +1330,7 @@ const JobAssign = () => {
     finalRepeatableJobsArray.unshift(finalJob); //** injecting the first job created into the first index */
     finalRepeatableJobsArray = finalRepeatableJobsArray.map((job, index) => {
       const copyJob = { ...job };
+      copyJob.kafkaStatus = "pending"; //** setting the kafka status to pending for all the repeatable jobs */
       copyJob.jobName =
         copyJob.jobName +
         "_" +
@@ -1612,8 +1682,8 @@ const JobAssign = () => {
           month,
           year,
         );
-        handleDatesSet(month, year);
-        handleFilterEvents(dayjs(fromdate).format("YYYY-MM-DD"));
+        // handleDatesSet(month, year);
+        // handleFilterEvents(dayjs(fromdate).format("YYYY-MM-DD"));
         handleReset();
       } else {
         setSeverityText("Error !");
@@ -1634,7 +1704,7 @@ const JobAssign = () => {
 
 console.log("Updated Job : ",translatedJob)
 
-const success = await updateJobAndActivity(translatedJob);
+const success = await updateJobAndActivity({...translatedJob,kafkaStatus:"pending"});
 
     const month = dayjs(finalJob.scheduledJobStartTime).month() + 1; // 1-12
     const year = dayjs(finalJob.scheduledJobStartTime).year();
@@ -1643,8 +1713,8 @@ const success = await updateJobAndActivity(translatedJob);
       month,
       year,
     );
-    handleDatesSet(month, year);
-    handleFilterEvents(dayjs(fromdate).format("YYYY-MM-DD"));
+    // handleDatesSet(month, year);
+    // handleFilterEvents(dayjs(fromdate).format("YYYY-MM-DD"));
     //const success=true
     //! MAIL SERVICE
     if (success?.status === 200) {
@@ -2191,6 +2261,7 @@ const success = await updateJobAndActivity(translatedJob);
     handleFilterEvents,
     notifyUsers,
     handleDatesSet,
+    setAllJobs
   };
 
   // const isOnline = useNetwork();

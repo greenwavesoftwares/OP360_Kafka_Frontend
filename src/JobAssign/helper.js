@@ -131,7 +131,7 @@ export function adjustForWeekdays(startDate, duration, weekdays) {
 
      // return {
      //     ...obj,
-     //     actvityStatus: obj.actvityStatus || "Not Started",
+     //     activityStatus: obj.activityStatus || "Not Started",
      //     scheduledActivityStartTime: calculatedStartTime,
      //     scheduledActivityEndTime: endTime,
 
@@ -139,7 +139,7 @@ export function adjustForWeekdays(startDate, duration, weekdays) {
 
      console.log("Activity ID:", obj.activityId);
 
-     console.log("obj.actvityStatus", index, obj.actvityStatus);
+     console.log("obj.activityStatus", index, obj.activityStatus);
 
      return createActivity(
        obj.taskId || null,
@@ -160,7 +160,7 @@ export function adjustForWeekdays(startDate, duration, weekdays) {
        obj.actualActivityEndTime || null,
        obj.notBelongToPerformer || false,
        obj.notBelongToApprover || false,
-       obj.actvityStatus || "Not Started",
+       obj.activityStatus || "Not Started",
        obj.isActvityBtnDisableOnCompletion || false,
        obj.isActvityBtnDisbleForActvtOrder || false,
        obj.actAbrv || null,
@@ -207,11 +207,11 @@ export function adjustForWeekdays(startDate, duration, weekdays) {
 /**
  * Creates an activity object with the specified attributes.
  */
-   export function createActivity(taskId, taskName, jobId, activityId, activityName, sequence, logbook, duration, xPos, yPos, performer, approver, scheduledActivityStartTime, scheduledActivityEndTime, actualActivityStartTime, actualActivityEndTime, notBelongToPerformer, notBelongToApprover, actvityStatus, isActvityBtnDisableOnCompletion, isActvityBtnDisbleForActvtOrder, actAbrv, available, performerAvlReasons, assetAvailable, assetAvlReasons, actualActvtyStrt, actualActvtEnd, reviewerActivityStartTime, reviewerActivityStopTime, remarks, assetId, assetName, assetIDList, assetNameList, groupOrDept, groupOrDeptName, performerType, getGroupOrDeptWisePerformer, completedActivity, pendingActivity, rejectedActivity, date, actvtCount, actFile, buffer,enforceStart, delayDueToBuffer, enforce, selectedAssetList, selectedAssetIdsList,activityUserGroupList,
+   export function createActivity(taskId, taskName, jobId, activityId, activityName, sequence, logbook, duration, xPos, yPos, performer, approver, scheduledActivityStartTime, scheduledActivityEndTime, actualActivityStartTime, actualActivityEndTime, notBelongToPerformer, notBelongToApprover, activityStatus, isActvityBtnDisableOnCompletion, isActvityBtnDisbleForActvtOrder, actAbrv, available, performerAvlReasons, assetAvailable, assetAvlReasons, actualActvtyStrt, actualActvtEnd, reviewerActivityStartTime, reviewerActivityStopTime, remarks, assetId, assetName, assetIDList, assetNameList, groupOrDept, groupOrDeptName, performerType, getGroupOrDeptWisePerformer, completedActivity, pendingActivity, rejectedActivity, date, actvtCount, actFile, buffer,enforceStart, delayDueToBuffer, enforce, selectedAssetList, selectedAssetIdsList,activityUserGroupList,
         activityDepartment,filterSelection) {
           console.log("createActivity() called")
           console.log("activityId", activityId);
-          console.log("Activity Status",actvityStatus);
+          console.log("Activity Status",activityStatus);
         return {
             taskId: taskId,
             taskName: taskName,
@@ -231,8 +231,8 @@ export function adjustForWeekdays(startDate, duration, weekdays) {
             actualActivityEndTime: actualActivityEndTime,
             notBelongToPerformer: notBelongToPerformer,
             notBelongToApprover: notBelongToApprover,
-            // actvityStatus: actvityStatus,
-            actvityStatus: actvityStatus ?? 'Not Started',
+            // activityStatus: activityStatus,
+            activityStatus: activityStatus ?? 'Not Started',
             isActvityBtnDisableOnCompletion: isActvityBtnDisableOnCompletion,
             isActvityBtnDisbleForActvtOrder: isActvityBtnDisbleForActvtOrder,
             actAbrv: actAbrv,
@@ -550,7 +550,7 @@ return initials;
     const toMailList = new Set(); //*unique toMail users
     finalRepeatableJobsArray.forEach((job) => {
       job.task.activityList.forEach((activity) => {
-        if(activity?.actvityStatus?.toLowerCase()==="started") return;
+        if(activity?.activityStatus?.toLowerCase()==="started") return;
         if (activity?.performerType?.toLowerCase() === "group") {
           //* if the activity performers type is group then all the users belonging to that group will be added
           // console.log("Group ! ");
@@ -1041,7 +1041,7 @@ export const processWorkingHours = (
 };
 
 export const translateJobForKafka = (jobDetails) => {
-  const { activityList, ...restOfTask } = jobDetails.task;
+  const { activityList,  ...restOfTask  } = jobDetails.task;
 
   return {
     ...jobDetails,

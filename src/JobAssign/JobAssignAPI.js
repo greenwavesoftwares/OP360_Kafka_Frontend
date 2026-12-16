@@ -206,7 +206,7 @@ export const deleteJobDetails = async (job) => {
   try {
     const tenantId = getTenantID();
     const response = await axios.delete(
-      `${JOB_API}/jobassign/deletejobs/${tenantId}`,
+      `${JOB_API}/jobactivity/deleteJobs/${tenantId}`,
 
       {
         headers: {

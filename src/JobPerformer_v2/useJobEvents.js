@@ -34,7 +34,7 @@ export default function useJobEvents({ onJobPushed, onResync, enabled = true, vi
   const handlers = useRef({ onJobPushed, onResync });
   useEffect(() => {
     handlers.current = { onJobPushed, onResync };
-  });
+  },[]);
 
   useEffect(() => {
     if (!enabled) return undefined;

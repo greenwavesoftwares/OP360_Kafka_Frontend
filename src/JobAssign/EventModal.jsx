@@ -56,7 +56,7 @@ import TimelapseIcon from '@mui/icons-material/Timelapse';  // Icon for indicati
 
 import { Calendar } from "primereact/calendar";  // PrimeReact calendar component for date selection
 import { fetchAllUsers, getTenantID } from "../UserModuleUpdated/UsermoduleApi";  // API call to fetch all users from updated user module
-import { adjustForWeekdays, calculateTotalDuration, fetchCurrentActivityList, formatDuration } from "./helper";  // Helper functions for job scheduling and duration calculations
+import { adjustForWeekdays, calculateTotalDuration, fetchCurrentActivityList, formatDuration, translateJobForKafka } from "./helper";  // Helper functions for job scheduling and duration calculations
 import { Dropdown } from "primereact/dropdown";// PrimeReact dropdown component for selecting options
 import { EventSourcePolyfill } from "event-source-polyfill"; // EventSource polyfill for real-time updates
 import UserValueTemplate from "./UserValueTemplate"; //Custom template for user dropdown
@@ -108,7 +108,8 @@ export default function EventModal({
   copyMode,
   setCopyMode,
   notifyUsers,
-  handleDatesSet
+  handleDatesSet,
+  setAllJobs
   // weekdays,
   // setWeekdays
 }) {
@@ -265,8 +266,10 @@ export default function EventModal({
     ).format("YYYY-MM-DDTHH:mm:ss.SSSZ");
 // console.log("Job Details sent for delete => ", copyEventJob);
 
-    const success = await deleteJobDetails(eventJobDetails);
-    notifyUsers(eventJobDetails,`The Job ${eventJobDetails?.jobName??''} has been deleted`)
+    const translatedJob = translateJobForKafka(copyEventJob);
+
+    const success = await deleteJobDetails(translatedJob);
+    notifyUsers(copyEventJob,`The Job ${copyEventJob?.jobName??''} has been deleted`)
     if (success) {
       setEventModalClick(false);
       setSeverityText("Data deleted successfully ! ");
@@ -277,7 +280,8 @@ export default function EventModal({
         const month = dayjs(eventJobDetails.scheduledJobStartTime).month() + 1; // 1-12
 const year = dayjs(eventJobDetails.scheduledJobStartTime).year();
 console.log("Month and Year to set after saving repeatable jobs : ", month, year);
-        handleDatesSet(month, year);
+      setAllJobs((prevJobs) => prevJobs.filter((job) => job.jobID !== copyEventJob.jobID));
+        // handleDatesSet(month, year);
     } else {
       // setEventModalClick(false);
       setSeverityText("Error ! ");
@@ -827,7 +831,7 @@ console.log("Month and Year to set after saving repeatable jobs : ", month, year
                               }}
                             >
                               <div>
-                                {row?.actvityStatus?.toLowerCase() ===
+                                {row?.activityStatus?.toLowerCase() ===
                                   "started" && (
                                   <div
                                     style={{
@@ -848,7 +852,7 @@ console.log("Month and Year to set after saving repeatable jobs : ", month, year
                                   </div>
                                 )}
 
-                                {row?.actvityStatus?.toLowerCase() ===
+                                {row?.activityStatus?.toLowerCase() ===
                                   "rejected" && (
                                   <Tooltip title="Rejected">
                                     <DangerousIcon
@@ -863,7 +867,7 @@ console.log("Month and Year to set after saving repeatable jobs : ", month, year
                                     />
                                   </Tooltip>
                                 )}
-                                {row?.actvityStatus?.toLowerCase() === "completed" && (
+                                {row?.activityStatus?.toLowerCase() === "completed" && (
                                   <Tooltip title="Completed">
                                     <CheckCircleRoundedIcon
                                       fontSize="small"
