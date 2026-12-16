@@ -198,3 +198,25 @@
 .jab-activity-row:hover { background: var(--jab-surface-muted); }
 .jab-activity-row__name { font-weight: 500; }
 .jab-activity-row__detail-btn { width: 26px; height: 26px; border-radius: 4px; }
+
+/* ---- reviewer actions ---- */
+.jab-activity-action--review {
+  color: var(--jab-info);
+  background: var(--jab-info-bg);
+  border-color: var(--jab-info-border);
+}
+.jab-activity-action--approve {
+  color: var(--jab-success);
+  background: var(--jab-success-bg);
+  border-color: var(--jab-success-border);
+}
+.jab-activity-action--reject {
+  color: var(--jab-danger);
+  background: var(--jab-danger-bg);
+  border-color: var(--jab-danger-border);
+}
+.jab-activity-action--review:hover:not(:disabled),
+.jab-activity-action--approve:hover:not(:disabled),
+.jab-activity-action--reject:hover:not(:disabled) {
+  filter: brightness(0.94);
+}

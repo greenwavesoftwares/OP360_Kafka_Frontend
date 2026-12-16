@@ -59,6 +59,8 @@ import { useLocalStorage } from "react-haiku";
 import { getCurrentUser } from "./UserModuleUpdated/helper";
 import JobActivityBoard from "./JobPerformer_v2/JobActivityBoard";
 
+import ActivityRev from "./ActivityReviewer_v2/JobActivityBoard";
+
 
 export default function WrappedRoutes() {
   const [isNotFound, setIsNotFound] = useState(false);
@@ -271,7 +273,7 @@ export default function WrappedRoutes() {
                 element={<LogbookReportViewWithPageNavigation />}
               />
               <Route path="/performer" element={<JobActivityBoard />} />
-              <Route path="/activityreviewer" element={<ActivityReviewer />} />
+              <Route path="/activityreviewer" element={<ActivityRev />} />
               <Route path="/selfjob" element={<SelfJobCreation />} />
               <Route path="/jobreviewer" element={<JobReviewer />} />
               <Route

@@ -1,12 +1,9 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock, List, GitBranch, RefreshCw } from "lucide-react";
+import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock, List, GitBranch, RefreshCw, ClipboardCheck } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
 import StatusBadge from "./StatusBadge";
-import PriorityTag from "./PriorityTag";
-import Avatar from "./Avatar";
-import Tooltip from "./Tooltip";
 import ActivityFilterBar, {
   ActivityFilterChip,
   EMPTY_ACTIVITY_FILTERS,
@@ -14,9 +11,9 @@ import ActivityFilterBar, {
   applyActivityFilters,
   isActivityFilterActive,
 } from "./ActivityFilterBar";
-import { isMyActivity, isJobLocked, isAttachmentLocked } from "./formatters";
+import { isJobLocked, isInReview, isReviewerOf } from "./formatters";
 import "./ActivitiesPanel.css";
-import SectionLoader from "./SectionLoader";
+import { Avatar, PriorityTag, SectionLoader, Tooltip, fetchCurrentUser } from "./performerShared";
 
 // The flow view pulls in React Flow, so it is only downloaded when someone opens it.
 const ActivityFlow = lazy(() => import("./ActivityFlow"));
@@ -83,16 +80,15 @@ export default function ActivitiesPanel({
   loading = false,
   error = null,
   onAdvanceActivity,
-  onAttachFile,
   onShowDetail,
   onLogbookClick,
   onBack,
   onRefresh,
   refreshing = false,
-  currentPerformer,
-  busyActivityId = null, // activity whose start/stop request is in flight
+  busyActivityId = null, // activity whose review request is in flight
 }) {
   const [filters, setFilters] = useState(EMPTY_ACTIVITY_FILTERS);
+  const [pendingOnly, setPendingOnly] = useState(false); // show only the activities waiting for MY decision
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get(VIEW_PARAM) === VIEWS.FLOW ? VIEWS.FLOW : VIEWS.LIST;
   const setView = (next) =>
@@ -111,6 +107,7 @@ export default function ActivitiesPanel({
   const jobId = job?.jobID;
   useEffect(() => {
     setFilters(EMPTY_ACTIVITY_FILTERS);
+    setPendingOnly(false);
   }, [jobId]);
 
   const activities = useMemo(() => job?.activities ?? [], [job]);
@@ -118,7 +115,14 @@ export default function ActivitiesPanel({
   // Options are derived from this job's own activities, so the lists
   // never offer choices that can't match anything in the current view.
   const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
-  const filteredActivities = useMemo(() => applyActivityFilters(activities, filters), [activities, filters]);
+  // An activity is mine to review when its approver is the signed-in user (the same comparison the server makes).
+  const me = useMemo(() => fetchCurrentUser(), []);
+  const isReviewer = useCallback((a) => isReviewerOf(a, me), [me]);
+  const awaitingMe = (a) => isReviewer(a) && isInReview(a.activityStatus);
+  const filteredActivities = useMemo(
+    () => applyActivityFilters(activities, filters).filter((a) => !pendingOnly || (isReviewer(a) && isInReview(a.activityStatus))),
+    [activities, filters, pendingOnly, isReviewer],
+  );
 
   if (loading) {
     return (
@@ -144,20 +148,19 @@ export default function ActivitiesPanel({
   const hasActivities = activities.length > 0;
   // Rejected / Aborted job: view-only (detail buttons still work).
   const locked = isJobLocked(job);
-  const attachLocked = isAttachmentLocked(job);
-  // The backend flags assignment with `mine`; fall back to name matching if it's absent.
-  const isMine = (a) => a.mine ?? isMyActivity(a, currentPerformer);
-  const myCount = activities.filter(isMine).length;
+  const myCount = activities.filter(isReviewer).length;
+  const awaitingCount = activities.filter(awaitingMe).length;
   const emptyMessage = !hasActivities
     ? "This job has no activities yet."
     : filteredActivities.length === 0
-      ? "No activities match the current filters."
+      ? pendingOnly
+        ? "Nothing is waiting for your review in this job."
+        : "No activities match the current filters."
       : null;
 
   const clearFilters = () => setFilters(EMPTY_ACTIVITY_FILTERS);
-  // action: "START" | "STOP"
+  // action: "REVIEW_START" | "APPROVE" | "REJECT"
   const advance = (a, action) => onAdvanceActivity(job, a, action);
-  const attach = (a, file) => onAttachFile?.(job, a, file);
 
   return (
     <div className="jab-activities-panel">
@@ -212,12 +215,12 @@ export default function ActivitiesPanel({
         </div>
       )}
 
-      {!locked && currentPerformer && hasActivities && (
+      {!locked && hasActivities && (
         <div className="jab-activities-panel__mine-banner">
           <UserCheck size={13} />
           {myCount > 0
-            ? `${myCount} of ${activities.length} activities are assigned to you`
-            : "None of these activities are assigned to you"}
+            ? `You review ${myCount} of ${activities.length} activities${awaitingCount > 0 ? ` · ${awaitingCount} waiting for your decision` : " · nothing is waiting for you right now"}`
+            : "You are not the reviewer of any activity in this job"}
         </div>
       )}
 
@@ -245,6 +248,18 @@ export default function ActivitiesPanel({
           </div>
 
         ) : null}
+        {hasActivities && myCount > 0 && (
+          <button
+            type="button"
+            className={`jab-pending-toggle ${pendingOnly ? "jab-pending-toggle--on" : ""}`}
+            aria-pressed={pendingOnly}
+            onClick={() => setPendingOnly((v) => !v)}
+          >
+            <ClipboardCheck size={14} />
+            Awaiting my review
+            <span className="jab-pending-toggle__count">{awaitingCount}</span>
+          </button>
+        )}
         {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />}
       </div>
 
@@ -254,10 +269,8 @@ export default function ActivitiesPanel({
             activities={activities}
             connections={job.connections}
             locked={locked}
-            attachLocked={attachLocked}
             busyActivityId={busyActivityId}
             onAdvance={advance}
-            onAttachFile={attach}
             onShowDetail={onShowDetail}
             onLogbookClick={onLogbookClick}
           />
@@ -316,12 +329,10 @@ export default function ActivitiesPanel({
               <ActivityRow
                 key={activity.activityId}
                 activity={activity}
-                isMine={isMine(activity)}
+                isReviewer={isReviewer(activity)}
                 onAdvance={advance}
-                onAttachFile={attach}
                 busy={busyActivityId === activity.activityId}
                 locked={locked}
-            attachLocked={attachLocked}
                 onShowDetail={onShowDetail}
                 onLogbookClick={onLogbookClick}
               />
@@ -343,12 +354,10 @@ export default function ActivitiesPanel({
           <ActivityCard
             key={activity.activityId}
             activity={activity}
-            isMine={isMine(activity)}
+            isReviewer={isReviewer(activity)}
             onAdvance={advance}
-            onAttachFile={attach}
             busy={busyActivityId === activity.activityId}
-                locked={locked}
-            attachLocked={attachLocked}
+            locked={locked}
             onShowDetail={onShowDetail}
             onLogbookClick={onLogbookClick}
           />

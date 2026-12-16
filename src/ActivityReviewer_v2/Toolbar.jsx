@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import "./Toolbar.css";
 
-const STATUS_FILTERS = ["All", "Running", "Pending", "Completed", "Rejected", "Aborted"];
+const STATUS_FILTERS = ["All", "Awaiting review", "Running", "Pending", "Completed", "Rejected", "Aborted"];
 
 // Presets for the "Filters" popover, keyed against JobDetails.scheduledJobStartTime.
 export const MONTH_FILTER_PRESETS = [

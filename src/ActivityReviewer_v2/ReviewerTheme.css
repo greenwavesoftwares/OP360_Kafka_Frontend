@@ -1,0 +1,114 @@
+/* ==========================================================
+   Reviewer board look.
+   Everything here is scoped to .jab-board--reviewer (or uses a class only the reviewer board renders), because the
+   stylesheets of the whole app are loaded together and the performer board shares most `jab-` class names.
+
+   Colour language:  violet = the reviewer's identity and "this is mine to review"
+                     amber  = needs a decision from me right now
+   ========================================================== */
+
+.jab-scope.jab-board--reviewer {
+  --jab-primary: #6941C6;
+  --jab-primary-bg: #F4F3FF;
+  --jab-primary-hover: #5925DC;
+  --jab-ring: 0 0 0 4px rgba(105, 65, 198, 0.16);
+}
+
+/* ---- summary strip above the jobs ---- */
+.jab-review-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  color: var(--jab-text-secondary);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-md);
+}
+.jab-review-summary--attention {
+  color: var(--jab-text-primary);
+  background: var(--jab-warning-bg);
+  border-color: var(--jab-warning-border);
+}
+.jab-review-summary__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--jab-primary);
+  background: var(--jab-primary-bg);
+  border-radius: 50%;
+}
+.jab-review-summary--attention .jab-review-summary__icon {
+  color: var(--jab-warning);
+  background: #fff;
+  border: 1px solid var(--jab-warning-border);
+}
+.jab-review-summary__text { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.4; }
+.jab-review-summary__text strong { font-weight: 700; }
+.jab-review-summary__btn {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--jab-warning);
+  background: #fff;
+  border: 1px solid var(--jab-warning-border);
+  border-radius: var(--jab-radius-sm);
+  cursor: pointer;
+}
+.jab-review-summary__btn:hover { background: var(--jab-warning-bg); }
+@media (max-width: 560px) {
+  .jab-review-summary { flex-wrap: wrap; }
+  .jab-review-summary__btn { width: 100%; }
+}
+
+/* ---- job cards that have something waiting for me ---- */
+.jab-board--reviewer .jab-job-card--attention { border-color: var(--jab-warning-border); }
+.jab-board--reviewer .jab-job-card--attention::before { background: var(--jab-warning); }
+.jab-job-card__attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--jab-warning);
+  background: var(--jab-warning-bg);
+  border: 1px solid var(--jab-warning-border);
+  border-radius: 999px;
+}
+.jab-board--reviewer .jab-job-card__stat--attention { color: var(--jab-warning); }
+.jab-board--reviewer .jab-job-card__stat--attention strong { font-weight: 700; }
+
+/* ---- activities waiting for my decision: stronger than "mine" (violet) ---- */
+.jab-board--reviewer .jab-activity-row--awaiting,
+.jab-board--reviewer .jab-activity-row--awaiting:hover {
+  background: var(--jab-warning-bg);
+  box-shadow: inset 3px 0 0 var(--jab-warning);
+}
+.jab-board--reviewer .jab-activity-card--awaiting {
+  background: var(--jab-warning-bg);
+  border-color: var(--jab-warning);
+  box-shadow: 0 0 0 1px var(--jab-warning);
+}
+.jab-board--reviewer .jab-flow-node--awaiting {
+  border-color: var(--jab-warning);
+  box-shadow: 0 0 0 3px rgba(247, 144, 9, 0.22), var(--jab-shadow-sm);
+}
+
+/* ---- labelled action buttons (mobile cards) ---- */
+.jab-activity-action--labelled {
+  width: auto;
+  height: 30px;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.jab-activity-card__footer .jab-activity-action-group { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

@@ -1,77 +1,79 @@
-import React, { useRef } from "react";
-import { Play, Square, MessageSquare, Info, UserCheck, Paperclip } from "lucide-react";
-import Tooltip from "./Tooltip";
+import React from "react";
+import { ClipboardCheck, Check, X, MessageSquare, Info, UserCheck, Paperclip } from "lucide-react";
 import StatusBadge from "./StatusBadge";
-import Avatar from "./Avatar";
-import { formatDateTime, isLogbookOpenable } from "./formatters";
+import { formatDateTime, isLogbookOpenable, isInReview } from "./formatters";
 import "./ActivityRow.css";
+import { Avatar, Tooltip } from "./performerShared";
 
 /**
- * Start/stop button for one activity. `onAdvance` receives the action to perform
- * ("START" | "STOP"); the server decides the resulting status and stamps the times.
+ * Review buttons for one activity. `onAdvance` receives the action to perform
+ * ("REVIEW_START" | "APPROVE" | "REJECT"); the server decides the resulting status and stamps the times.
  *
- * Shown only for the user's own activities in Not Started, Started or Rejected state; every other
- * state shows "—". The button is not disabled when the activity is blocked by sequence: the click
- * is handled by the board, which shows a toast. `busy` disables it while a request is in flight.
+ *   Sent For Approval  ->  Start review, Approve, Reject
+ *   Review Started     ->  Approve, Reject
+ *   anything else      ->  "—"
+ *
+ * Shown only to the activity's own reviewer (`isReviewer`). Approve and Reject open a confirmation first (the board
+ * handles that); Reject also asks for the reason. `busy` disables the buttons while a request is in flight and
+ * `locked` (a Rejected / Aborted job) removes them.
+ *
+ * `labelled` adds the word next to each icon (used on the roomier mobile cards; the table row and the flow node stay
+ * icon-only with a tooltip).
+ *
+ * An attachment is read-only here: the paperclip is only a mark that opens the detail panel, where the file can be
+ * viewed or downloaded. A reviewer never adds or replaces files.
  */
-export function ActivityActions({ activity, onAdvance, isMine, busy = false, locked = false, attachLocked = false, onAttachFile, onShowDetail }) {
-  const fileInput = useRef(null);
-  const s = (activity.activityStatus || "").toLowerCase();
-  const running = s === "started";
-  const canStart = s === "not started" || s === "rejected";
-  const canAct = !locked && isMine && (running || canStart);
+export function ActivityActions({ activity, onAdvance, isReviewer, busy = false, locked = false, labelled = false, onShowDetail }) {
+  const s = (activity.activityStatus || "").trim().toLowerCase();
+  const canAct = !locked && Boolean(isReviewer) && isInReview(s);
+  const canStartReview = canAct && s === "sent for approval";
   const hasAttachment = Boolean(activity.attachmentName);
+  const cls = (tone) => `jab-activity-action jab-activity-action--${tone} ${labelled ? "jab-activity-action--labelled" : ""}`;
 
-  // The attachment mark lives here and nowhere else. While the activity is running, the performer's paperclip
-  // button doubles as the mark (highlighted when a file exists, click = add / replace). In every other state
-  // the mark is a read-only indicator that opens the detail panel, so it is visible even when no action is available.
-  const canAttach = canAct && running && !attachLocked && Boolean(onAttachFile);
-  const showMark = hasAttachment && !canAttach;
-
-  if (!canAct && !showMark) return <span className="jab-activity-action-none">—</span>;
-
-  const tip = running ? "Mark complete" : s === "rejected" ? "Restart activity" : "Start activity";
-  const attachTip = hasAttachment ? `Replace attachment (${activity.attachmentName})` : "Add attachment";
+  if (!canAct && !hasAttachment) return <span className="jab-activity-action-none">—</span>;
 
   return (
     <span className="jab-activity-action-group">
-      {canAct && (
-        <Tooltip content={tip}>
+      {canStartReview && (
+        <Tooltip content="Start review">
           <button
-            className={`jab-activity-action ${running ? "jab-activity-action--complete" : "jab-activity-action--start"}`}
-            aria-label={tip}
+            className={cls("review")}
+            aria-label="Start review"
             disabled={busy}
-            onClick={() => onAdvance(running ? "STOP" : "START")}
+            onClick={() => onAdvance("REVIEW_START")}
           >
-            {running ? <Square size={12} fill="currentColor" /> : <Play size={12} />}
+            <ClipboardCheck size={12} />
+            {labelled && <span>Start review</span>}
           </button>
         </Tooltip>
       )}
-      {canAttach && (
+      {canAct && (
         <>
-          <input
-            ref={fileInput}
-            type="file"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) onAttachFile(activity, file);
-            }}
-          />
-          <Tooltip content={attachTip}>
+          <Tooltip content="Approve">
             <button
-              className={`jab-activity-action jab-activity-action--attach ${hasAttachment ? "jab-activity-action--attached" : ""}`}
-              aria-label={attachTip}
+              className={cls("approve")}
+              aria-label="Approve activity"
               disabled={busy}
-              onClick={() => fileInput.current?.click()}
+              onClick={() => onAdvance("APPROVE")}
             >
-              <Paperclip size={12} />
+              <Check size={13} />
+              {labelled && <span>Approve</span>}
+            </button>
+          </Tooltip>
+          <Tooltip content="Reject">
+            <button
+              className={cls("reject")}
+              aria-label="Reject activity"
+              disabled={busy}
+              onClick={() => onAdvance("REJECT")}
+            >
+              <X size={13} />
+              {labelled && <span>Reject</span>}
             </button>
           </Tooltip>
         </>
       )}
-      {showMark && (
+      {hasAttachment && (
         <Tooltip content={`Attachment: ${activity.attachmentName}`}>
           <button
             type="button"
@@ -88,36 +90,39 @@ export function ActivityActions({ activity, onAdvance, isMine, busy = false, loc
 }
 
 // One row = one ActivityDetails record belonging to the selected job.
-// `isMine` marks a row as belonging to the signed-in performer, so
-// it can be visually highlighted in the list.
-export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowDetail, onLogbookClick, isMine, busy = false, locked = false, attachLocked = false }) {
+// `isReviewer` marks a row whose reviewer is the signed-in user, so it can be highlighted in the list.
+export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbookClick, isReviewer, busy = false, locked = false }) {
   return (
-    <tr className={`jab-activity-row ${isMine ? "jab-activity-row--mine" : ""}`}>
+    <tr className={`jab-activity-row ${isReviewer ? "jab-activity-row--mine" : ""} ${isReviewer && isInReview(activity.activityStatus) ? "jab-activity-row--awaiting" : ""}`}>
       <td className="jab-activity-row__seq">{String(activity.sequence).padStart(2, "0")}</td>
 
       <td>
         <div className="jab-activity-row__name">
           {activity.activityName}
-          {activity.remarks && <MessageSquare size={12} className="jab-activity-row__remark-icon" />}
+          {activity.remarks && (
+            <Tooltip content={activity.remarks}>
+              <MessageSquare size={12} className="jab-activity-row__remark-icon" />
+            </Tooltip>
+          )}
         </div>
       </td>
 
       <td>
         <div className="jab-activity-row__people">
           <Avatar name={activity.groupOrDeptName?.length>0?activity.groupOrDeptName:activity.performer} type={activity.groupOrDeptName?.length>0?"Group":"Individual"} size={22} />
-          {isMine && (
-            <Tooltip content="Assigned to you">
+        </div>
+      </td>
+      <td>
+        <div className="jab-activity-row__people">
+          <Avatar name={activity.approver} type={"Individual"} size={22} />
+          {isReviewer && (
+            <Tooltip content="You review this activity">
               <span className="jab-activity-row__mine-badge">
                 <UserCheck size={11} />
                 You
               </span>
             </Tooltip>
           )}
-        </div>
-      </td>
-      <td>
-        <div className="jab-activity-row__people">
-          <Avatar name={activity.approver} type={"Individual"} size={22} />
         </div>
       </td>
 
@@ -149,7 +154,7 @@ export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowD
       </td>
 
       <td>
-        <ActivityActions activity={activity} isMine={isMine} busy={busy} locked={locked} attachLocked={attachLocked} onAttachFile={onAttachFile} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
+        <ActivityActions activity={activity} isReviewer={isReviewer} busy={busy} locked={locked} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
       </td>
 
       <td>

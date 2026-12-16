@@ -14,18 +14,6 @@ export function isAttachmentLocked(job) {
   return s === "rejected" || s === "aborted" || s === "completed" || s === "sent for approval";
 }
 
-// True when `activity` is assigned to `currentPerformer` — either as
-// the named individual (performer) or as the group/department that
-// currently owns the row (groupOrDeptName). Used to highlight "my"
-// activities in the Activities view.
-export function isMyActivity(activity, currentPerformer) {
-  if (!activity || !currentPerformer?.name) return false;
-  if (currentPerformer.type === "Group") {
-    return activity.groupOrDeptName === currentPerformer.name;
-  }
-  return activity.performer === currentPerformer.name;
-}
-
 // Where the "Logbook" cell/field should link to. Prefers an explicit
 // logbookUrl on the record (e.g. once the real backend supplies one);
 // otherwise falls back to a logbook-detail route keyed by the logbook
@@ -97,12 +85,23 @@ export function formatDateTime(value) {
   });
 }
 
-/** Activity statuses whose logbook opens in the read-only v2 view instead of the logbook form. */
-export const LVIEW_V2_STATUSES = ["completed", "sent for approval"];
+const norm = (s) => (s ?? "").trim().toLowerCase();
+const statusOf = (activity) => norm(activity?.activityStatus ?? activity?.status);
 
-const statusOf = (activity) => (activity?.activityStatus ?? activity?.status ?? "").trim().toLowerCase();
+/** Statuses in which an activity waits for (or is in) its reviewer's decision. */
+export const REVIEW_STATUSES = ["sent for approval", "review started"];
 
-export const isLogbookViewOnly = (activity) => LVIEW_V2_STATUSES.includes(statusOf(activity));
+/** True while the activity can still be approved / rejected by its reviewer. */
+export const isInReview = (status) => REVIEW_STATUSES.includes(norm(status));
+
+/** Same comparison the backend uses for "is this the approver": trimmed, case-insensitive, never empty. */
+export const isSameUser = (a, b) => {
+  const x = norm(a);
+  return x !== "" && x === norm(b);
+};
+
+/** True when `userId` is the reviewer (approver) of the activity. */
+export const isReviewerOf = (activity, userId) => isSameUser(activity?.approver, userId);
 
 /** A "Not Started" activity has nothing to open yet, so its logbook name is shown as plain text. */
 export const isLogbookOpenable = (activity) => statusOf(activity) !== "not started";

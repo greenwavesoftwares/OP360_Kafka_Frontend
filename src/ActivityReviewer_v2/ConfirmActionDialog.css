@@ -187,3 +187,27 @@
 @media (prefers-reduced-motion: reduce) {
   .jab-scope.jab-confirm-overlay, .jab-confirm { animation: none; }
 }
+
+/* ---- reviewer actions: reject tone and the rejection reason ---- */
+.jab-confirm__icon--reject { background: var(--jab-danger-bg); color: var(--jab-danger); border: 1px solid var(--jab-danger-border); }
+.jab-confirm__btn--reject { background: var(--jab-danger); color: #fff; }
+.jab-confirm__btn--reject:hover:not(:disabled) { filter: brightness(0.92); }
+
+.jab-confirm__reason { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.jab-confirm__reason label { font-size: 12px; font-weight: 600; color: var(--jab-text-secondary); }
+.jab-confirm__reason textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 72px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--jab-text-primary);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border-strong);
+  border-radius: var(--jab-radius-sm);
+}
+.jab-confirm__reason textarea:focus { outline: none; border-color: var(--jab-primary); box-shadow: var(--jab-ring); }
+.jab-confirm__reason textarea[aria-invalid="true"] { border-color: var(--jab-danger); }
+.jab-confirm__error { margin: 0; font-size: 12px; color: var(--jab-danger); }

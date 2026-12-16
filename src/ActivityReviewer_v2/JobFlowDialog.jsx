@@ -2,11 +2,8 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import ReactDOM from "react-dom";
 import { X, GitBranch } from "lucide-react";
 import StatusBadge from "./StatusBadge";
-import PriorityTag from "./PriorityTag";
-import SectionLoader from "./SectionLoader";
-import FlowLegend from "./FlowLegend";
-import { useJobDetail } from "./useJobActivityData";
 import "./JobFlowDialog.css";
+import { FlowLegend, PriorityTag, SectionLoader, useJobDetail } from "./performerShared";
 
 // React Flow itself is only downloaded when someone opens a flow.
 const ActivityFlow = lazy(() => import("./ActivityFlow"));
