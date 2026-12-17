@@ -41,11 +41,11 @@ const COLUMN_FILTER_FIELDS = {
   Status: { key: "status", label: "Status", align: "right" },
 };
 
-function RefreshButton({ onRefresh, refreshing = false }) {
+function RefreshButton({ onRefresh, refreshing = false, className = "" }) {
   return (
     <button
       type="button"
-      className="jab-activities-panel__refresh"
+      className={`jab-activities-panel__refresh ${className}`.trim()}
       onClick={onRefresh}
       disabled={refreshing}
       aria-label="Refresh activities"
@@ -56,7 +56,9 @@ function RefreshButton({ onRefresh, refreshing = false }) {
   );
 }
 
-function BackButton({ onBack, onRefresh, refreshing = false }) {
+// `refreshOnMobileOnly`: on phones the refresh icon lives next to "Back to jobs" (one thumb-reachable top bar); on wide
+// screens it stays in the view bar beside the List / Flow switch, so it is hidden here by CSS.
+function BackButton({ onBack, onRefresh, refreshing = false, refreshOnMobileOnly = false }) {
   const back = (
     <button type="button" className="jab-activities-panel__back" onClick={onBack}>
       <ArrowLeft size={14} />
@@ -67,7 +69,11 @@ function BackButton({ onBack, onRefresh, refreshing = false }) {
   return (
     <div className="jab-activities-panel__topbar">
       {back}
-      <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />
+      <RefreshButton
+        onRefresh={onRefresh}
+        refreshing={refreshing}
+        className={refreshOnMobileOnly ? "jab-activities-panel__refresh--mobile-only" : ""}
+      />
     </div>
   );
 }
@@ -164,7 +170,7 @@ export default function ActivitiesPanel({
 
   return (
     <div className="jab-activities-panel">
-      <BackButton onBack={onBack} />
+      <BackButton onBack={onBack} onRefresh={onRefresh} refreshing={refreshing} refreshOnMobileOnly />
 
       <div className="jab-activities-panel__header">
         <div className="jab-activities-panel__header-main">
@@ -176,28 +182,27 @@ export default function ActivitiesPanel({
             {job.jobName} <span className="jab-activities-panel__id">{job.jobID}</span>
           </h2>
           <div className="jab-activities-panel__context">
-            <Tooltip content="Tag">
-              <div className="jab-activities-panel__instrument">
+            {job.groupId && (
+              <div className="jab-activities-panel__instrument" title="Tag">
                 <Wrench size={12} />
-                {job.groupId}
+                <span className="jab-activities-panel__label">Tag</span>
+                <span className="jab-activities-panel__ellipsis">{job.groupId}</span>
               </div>
-            </Tooltip>
+            )}
             <div className="jab-activities-panel__people">
-              <Tooltip content="Assigner">
-                <span className="jab-activities-panel__person">
-                  <Avatar name={job.assigner} type="Assigner" size={20} tooltip={false} />
-                  <span>{job.assigner}</span>
-                </span>
-              </Tooltip>
+              <span className="jab-activities-panel__person" title={`Assigner: ${job.assigner ?? ""}`}>
+                <span className="jab-activities-panel__label">Assigner</span>
+                <Avatar name={job.assigner} type="Assigner" size={20} tooltip={false} />
+                <span className="jab-activities-panel__ellipsis">{job.assigner}</span>
+              </span>
 
-              <span className="jab-activities-panel__arrow">→</span>
+              <span className="jab-activities-panel__arrow" aria-hidden="true">→</span>
 
-              <Tooltip content="Approver">
-                <span className="jab-activities-panel__person">
-                  <Avatar name={job.approver} type="Approver" size={20} tooltip={false} />
-                  <span>{job.approver}</span>
-                </span>
-              </Tooltip>
+              <span className="jab-activities-panel__person" title={`Approver: ${job.approver ?? ""}`}>
+                <span className="jab-activities-panel__label">Reviewer</span>
+                <Avatar name={job.approver} type="Approver" size={20} tooltip={false} />
+                <span className="jab-activities-panel__ellipsis">{job.approver}</span>
+              </span>
             </div>
           </div>
         </div>
@@ -216,11 +221,13 @@ export default function ActivitiesPanel({
       )}
 
       {!locked && hasActivities && (
-        <div className="jab-activities-panel__mine-banner">
+        <div className={`jab-activities-panel__mine-banner ${awaitingCount > 0 ? "jab-activities-panel__mine-banner--attention" : ""}`}>
           <UserCheck size={13} />
+          <span>
           {myCount > 0
             ? `You review ${myCount} of ${activities.length} activities${awaitingCount > 0 ? ` · ${awaitingCount} waiting for your decision` : " · nothing is waiting for you right now"}`
             : "You are not the reviewer of any activity in this job"}
+          </span>
         </div>
       )}
 
@@ -260,7 +267,9 @@ export default function ActivitiesPanel({
             <span className="jab-pending-toggle__count">{awaitingCount}</span>
           </button>
         )}
-        {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />}
+        {/* Phones: the filter entry point joins this row (CSS flattens its wrapper); wide screens hide it. */}
+        {view === VIEWS.LIST && hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
+        {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} className="jab-activities-panel__refresh--desktop-only" />}
       </div>
 
       {view === VIEWS.FLOW && hasActivities ? (
@@ -277,10 +286,6 @@ export default function ActivitiesPanel({
         </Suspense>
       ) : (
         <>
-      {/* Mobile-only strip — hidden by CSS once the table (with its own
-          header-anchored filter chips below) is in view. */}
-      {hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
-
       {/* Desktop / wide-screen layout: full table, scrolls horizontally if needed.
           Each filterable column carries its own search/dropdown control right
           next to its label, so there's no separate filter row above the table. */}

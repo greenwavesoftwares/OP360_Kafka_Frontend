@@ -159,7 +159,7 @@ export default function JobActivityBoard() {
     applyPushed: applyPushedDetail,
     patchActivity,
     patchJobDetail,
-  } = useJobDetail(selectedJobId);
+  } = useJobDetail('performer',selectedJobId);
 
   // Live updates. REST is used when the page loads (job list, a job when it is opened) and for the manual refresh
   // button. After that every change - yours and other people's - arrives over the WebSocket as the job itself, already

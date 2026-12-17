@@ -30,11 +30,14 @@ export function ActivityActions({ activity, onAdvance, isReviewer, busy = false,
   const hasAttachment = Boolean(activity.attachmentName);
   const cls = (tone) => `jab-activity-action jab-activity-action--${tone} ${labelled ? "jab-activity-action--labelled" : ""}`;
 
+  // Labelled buttons already say what they do, and a hover tooltip means nothing on a touch screen.
+  const tip = (content, el) => (labelled ? el : <Tooltip content={content}>{el}</Tooltip>);
+
   if (!canAct && !hasAttachment) return <span className="jab-activity-action-none">—</span>;
 
   return (
     <span className="jab-activity-action-group">
-      {canStartReview && (
+      {/* {canStartReview && (
         <Tooltip content="Start review">
           <button
             className={cls("review")}
@@ -46,44 +49,38 @@ export function ActivityActions({ activity, onAdvance, isReviewer, busy = false,
             {labelled && <span>Start review</span>}
           </button>
         </Tooltip>
-      )}
+      )} */}
       {canAct && (
         <>
-          <Tooltip content="Approve">
-            <button
-              className={cls("approve")}
-              aria-label="Approve activity"
-              disabled={busy}
-              onClick={() => onAdvance("APPROVE")}
-            >
-              <Check size={13} />
+          {tip(
+            "Approve",
+            <button className={cls("approve")} aria-label="Approve activity" disabled={busy} onClick={() => onAdvance("APPROVE")}>
+              <Check size={labelled ? 15 : 13} />
               {labelled && <span>Approve</span>}
-            </button>
-          </Tooltip>
-          <Tooltip content="Reject">
-            <button
-              className={cls("reject")}
-              aria-label="Reject activity"
-              disabled={busy}
-              onClick={() => onAdvance("REJECT")}
-            >
-              <X size={13} />
+            </button>,
+          )}
+          {tip(
+            "Reject",
+            <button className={cls("reject")} aria-label="Reject activity" disabled={busy} onClick={() => onAdvance("REJECT")}>
+              <X size={labelled ? 15 : 13} />
               {labelled && <span>Reject</span>}
-            </button>
-          </Tooltip>
+            </button>,
+          )}
         </>
       )}
       {hasAttachment && (
-        <Tooltip content={`Attachment: ${activity.attachmentName}`}>
+        tip(
+          `Attachment: ${activity.attachmentName}`,
           <button
             type="button"
             className="jab-activity-action jab-activity-action--attach jab-activity-action--attached"
-            aria-label="Has attachment, open details"
+            aria-label={`Open details, attachment: ${activity.attachmentName}`}
+            title={`Attachment: ${activity.attachmentName}`}
             onClick={() => onShowDetail?.(activity)}
           >
-            <Paperclip size={12} />
-          </button>
-        </Tooltip>
+            <Paperclip size={labelled ? 15 : 12} />
+          </button>,
+        )
       )}
     </span>
   );

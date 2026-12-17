@@ -1,117 +1,146 @@
 import React from "react";
-import { MessageSquare, Info, UserCheck, Clock, Wrench } from "lucide-react";
+import { MessageSquare, Info, ClipboardCheck, UserCheck } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import { ActivityActions } from "./ActivityRow";
 import { formatDateTime, isLogbookOpenable, isInReview } from "./formatters";
 import "./ActivityCard.css";
-import { Avatar, Tooltip } from "./performerShared";
+import { Avatar } from "./performerShared";
 
-// One card = one ActivityDetails record belonging to the selected
-// job. This is the small-screen counterpart to ActivityRow — same
-// data and actions, laid out for a single narrow column instead of
-// a table row. `isReviewer` marks a card as belonging to the signed-in
-// reviewer, so it can be visually highlighted in the list.
+// One card = one ActivityDetails record of the selected job: the phone counterpart of ActivityRow.
+//
+// Reading order, top to bottom: which activity -> what state it is in (and whether it is mine) -> who/where/when
+// -> the buttons. The details are a label/value list so long e-mail addresses truncate instead of pushing the card
+// wider, and the action buttons are full-width thumb targets. Hover tooltips are not used here (they do nothing on
+// touch); everything they used to carry is visible text.
 export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogbookClick, isReviewer, busy = false, locked = false }) {
   const performerName = activity.groupOrDeptName?.length > 0 ? activity.groupOrDeptName : activity.performer;
   const performerType = activity.groupOrDeptName?.length > 0 ? "Group" : "Individual";
 
+  const awaiting = Boolean(isReviewer) && isInReview(activity.activityStatus);
+  const hasActual = Boolean(activity.actualActivityStartTime || activity.actualActivityEndTime);
+  // The footer only exists when there is something to press (approve / reject, or an attachment to open).
+  const showFooter = (!locked && awaiting) || Boolean(activity.attachmentName);
+  const logbookOpenable = activity.logbook && !locked && isLogbookOpenable(activity);
+
+  const cls = ["jab-activity-card", isReviewer && "jab-activity-card--mine", awaiting && "jab-activity-card--awaiting"]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className={`jab-activity-card ${isReviewer ? "jab-activity-card--mine" : ""} ${isReviewer && isInReview(activity.activityStatus) ? "jab-activity-card--awaiting" : ""}`}>
-      <div className="jab-activity-card__top">
+    <article className={cls}>
+      <header className="jab-activity-card__top">
         <span className="jab-activity-card__seq">{String(activity.sequence).padStart(2, "0")}</span>
-        <div className="jab-activity-card__title-block">
-          <div className="jab-activity-card__name">
-            {activity.activityName}
-            {activity.remarks && (
-              <Tooltip content={activity.remarks}>
-                <MessageSquare size={12} className="jab-activity-card__remark-icon" />
-              </Tooltip>
-            )}
-          </div>
-        </div>
-        <Tooltip content="View activity details">
-          <button className="jab-activity-card__detail-btn" aria-label="View activity details" onClick={() => onShowDetail(activity)}>
-            <Info size={14} />
-          </button>
-        </Tooltip>
-      </div>
+        <h3 className="jab-activity-card__name">{activity.activityName}</h3>
+        <button
+          type="button"
+          className="jab-activity-card__detail-btn"
+          aria-label={`View details of ${activity.activityName}`}
+          onClick={() => onShowDetail(activity)}
+        >
+          <Info size={16} />
+        </button>
+      </header>
 
       <div className="jab-activity-card__badges">
         <StatusBadge status={activity.activityStatus} />
-        {isReviewer && (
-          <Tooltip content="You review this activity">
-            <span className="jab-activity-card__mine-badge">
-              <UserCheck size={11} />
-              You
-            </span>
-          </Tooltip>
-        )}
-      </div>
-
-      <div className="jab-activity-card__people">
-        <Tooltip content={`Performer: ${performerName || "Unassigned"}`}>
-          <div className="jab-activity-card__person">
-            <span className="jab-activity-card__person-label">Performer</span>
-            <div className="jab-activity-card__person-body">
-              <Avatar name={performerName} type={performerType} size={22} tooltip={false} />
-              <span className="jab-activity-card__performer-name">{performerName || "Unassigned"}</span>
-              {performerType === "Group" && <span className="jab-activity-card__performer-tag">Group</span>}
-            </div>
-          </div>
-        </Tooltip>
-
-        <Tooltip content={`Reviewer: ${activity.approver || "Not assigned"}`}>
-          <div className="jab-activity-card__person">
-            <span className="jab-activity-card__person-label">Reviewer</span>
-            <div className="jab-activity-card__person-body">
-              <Avatar name={activity.approver} type="Individual" size={22} tooltip={false} />
-              {activity.approver && <span className="jab-activity-card__performer-name">{activity.approver}</span>}
-            </div>
-          </div>
-        </Tooltip>
-      </div>
-
-      <div className="jab-activity-card__meta">
-        <div className="jab-activity-card__meta-item">
-          <Wrench size={12} />
-          {activity.logbook && !locked && isLogbookOpenable(activity) ? (
-            <button
-              type="button"
-              className="jab-activity-card__logbook-link"
-              onClick={(e) => {
-                e.stopPropagation();
-                onLogbookClick?.(activity);
-              }}
-            >
-              {activity.logbook}
-            </button>
-          ) : activity.logbook ? (
-            <span>{activity.logbook}</span>
-          ) : (
-            <span>—</span>
-          )}
-        </div>
-        <div className="jab-activity-card__meta-item">
-          <Clock size={12} />
-          <span>
-            {formatDateTime(activity.scheduledActivityStartTime)} – {formatDateTime(activity.scheduledActivityEndTime)}
+        {awaiting ? (
+          <span className="jab-activity-card__tag jab-activity-card__tag--awaiting">
+            <ClipboardCheck size={12} />
+            Needs your decision
           </span>
-        </div>
-        {(activity.actualActivityStartTime || activity.actualActivityEndTime) && (
-          <div className="jab-activity-card__meta-item jab-activity-card__meta-item--muted">
-            <span>
-              Actual: {formatDateTime(activity.actualActivityStartTime)} – {formatDateTime(activity.actualActivityEndTime)}
-            </span>
-          </div>
-        )}
-        <div className="jab-activity-card__meta-item jab-activity-card__meta-item--muted">
-          <span>{activity.duration} min</span>
-        </div>
+        ) : isReviewer ? (
+          <span className="jab-activity-card__tag jab-activity-card__tag--mine">
+            <UserCheck size={12} />
+            You review
+          </span>
+        ) : null}
       </div>
 
-      <div className="jab-activity-card__footer">
-        <ActivityActions activity={activity} isReviewer={isReviewer} busy={busy} locked={locked} labelled onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
-      </div>
-    </div>
+      {/* Remarks used to hide behind a hover tooltip. A rejection reason is exactly what a reviewer wants to see. */}
+      {activity.remarks && (
+        <p className="jab-activity-card__remarks">
+          <MessageSquare size={13} />
+          <span>{activity.remarks}</span>
+        </p>
+      )}
+
+      <dl className="jab-activity-card__details">
+        <div className="jab-activity-card__row">
+          <dt>Performer</dt>
+          <dd>
+            <Avatar name={performerName} type={performerType} size={22} tooltip={false} />
+            <span className="jab-activity-card__ellipsis" title={performerName || "Unassigned"}>
+              {performerName || "Unassigned"}
+            </span>
+            {performerType === "Group" && <span className="jab-activity-card__group-tag">Group</span>}
+          </dd>
+        </div>
+
+        <div className="jab-activity-card__row">
+          <dt>Reviewer</dt>
+          <dd>
+            <Avatar name={activity.approver} type="Individual" size={22} tooltip={false} />
+            <span className="jab-activity-card__ellipsis" title={activity.approver || "Not assigned"}>
+              {activity.approver || "Not assigned"}
+            </span>
+          </dd>
+        </div>
+
+        <div className="jab-activity-card__row">
+          <dt>Logbook</dt>
+          <dd>
+            {logbookOpenable ? (
+              <button
+                type="button"
+                className="jab-activity-card__logbook-link jab-activity-card__ellipsis"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onLogbookClick?.(activity);
+                }}
+              >
+                {activity.logbook}
+              </button>
+            ) : (
+              <span className="jab-activity-card__ellipsis">{activity.logbook || "—"}</span>
+            )}
+          </dd>
+        </div>
+
+        <div className="jab-activity-card__row jab-activity-card__row--top">
+          <dt>Scheduled</dt>
+          <dd className="jab-activity-card__when">
+            <span>{formatDateTime(activity.scheduledActivityStartTime)}</span>
+            <span aria-hidden="true">–</span>
+            <span>{formatDateTime(activity.scheduledActivityEndTime)}</span>
+            {activity.duration ? <span className="jab-activity-card__duration">{activity.duration} min</span> : null}
+          </dd>
+        </div>
+
+        {hasActual && (
+          <div className="jab-activity-card__row jab-activity-card__row--top">
+            <dt>Actual</dt>
+            <dd className="jab-activity-card__when">
+              <span>{formatDateTime(activity.actualActivityStartTime)}</span>
+              <span aria-hidden="true">–</span>
+              <span>{formatDateTime(activity.actualActivityEndTime)}</span>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {showFooter && (
+        <footer className="jab-activity-card__footer">
+          <ActivityActions
+            activity={activity}
+            isReviewer={isReviewer}
+            busy={busy}
+            locked={locked}
+            labelled
+            onShowDetail={onShowDetail}
+            onAdvance={(action) => onAdvance(activity, action)}
+          />
+        </footer>
+      )}
+    </article>
   );
 }

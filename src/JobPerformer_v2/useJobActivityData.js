@@ -187,10 +187,10 @@ export async function fetchVisibleJob(jobId) {
  * GET /jobactivity/jobs/{jobId}. Idle while `jobId` is falsy.
  * @returns {{ jobDetail: Object|null, loading: boolean, error: string|null, refreshing: boolean, reload: () => void }}
  */
-export function useJobDetail(jobId) {
+export function useJobDetail(source,jobId) {
   const { data, loading, error, refreshing, reload, setData } = useAsyncData(
     async () => {
-      const job = await getJobById({ jobId, ...(await getUserFilter()) });
+      const job = await getJobById({ source,jobId, ...(await getUserFilter()) });
       if (job === null) throw new Error("Job not found");
       return mapJobDetail(job);
     },

@@ -1,200 +1,210 @@
+/* Phone card for one activity (see ActivityCard.jsx). Colour language comes from ReviewerTheme.css:
+   violet accent = I review this, amber = it needs my decision now. */
 .jab-activity-card {
-  background: var(--jab-surface);
-  border: 1px solid var(--jab-border);
-  border-radius: var(--jab-radius-lg);
-  padding: 14px;
-  box-shadow: var(--jab-shadow-xs);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: 8px;
 }
 
 .jab-activity-card--mine {
-  border-color: var(--jab-primary);
-  background: var(--jab-primary-bg);
-  box-shadow: 0 0 0 1px var(--jab-primary);
+  box-shadow: inset 3px 0 0 var(--jab-primary);
 }
 
+/* ---- title row ---- */
 .jab-activity-card__top {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
 .jab-activity-card__seq {
-  flex-shrink: 0;
-  font-size: 11px;
+  flex: none;
+  min-width: 26px;
+  padding: 0 6px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: var(--jab-text-faint);
+  line-height: 22px;
+  text-align: center;
+  color: var(--jab-text-muted);
   font-variant-numeric: tabular-nums;
-  padding-top: 1px;
-}
-
-.jab-activity-card__title-block {
-  flex: 1;
-  min-width: 0;
+  background: var(--jab-neutral-bg);
+  border-radius: 4px;
 }
 
 .jab-activity-card__name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14.5px;
   font-weight: 600;
-  color: var(--jab-text-primary);
   line-height: 1.35;
-}
-
-.jab-activity-card__remark-icon {
-  flex-shrink: 0;
-  color: var(--jab-text-faint);
+  color: var(--jab-text-primary);
+  overflow-wrap: anywhere;
 }
 
 .jab-activity-card__detail-btn {
-  flex-shrink: 0;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
+  margin: -5px -4px 0 0;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
-  border: 1px solid var(--jab-border);
-  background: var(--jab-surface);
-  color: var(--jab-text-faint);
+  background: transparent;
+  color: var(--jab-text-muted);
   cursor: pointer;
 }
+.jab-activity-card__detail-btn:active { background: var(--jab-neutral-bg); }
 
-.jab-activity-card__detail-btn:hover {
-  border-color: var(--jab-border-strong);
-  color: var(--jab-text-secondary);
-}
-
+/* ---- status + my role ---- */
 .jab-activity-card__badges {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
+  gap: 6px;
 }
 
-.jab-activity-card__mine-badge {
+.jab-activity-card__tag {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px 1px 5px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--jab-primary);
-  background: var(--jab-surface);
-  border: 1px solid var(--jab-primary);
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
+  border-radius: 999px;
+}
+.jab-activity-card__tag--mine { color: var(--jab-primary); background: var(--jab-primary-bg); }
+.jab-activity-card__tag--awaiting {
+  color: var(--jab-warning);
+  background: #fff;
+  border: 1px solid var(--jab-warning-border);
 }
 
-/* Performer + Reviewer sit side by side, each with a small label so the
-   two avatars can't be confused. On very narrow cards they stack. */
-.jab-activity-card__people {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px 12px;
+.jab-activity-card__remarks {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--jab-text-secondary);
+}
+.jab-activity-card__remarks svg { flex: none; margin-top: 2px; color: var(--jab-text-faint); }
+.jab-activity-card__remarks span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
-.jab-activity-card__person {
+/* ---- label / value list ---- */
+.jab-activity-card__details {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+  gap: 8px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--jab-border);
 }
 
-.jab-activity-card__person-label {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.jab-activity-card__row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 22px;
+}
+.jab-activity-card__row--top { align-items: start; }
+
+.jab-activity-card__row dt {
+  font-size: 12px;
   color: var(--jab-text-faint);
 }
 
-.jab-activity-card__person-body {
+.jab-activity-card__row dd {
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--jab-text-secondary);
 }
 
-.jab-activity-card__performer-name {
+.jab-activity-card__ellipsis {
   min-width: 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--jab-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.jab-activity-card__performer-tag {
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
+.jab-activity-card__group-tag {
+  flex: none;
+  padding: 0 6px;
+  font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   color: var(--jab-neutral);
   background: var(--jab-neutral-bg);
   border: 1px solid var(--jab-neutral-border);
-  white-space: nowrap;
+  border-radius: 999px;
 }
 
-.jab-activity-card__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 4px;
-  border-top: 1px dashed var(--jab-border);
-}
-
-.jab-activity-card__meta-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--jab-text-muted);
-}
-
-.jab-activity-card__meta-item svg {
-  flex-shrink: 0;
-  color: var(--jab-text-faint);
-}
-
-.jab-activity-card__meta-item--muted {
-  color: var(--jab-text-faint);
+/* Dates wrap at the dash, never in the middle of a date. */
+.jab-activity-card__when {
+  flex-wrap: wrap;
+  column-gap: 5px;
+  row-gap: 2px;
   font-variant-numeric: tabular-nums;
 }
+.jab-activity-card__when span { white-space: nowrap; }
+.jab-activity-card__duration { margin-left: 2px; color: var(--jab-text-faint); }
 
-/* Logbook meta item links out to the logbook's own page instead of just
-   naming it in muted text. */
+/* Rendered as a <button> so it can run the click handler; styled as a link. */
 .jab-activity-card__logbook-link {
-  /* rendered as a <button> so it can run the click handler; styled like a link */
-  background: none;
-  border: 0;
   padding: 0;
+  border: 0;
+  background: none;
   font: inherit;
-  text-align: left;
-  cursor: pointer;
-  color: var(--jab-primary);
-  text-decoration: none;
   font-weight: 500;
+  text-align: left;
+  color: var(--jab-primary);
+  cursor: pointer;
 }
+.jab-activity-card__logbook-link:active { text-decoration: underline; }
 
-.jab-activity-card__logbook-link:hover {
-  text-decoration: underline;
-  color: var(--jab-primary-hover);
-}
-
-.jab-activity-card__footer {
+/* ---- actions: full-width thumb targets ---- */
+.jab-activity-card__footer { padding-top: 2px; }
+.jab-activity-card__footer .jab-activity-action-group {
   display: flex;
-  justify-content: flex-end;
-  padding-top: 2px;
+  width: 100%;
+  gap: 8px;
 }
-
-.jab-activity-card { border-radius: 6px; padding: 12px; box-shadow: none; }
+.jab-activity-card__footer .jab-activity-action--labelled {
+  flex: 1 1 0;
+  width: auto;
+  height: 40px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.jab-activity-card__footer .jab-activity-action--attach {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 8px;
+}
+.jab-activity-card__footer .jab-activity-action:disabled { opacity: 0.55; cursor: default; }

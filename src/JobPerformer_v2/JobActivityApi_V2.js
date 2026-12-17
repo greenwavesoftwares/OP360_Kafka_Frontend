@@ -97,10 +97,10 @@ export async function getJobsByPerformer(filter) {
  * Returns null when the job isn't found (controller responds 404).
  * @returns {Promise<Object|null>} JobDetails
  */
-export async function getJobById({ jobId, ...filter }) {
+export async function getJobById({ source,jobId, ...filter }) {
   try {
     const { data } = await client.get(
-      `/jobactivity/jobs/${encodeURIComponent(jobId)}`,
+      `/jobactivity/jobs/${encodeURIComponent(jobId)}/${encodeURIComponent(source)}`,
       { params: buildUserParams(filter) }
     );
     return data;
@@ -195,6 +195,6 @@ export function jobEventsUrl(ticket, view) {
   }
   // view="assigner": the socket is opened from the assigner page and receives the whole job whenever a job this user
   // assigned changes. Without it (the performer page) nothing changes. It only selects the feed, it grants no access.
-  const viewParam = view === "assigner" ? "&view=assigner" : "";
-  return `${base.replace(/\/$/, "")}/ws/jobactivity?ticket=${encodeURIComponent(ticket)}${viewParam}`;
+  const viewParam = view === "assigner" ? "&view=assigner" :view === "performer" ? "&view=performer":view==='activityreviewer'?"&view=activityreviewer": "";
+  return `${base.replace(/\/$/, "")}/jobactivity/ws?ticket=${encodeURIComponent(ticket)}${viewParam}`;
 }

@@ -25,7 +25,7 @@ export default function JobFlowDialog({ job, onClose }) {
   const open = Boolean(job);
   const closeRef = useRef(null);
   const pressedOnOverlay = useRef(false);
-  const { jobDetail, loading, error } = useJobDetail(job?.jobID);
+  const { jobDetail, loading, error } = useJobDetail('activityreviewer',job?.jobID);
 
   // Close on Escape, focus the close button, lock page scroll while open, restore focus afterwards.
   useEffect(() => {

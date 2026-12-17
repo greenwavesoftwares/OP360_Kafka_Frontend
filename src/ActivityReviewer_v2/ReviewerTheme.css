@@ -94,8 +94,14 @@
 }
 .jab-board--reviewer .jab-activity-card--awaiting {
   background: var(--jab-warning-bg);
-  border-color: var(--jab-warning);
-  box-shadow: 0 0 0 1px var(--jab-warning);
+  border-color: var(--jab-warning-border);
+  box-shadow: inset 3px 0 0 var(--jab-warning);
+}
+/* the "you review N of M" banner turns amber when something is actually waiting */
+.jab-board--reviewer .jab-activities-panel__mine-banner--attention {
+  color: var(--jab-warning);
+  background: var(--jab-warning-bg);
+  border-bottom-color: var(--jab-warning-border);
 }
 .jab-board--reviewer .jab-flow-node--awaiting {
   border-color: var(--jab-warning);

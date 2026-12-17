@@ -143,7 +143,7 @@
 }
 
 @media (max-width: 720px) {
-  .jab-flow { margin: 12px; height: 60vh; }
+  .jab-flow { margin: 12px; height: max(360px, 62dvh); }
   .jab-flow__legend { display: none; }
 }
 

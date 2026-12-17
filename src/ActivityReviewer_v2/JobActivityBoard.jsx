@@ -136,7 +136,7 @@ export default function JobActivityBoard() {
     applyPushed: applyPushedDetail,
     patchActivity,
     patchJobDetail,
-  } = useJobDetail(selectedJobId);
+  } = useJobDetail('activityreviewer',selectedJobId);
 
   // Live updates. REST is used when the page loads (job list, a job when it is opened) and for the manual refresh
   // button. After that every change - yours and other people's - arrives over the WebSocket as the job itself, with
@@ -174,7 +174,7 @@ export default function JobActivityBoard() {
     [reloadJobs, reloadJobDetail],
   );
 
-  const connection = useJobEvents({ view: "reviewer", onJobPushed, onResync });
+  const connection = useJobEvents({ view: "activityreviewer", onJobPushed, onResync });
   const connectionRef = useRef(connection);
   useEffect(() => {
     connectionRef.current = connection;
