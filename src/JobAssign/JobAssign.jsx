@@ -1347,7 +1347,8 @@ useEffect(() => {
         //it return an array of resolved promises with jobdata
         finalRepeatableJobsArray.map(async (data) => {
           try {
-            const success = await updateJobAndActivity(data);
+            const translatedJob=  translateJobForKafka(data);
+            const success = await updateJobAndActivity(translatedJob);
             if (success?.status === 200) {
               // console.log("Job Saved Successfully");
               return data;
@@ -1373,18 +1374,19 @@ useEffect(() => {
     if (pushedData.length === finalRepeatableJobsArray.length) {
       //* if the length of resolved promises is equal to the length of target repeatable jobs then all the data has been processed successfully
       //Now a mail will be send to inform the performers of the assigned jobs
-
+      setAllJobs((prevJobs) => [...prevJobs, ...finalRepeatableJobsArray]); //** updating the alljobs state with the newly created repeatable jobs */
       const toMailList = generateToMailUsers(
         finalRepeatableJobsArray,
         allUsersData,
       ); //*generate the toMailList users to whom the mail will be forwarded
-      const emailSuccess = await sendEmailNotificationsForAssignedJobs(
+      // const emailSuccess = await
+       sendEmailNotificationsForAssignedJobs(
         finalRepeatableJobsArray,
         [...toMailList],
       );
 
       // console.error('Email Service has been deactivated for repeatable jobs')
-      // const emailSuccess = true;
+       const emailSuccess = true;
       if (emailSuccess) {
         // console.log("All Emails have been processed successfully ! ");
         //Now notifications will be pushed to the users for the assigned jobs
@@ -1719,6 +1721,7 @@ const success = await updateJobAndActivity({...translatedJob,kafkaStatus:"pendin
     //! MAIL SERVICE
     if (success?.status === 200) {
       //process mail
+      setAllJobs((prevJobs) => [...prevJobs, {...finalJob,kafkaStatus:'pending'}]); //** updating the alljobs state with the newly created repeatable jobs */
       const finalRepeatableJobsArray = [];
       // finalRepeatableJobsArray.push(finalJob);
 
