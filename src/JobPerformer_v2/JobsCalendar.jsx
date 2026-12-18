@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { ChevronLeft, ChevronRight, ClipboardCheck } from "lucide-react";
 import StatusBadge from "./StatusBadge";
@@ -112,6 +112,17 @@ function formatSpan(job) {
 export default function JobsCalendar({ jobs, loading, selectedJobId, onSelectJob, focusDate, onMonthChange }) {
   const [month, setMonth] = useState(() => dayjs(focusDate ?? undefined).startOf("month"));
   const [selected, setSelected] = useState(() => dayjs().startOf("day"));
+  const agendaRef = useRef(null);
+
+  // A click on a day (or its "+N more") brings that day's job list into view - on a phone it sits below the whole
+  // month grid. Month paging and filter-driven re-focusing select a day too, but must not scroll the page.
+  const pickDay = (day) => {
+    setSelected(day);
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      agendaRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+  };
 
   // When the date filter changes (preset or custom range), jump to its month and select its first day.
   useEffect(() => {
@@ -225,7 +236,7 @@ export default function JobsCalendar({ jobs, loading, selectedJobId, onSelectJob
                       className={cls}
                       aria-selected={isSel}
                       aria-label={`${day.format("D MMMM")}, ${list.length} ${list.length === 1 ? "job" : "jobs"}`}
-                      onClick={() => setSelected(day)}
+                      onClick={() => pickDay(day)}
                     >
                       <span className="jab-cal__num">{day.date()}</span>
                       {list.length > 0 && (
@@ -270,7 +281,7 @@ export default function JobsCalendar({ jobs, loading, selectedJobId, onSelectJob
                       type="button"
                       className="jab-cal__more"
                       style={{ gridColumn: c + 1, gridRow: MAX_LANES + 2 }}
-                      onClick={() => setSelected(days[c])}
+                      onClick={() => pickDay(days[c])}
                     >
                       +{n} more
                     </button>
@@ -282,7 +293,7 @@ export default function JobsCalendar({ jobs, loading, selectedJobId, onSelectJob
         })}
       </div>
 
-      <section className="jab-cal__agenda" aria-live="polite">
+      <section className="jab-cal__agenda" aria-live="polite" ref={agendaRef}>
         <h3 className="jab-cal__agenda-title">
           {selected.format("dddd, D MMMM")}
           <span>{dayJobs.length === 1 ? "1 job" : `${dayJobs.length} jobs`}</span>

@@ -146,7 +146,7 @@
 .jab-cal__more:hover { color: var(--jab-primary); text-decoration: underline; }
 
 /* ---- agenda for the selected day ---- */
-.jab-cal__agenda { padding: 14px; }
+.jab-cal__agenda { padding: 14px; scroll-margin-top: 76px; /* keeps the heading clear of the sticky app header */ }
 .jab-cal__agenda-title {
   display: flex;
   align-items: baseline;
