@@ -1330,7 +1330,7 @@ useEffect(() => {
     finalRepeatableJobsArray.unshift(finalJob); //** injecting the first job created into the first index */
     finalRepeatableJobsArray = finalRepeatableJobsArray.map((job, index) => {
       const copyJob = { ...job };
-      copyJob.kafkaStatus = "pending"; //** setting the kafka status to pending for all the repeatable jobs */
+      copyJob.kafkaStatus = "COMMAND_QUEUE"; //** setting the kafka status to pending for all the repeatable jobs */
       copyJob.jobName =
         copyJob.jobName +
         "_" +
@@ -1706,7 +1706,7 @@ useEffect(() => {
 
 console.log("Updated Job : ",translatedJob)
 
-const success = await updateJobAndActivity({...translatedJob,kafkaStatus:"pending"});
+const success = await updateJobAndActivity({...translatedJob,kafkaStatus:"COMMAND_QUEUE"});
 
     const month = dayjs(finalJob.scheduledJobStartTime).month() + 1; // 1-12
     const year = dayjs(finalJob.scheduledJobStartTime).year();
@@ -1721,7 +1721,7 @@ const success = await updateJobAndActivity({...translatedJob,kafkaStatus:"pendin
     //! MAIL SERVICE
     if (success?.status === 200) {
       //process mail
-      setAllJobs((prevJobs) => [...prevJobs, {...finalJob,kafkaStatus:'pending'}]); //** updating the alljobs state with the newly created repeatable jobs */
+      setAllJobs((prevJobs) => [...prevJobs, {...finalJob,kafkaStatus:'COMMAND_QUEUE'}]); //** updating the alljobs state with the newly created repeatable jobs */
       const finalRepeatableJobsArray = [];
       // finalRepeatableJobsArray.push(finalJob);
 
