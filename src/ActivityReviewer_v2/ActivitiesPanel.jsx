@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock, List, GitBranch, RefreshCw, ClipboardCheck } from "lucide-react";
 import ActivityRow from "./ActivityRow";
@@ -111,18 +111,30 @@ export default function ActivitiesPanel({
   // Reset filters whenever a different job is opened, so a filter set on
   // one job can't silently hide every row of the next one.
   const jobId = job?.jobID;
+  // An activity is mine to review when its approver is the signed-in user (the same comparison the server makes).
+  const me = useMemo(() => fetchCurrentUser(), []);
+
+  // Default view = only the activities waiting for MY decision. Decided once per opened job, when its activities have
+  // arrived: if none is waiting, start on the full list instead of an empty screen. After that the toggle is the
+  // reviewer's, so approving the last waiting activity does not make the list jump.
+  const defaultAppliedFor = useRef(null);
   useEffect(() => {
     setFilters(EMPTY_ACTIVITY_FILTERS);
     setPendingOnly(false);
+    defaultAppliedFor.current = null;
   }, [jobId]);
+  useEffect(() => {
+    if (!jobId || loading || error || defaultAppliedFor.current === jobId) return;
+    defaultAppliedFor.current = jobId;
+    const acts = job?.activities ?? [];
+    setPendingOnly(acts.some((a) => isReviewerOf(a, me) && isInReview(a.activityStatus)));
+  }, [jobId, job, loading, error, me]);
 
   const activities = useMemo(() => job?.activities ?? [], [job]);
 
   // Options are derived from this job's own activities, so the lists
   // never offer choices that can't match anything in the current view.
   const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
-  // An activity is mine to review when its approver is the signed-in user (the same comparison the server makes).
-  const me = useMemo(() => fetchCurrentUser(), []);
   const isReviewer = useCallback((a) => isReviewerOf(a, me), [me]);
   const awaitingMe = (a) => isReviewer(a) && isInReview(a.activityStatus);
   const filteredActivities = useMemo(

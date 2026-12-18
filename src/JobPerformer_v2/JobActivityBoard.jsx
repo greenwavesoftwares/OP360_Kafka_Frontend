@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import Toolbar, { EMPTY_MONTH_FILTER } from "./Toolbar";
+import dayjs from "dayjs";
+import Toolbar, { DEFAULT_MONTH_FILTER } from "./Toolbar";
 import JobsGrid from "./JobsGrid";
+import JobsCalendar from "./JobsCalendar";
+import { List, CalendarDays, Play } from "lucide-react";
 import ActivitiesPanel, { VIEW_PARAM } from "./ActivitiesPanel";
 import DetailPanel from "./DetailPanel";
 import JobFlowDialog from "./JobFlowDialog";
@@ -15,6 +18,7 @@ import {
   isLogbookOpenable,
   isLogbookViewOnly,
   isMyActivity,
+  isExecutableJob,
 } from "./formatters";
 import { useJobs, useJobDetail, getUserFilter, pushedToSummary } from "./useJobActivityData";
 import useJobEvents from "./useJobEvents";
@@ -65,6 +69,12 @@ function matchesStatus(job, statusFilter) {
   switch (statusFilter) {
     case "All":
       return true;
+    case "To do": {
+      // remainingActivities counts MY activities in this job that are not Completed / Aborted; a finished or
+      // locked job has nothing left to do whatever the counter says.
+      const closed = ["Completed", "Rejected", "Aborted"].includes(job.jobStatus);
+      return !closed && (job.remainingActivities ?? 0) > 0;
+    }
     case "Pending":
       return job.jobStatus === "Not Started";
     case "Running":
@@ -98,6 +108,9 @@ function safeSession(op, value) {
   return null;
 }
 
+// Which presentation of the jobs is shown. Kept in the URL (?layout=calendar) so it survives opening a job and coming back.
+const LAYOUT_PARAM = "layout";
+
 export default function JobActivityBoard() {
   const navigate = useNavigate();
   const [loadingBackdrop, setLoadingBackdrop] = useState(false);
@@ -128,8 +141,27 @@ export default function JobActivityBoard() {
   );
 
   const [query, setQuery] = useState("");
+  // "Show executable jobs" is ON from the first render and stays the performer's choice from then on: nothing here
+  // switches it off or on again when the list loads, refreshes or a live update arrives. (Deciding it from the first
+  // payload turned it off whenever that payload was still empty.)
   const [statusFilter, setStatusFilter] = useState("All");
-  const [monthFilter, setMonthFilter] = useState(EMPTY_MONTH_FILTER);
+  const [executableOnly, setExecutableOnly] = useState(true);
+  const [monthFilter, setMonthFilter] = useState(DEFAULT_MONTH_FILTER);
+
+  const jobsLayout = searchParams.get(LAYOUT_PARAM) === "calendar" ? "calendar" : "list";
+  const setJobsLayout = useCallback(
+    (next) =>
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (next === "calendar") params.set(LAYOUT_PARAM, next);
+          else params.delete(LAYOUT_PARAM);
+          return params;
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
+  );
   const [detail, setDetail] = useState(null); // { kind: 'job' | 'activity', item }
   const [flowJob, setFlowJob] = useState(null); // job whose read-only flow popup is open
   const closeFlow = useCallback(() => setFlowJob(null), []); // stable: the popup's effect depends on it
@@ -145,6 +177,28 @@ export default function JobActivityBoard() {
 
   // Recomputed only when the preset changes, not once per job per render.
   const monthRange = useMemo(() => getRangeForPreset(monthFilter), [monthFilter]);
+
+  // Paging the calendar to another month makes that whole month the date filter (shown as a Custom range in Filters),
+  // so the jobs fetched, the List view and the filter popover all agree with what the calendar shows.
+  const setFilterToMonth = useCallback((date) => {
+    const m = dayjs(date);
+    const from = m.startOf("month").format("YYYY-MM-DD");
+    const to = m.endOf("month").format("YYYY-MM-DD");
+    setMonthFilter((prev) => (prev.preset === "custom" && prev.from === from && prev.to === to ? prev : { preset: "custom", from, to }));
+  }, []);
+
+  // The day the calendar should open on for the active date filter: today when the range contains it, otherwise the
+  // first day of the range (a custom range's "From", or its "To" when only that one is filled). A timestamp, so the
+  // calendar only re-focuses when the filter really changes.
+  const calendarFocus = useMemo(() => {
+    if (!monthRange) return null;
+    const start = monthRange.start ? dayjs(monthRange.start) : null;
+    const end = monthRange.end ? dayjs(monthRange.end) : null;
+    const now = dayjs();
+    if ((!start || !now.isBefore(start)) && (!end || !now.isAfter(end))) return now.startOf("day").valueOf();
+    const pick = start?.isValid() ? start : end?.isValid() ? end : null;
+    return pick ? pick.startOf("day").valueOf() : null;
+  }, [monthRange]);
 
   // Job list: refetched whenever the date range changes.
   const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs, upsertJob, patchJob } = useJobs(monthRange);
@@ -208,7 +262,8 @@ export default function JobActivityBoard() {
     reloadJobs();
   }, [reloadJobDetail, reloadJobs]);
 
-  const filteredJobs = useMemo(
+  // Everything except the "executable" toggle, so the toggle's count reflects the other filters.
+  const baseJobs = useMemo(
     () =>
       jobs.filter(
         (j) =>
@@ -218,6 +273,8 @@ export default function JobActivityBoard() {
       ),
     [jobs, query, statusFilter, monthRange],
   );
+  const executableCount = useMemo(() => baseJobs.filter(isExecutableJob).length, [baseJobs]);
+  const filteredJobs = useMemo(() => (executableOnly ? baseJobs.filter(isExecutableJob) : baseJobs), [baseJobs, executableOnly]);
 
   // List data gives the header instantly; the fetched detail fills in the rest.
   const selectedJob = useMemo(() => {
@@ -487,14 +544,60 @@ export default function JobActivityBoard() {
               </div>
             )}
 
-            <JobsGrid
-              jobs={filteredJobs}
-              loading={jobsLoading}
-              selectedJobId={selectedJobId}
-              onSelectJob={(job) => selectJob(job.jobID)}
-              onShowDetail={(job) => setDetail({ kind: "job", item: job })}
-              onShowFlow={setFlowJob}
-            />
+            {!jobsError && (
+              <div className="jab-jobs-viewbar">
+                <button
+                  type="button"
+                  className={`jab-mine-toggle ${executableOnly ? "jab-mine-toggle--on" : ""}`}
+                  aria-pressed={executableOnly}
+                  onClick={() => setExecutableOnly((v) => !v)}
+                >
+                  <Play size={14} />
+                  Show executable jobs
+                  <span className="jab-mine-toggle__count">{executableCount}</span>
+                </button>
+                <div className="jab-view-toggle" role="group" aria-label="Jobs view">
+                  <button
+                    type="button"
+                    className={`jab-view-toggle__btn ${jobsLayout === "list" ? "jab-view-toggle__btn--on" : ""}`}
+                    aria-pressed={jobsLayout === "list"}
+                    onClick={() => setJobsLayout("list")}
+                  >
+                    <List size={14} />
+                    Card
+                  </button>
+                  <button
+                    type="button"
+                    className={`jab-view-toggle__btn ${jobsLayout === "calendar" ? "jab-view-toggle__btn--on" : ""}`}
+                    aria-pressed={jobsLayout === "calendar"}
+                    onClick={() => setJobsLayout("calendar")}
+                  >
+                    <CalendarDays size={14} />
+                    Calendar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {jobsLayout === "calendar" && !jobsError ? (
+              <JobsCalendar
+                jobs={filteredJobs}
+                loading={jobsLoading}
+                selectedJobId={selectedJobId}
+                onSelectJob={(job) => selectJob(job.jobID)}
+                focusDate={calendarFocus}
+                onMonthChange={setFilterToMonth}
+              />
+            ) : (
+              <JobsGrid
+                jobs={filteredJobs}
+                loading={jobsLoading}
+                selectedJobId={selectedJobId}
+                onSelectJob={(job) => selectJob(job.jobID)}
+                onShowDetail={(job) => setDetail({ kind: "job", item: job })}
+                onShowFlow={setFlowJob}
+              />
+            )}
           </>
         )}
 
