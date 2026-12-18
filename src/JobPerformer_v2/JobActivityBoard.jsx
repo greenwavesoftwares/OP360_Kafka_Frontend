@@ -141,12 +141,11 @@ export default function JobActivityBoard() {
   );
 
   const [query, setQuery] = useState("");
-  // Default view = jobs in which I still have something to do ("To do"), for the current month. If, once the list has
-  // loaded, nothing is left to do, fall back to "All" so the page is not an empty screen. Applied once per page load;
-  // after that the performer's own choice (and later pushes / refreshes) never changes the filter.
-  const [statusFilter, setStatusFilter] = useState("To do");
-  const defaultFilterApplied = useRef(false);
-  const [executableOnly, setExecutableOnly] = useState(false); // show only jobs with something I can execute now
+  // "Show executable jobs" is ON from the first render and stays the performer's choice from then on: nothing here
+  // switches it off or on again when the list loads, refreshes or a live update arrives. (Deciding it from the first
+  // payload turned it off whenever that payload was still empty.)
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [executableOnly, setExecutableOnly] = useState(true);
   const [monthFilter, setMonthFilter] = useState(DEFAULT_MONTH_FILTER);
 
   const jobsLayout = searchParams.get(LAYOUT_PARAM) === "calendar" ? "calendar" : "list";
@@ -262,19 +261,6 @@ export default function JobActivityBoard() {
     reloadJobDetail();
     reloadJobs();
   }, [reloadJobDetail, reloadJobs]);
-
-  // Default view, decided once per page load: jobs I can execute now; if there are none, jobs with something left to
-  // do; if there are none, everything - never an empty screen.
-  useEffect(() => {
-    if (defaultFilterApplied.current || jobsLoading) return;
-    defaultFilterApplied.current = true;
-    if (jobs.some(isExecutableJob)) {
-      setExecutableOnly(true);
-      setStatusFilter("All");
-    } else if (!jobs.some((j) => matchesStatus(j, "To do"))) {
-      setStatusFilter("All");
-    }
-  }, [jobsLoading, jobs]);
 
   // Everything except the "executable" toggle, so the toggle's count reflects the other filters.
   const baseJobs = useMemo(

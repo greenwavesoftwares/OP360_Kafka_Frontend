@@ -457,7 +457,7 @@ export default function JobActivityBoard() {
                     onClick={() => setJobsLayout("list")}
                   >
                     <List size={14} />
-                    Card
+                    List
                   </button>
                   <button
                     type="button"

@@ -102,6 +102,7 @@
   row-gap: 2px;
   padding: 0 3px 4px;
   pointer-events: none; /* clicks fall through to the day cells except on the bars themselves */
+  z-index: 2; /* above the day cells: the selected / hovered day (z-index 1, opaque background) must not cover the bars */
 }
 .jab-cal__bar,
 .jab-cal__more { pointer-events: auto; font: inherit; cursor: pointer; }
