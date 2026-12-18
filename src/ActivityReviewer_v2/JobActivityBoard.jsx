@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dayjs from "dayjs";
 import { useSearchParams } from "react-router-dom";
-import { ClipboardCheck } from "lucide-react";
-import Toolbar, { EMPTY_MONTH_FILTER } from "./Toolbar";
+import { ClipboardCheck, List, CalendarDays } from "lucide-react";
+import Toolbar, { DEFAULT_MONTH_FILTER } from "./Toolbar";
 import JobsGrid from "./JobsGrid";
+import JobsCalendar from "./JobsCalendar";
 import ActivitiesPanel, { VIEW_PARAM } from "./ActivitiesPanel";
 import JobFlowDialog from "./JobFlowDialog";
 import {
@@ -77,6 +79,9 @@ function matchesQuery(job, query) {
   return [job.jobName, job.jobID, job.instrument].some((v) => (v || "").toLowerCase().includes(q));
 }
 
+// Which presentation of the jobs is shown. Kept in the URL (?layout=calendar) so it survives opening a job and coming back.
+const LAYOUT_PARAM = "layout";
+
 const SUCCESS_TEXT = {
   [ACTION.REVIEW_START]: "Review started",
   [ACTION.APPROVE]: "Activity approved",
@@ -106,9 +111,28 @@ export default function JobActivityBoard() {
     [setSearchParams],
   );
 
+  const jobsLayout = searchParams.get(LAYOUT_PARAM) === "calendar" ? "calendar" : "list";
+  const setJobsLayout = useCallback(
+    (next) =>
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (next === "calendar") params.set(LAYOUT_PARAM, next);
+          else params.delete(LAYOUT_PARAM);
+          return params;
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
+  );
+
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [monthFilter, setMonthFilter] = useState(EMPTY_MONTH_FILTER);
+  // Default view = jobs that have something waiting for my decision (the "Awaiting review" filter). If, once the list
+  // has loaded, nothing is waiting, fall back to "All" so the page is not an empty screen. Applied once per page load;
+  // after that the reviewer's own choice (and later pushes / refreshes) never changes the filter.
+  const [statusFilter, setStatusFilter] = useState("Awaiting review");
+  const defaultFilterApplied = useRef(false);
+  const [monthFilter, setMonthFilter] = useState(DEFAULT_MONTH_FILTER);
   const [detail, setDetail] = useState(null); // { kind: 'job' | 'activity', item }
   const [flowJob, setFlowJob] = useState(null); // job whose read-only flow popup is open
   const closeFlow = useCallback(() => setFlowJob(null), []); // stable: the popup's effect depends on it
@@ -123,8 +147,36 @@ export default function JobActivityBoard() {
   // Recomputed only when the preset changes, not once per job per render.
   const monthRange = useMemo(() => getRangeForPreset(monthFilter), [monthFilter]);
 
+  // The day the calendar should open on for the active date filter: today when the range contains it (current
+  // month, today), otherwise the first day of the range - for a custom range that is its "From" date, or its "To"
+  // date when only that one is filled. A timestamp, so the calendar only re-focuses when the filter really changes.
+  // Paging the calendar to another month makes that whole month the date filter (shown as a Custom range in Filters),
+  // so the jobs fetched, the List view and the filter popover all agree with what the calendar shows.
+  const setFilterToMonth = useCallback((date) => {
+    const m = dayjs(date);
+    const from = m.startOf("month").format("YYYY-MM-DD");
+    const to = m.endOf("month").format("YYYY-MM-DD");
+    setMonthFilter((prev) => (prev.preset === "custom" && prev.from === from && prev.to === to ? prev : { preset: "custom", from, to }));
+  }, []);
+
+  const calendarFocus = useMemo(() => {
+    if (!monthRange) return null;
+    const start = monthRange.start ? dayjs(monthRange.start) : null;
+    const end = monthRange.end ? dayjs(monthRange.end) : null;
+    const now = dayjs();
+    if ((!start || !now.isBefore(start)) && (!end || !now.isAfter(end))) return now.startOf("day").valueOf();
+    const pick = start?.isValid() ? start : end?.isValid() ? end : null;
+    return pick ? pick.startOf("day").valueOf() : null;
+  }, [monthRange]);
+
   // Job list: refetched whenever the date range changes.
   const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs, upsertJob, removeJob, patchJob } = useReviewerJobs(monthRange);
+
+  useEffect(() => {
+    if (defaultFilterApplied.current || jobsLoading) return;
+    defaultFilterApplied.current = true;
+    if (!jobs.some((j) => (j.remainingActivities ?? 0) > 0)) setStatusFilter("All");
+  }, [jobsLoading, jobs]);
 
   // Selected job: fetched (with its activities) whenever a card is opened.
   const {
@@ -395,14 +447,50 @@ export default function JobActivityBoard() {
               </div>
             )}
 
-            <JobsGrid
-              jobs={filteredJobs}
-              loading={jobsLoading}
-              selectedJobId={selectedJobId}
-              onSelectJob={(job) => selectJob(job.jobID)}
-              onShowDetail={(job) => setDetail({ kind: "job", item: job })}
-              onShowFlow={setFlowJob}
-            />
+            {!jobsError && (
+              <div className="jab-jobs-viewbar">
+                <div className="jab-view-toggle" role="group" aria-label="Jobs view">
+                  <button
+                    type="button"
+                    className={`jab-view-toggle__btn ${jobsLayout === "list" ? "jab-view-toggle__btn--on" : ""}`}
+                    aria-pressed={jobsLayout === "list"}
+                    onClick={() => setJobsLayout("list")}
+                  >
+                    <List size={14} />
+                    Card
+                  </button>
+                  <button
+                    type="button"
+                    className={`jab-view-toggle__btn ${jobsLayout === "calendar" ? "jab-view-toggle__btn--on" : ""}`}
+                    aria-pressed={jobsLayout === "calendar"}
+                    onClick={() => setJobsLayout("calendar")}
+                  >
+                    <CalendarDays size={14} />
+                    Calendar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {jobsLayout === "calendar" && !jobsError ? (
+              <JobsCalendar
+                jobs={filteredJobs}
+                loading={jobsLoading}
+                selectedJobId={selectedJobId}
+                onSelectJob={(job) => selectJob(job.jobID)}
+                focusDate={calendarFocus}
+                onMonthChange={setFilterToMonth}
+              />
+            ) : (
+              <JobsGrid
+                jobs={filteredJobs}
+                loading={jobsLoading}
+                selectedJobId={selectedJobId}
+                onSelectJob={(job) => selectJob(job.jobID)}
+                onShowDetail={(job) => setDetail({ kind: "job", item: job })}
+                onShowFlow={setFlowJob}
+              />
+            )}
           </>
         )}
 

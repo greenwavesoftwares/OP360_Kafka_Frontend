@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import "./Toolbar.css";
 
-const STATUS_FILTERS = ["All", "Running", "Pending", "Completed", "Rejected", "Aborted"];
+// "To do" = jobs in which I still have activities to perform.
+const STATUS_FILTERS = ["All", "To do", "Running", "Pending", "Completed", "Rejected", "Aborted"];
 
 // Presets for the "Filters" popover, keyed against JobDetails.scheduledJobStartTime.
 export const MONTH_FILTER_PRESETS = [
@@ -13,7 +14,10 @@ export const MONTH_FILTER_PRESETS = [
   { key: "custom", label: "Custom" },
 ];
 
-export const EMPTY_MONTH_FILTER = { preset: "all", from: "", to: "" };
+// There is no "All" any more: the scheduled-date filter always has a range, and it starts on the current month.
+export const DEFAULT_MONTH_FILTER = { preset: "current", from: "", to: "" };
+// Kept so older imports keep working; it is the same as the default now.
+export const EMPTY_MONTH_FILTER = DEFAULT_MONTH_FILTER;
 
 // Defensive: works for undefined, null, or a well-formed filter object,
 // so a parent that hasn't been updated to pass monthFilter yet can't
@@ -38,7 +42,7 @@ export default function Toolbar({
   // Normalized once, up front, so every reference below — state reads,
   // handlers, JSX — is guaranteed a real object even if the parent passes
   // undefined/null/omits the prop entirely (e.g. not updated yet).
-  const safeMonthFilter = monthFilter && typeof monthFilter === "object" ? monthFilter : EMPTY_MONTH_FILTER;
+  const safeMonthFilter = monthFilter && typeof monthFilter === "object" ? monthFilter : DEFAULT_MONTH_FILTER;
   const safeOnMonthFilterChange =
     typeof onMonthFilterChange === "function"
       ? onMonthFilterChange
@@ -56,7 +60,8 @@ export default function Toolbar({
 
   const [isOpen, setIsOpen] = useState(false);
   const wrapRef = useRef(null);
-  const dateActive = isMonthFilterActive(safeMonthFilter);
+  // The current month is the starting point, not something the performer applied, so it does not count as "active".
+  const dateActive = isMonthFilterActive(safeMonthFilter) && safeMonthFilter.preset !== DEFAULT_MONTH_FILTER.preset;
   const statusActive = statusFilter !== "All";
   const active = dateActive || statusActive; // any filter applied
   const activeCount = (dateActive ? 1 : 0) + (statusActive ? 1 : 0);
@@ -82,7 +87,7 @@ export default function Toolbar({
   const selectPreset = (key) => safeOnMonthFilterChange({ ...safeMonthFilter, preset: key });
   const setCustomDate = (field, value) => safeOnMonthFilterChange({ ...safeMonthFilter, preset: "custom", [field]: value });
   const clearAllFilters = () => {
-    safeOnMonthFilterChange(EMPTY_MONTH_FILTER);
+    safeOnMonthFilterChange(DEFAULT_MONTH_FILTER);
     onStatusFilterChange("All");
   };
 
@@ -141,7 +146,6 @@ export default function Toolbar({
               <div className="jab-toolbar__section">
                 <p className="jab-toolbar__section-title">Scheduled date</p>
                 <div className="jab-toolbar__options">
-                  {radio("jab-month-filter", safeMonthFilter.preset === "all", () => selectPreset("all"), "All")}
                   {MONTH_FILTER_PRESETS.map(({ key, label }) =>
                     radio("jab-month-filter", safeMonthFilter.preset === key, () => selectPreset(key), label),
                   )}

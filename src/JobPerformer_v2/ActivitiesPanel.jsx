@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock, List, GitBranch, RefreshCw } from "lucide-react";
+import { ListChecks, ArrowLeft, Wrench, UserCheck, X, Lock, List, GitBranch, RefreshCw, Play } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
 import StatusBadge from "./StatusBadge";
@@ -14,7 +14,7 @@ import ActivityFilterBar, {
   applyActivityFilters,
   isActivityFilterActive,
 } from "./ActivityFilterBar";
-import { isMyActivity, isJobLocked, isAttachmentLocked } from "./formatters";
+import { isMyActivity, isJobLocked, isAttachmentLocked, isExecutableActivity } from "./formatters";
 import "./ActivitiesPanel.css";
 import SectionLoader from "./SectionLoader";
 
@@ -93,6 +93,8 @@ export default function ActivitiesPanel({
   busyActivityId = null, // activity whose start/stop request is in flight
 }) {
   const [filters, setFilters] = useState(EMPTY_ACTIVITY_FILTERS);
+  const [mineOnly, setMineOnly] = useState(false); // show only the activities assigned to me
+  const [executableOnly, setExecutableOnly] = useState(false); // show only the activities I can start / complete right now
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get(VIEW_PARAM) === VIEWS.FLOW ? VIEWS.FLOW : VIEWS.LIST;
   const setView = (next) =>
@@ -109,16 +111,44 @@ export default function ActivitiesPanel({
   // Reset filters whenever a different job is opened, so a filter set on
   // one job can't silently hide every row of the next one.
   const jobId = job?.jobID;
+  const defaultAppliedFor = useRef(null);
   useEffect(() => {
     setFilters(EMPTY_ACTIVITY_FILTERS);
+    setMineOnly(false);
+    setExecutableOnly(false);
+    defaultAppliedFor.current = null;
   }, [jobId]);
+
+  // The backend flags assignment with `mine`; fall back to name matching if it's absent.
+  const isMine = useCallback((a) => a.mine ?? isMyActivity(a, currentPerformer), [currentPerformer]);
+
+  // Default view, decided once per opened job when its activities have arrived (never again, so finishing the last
+  // executable activity does not make the list jump): the activities I can execute now; if there are none, the
+  // activities assigned to me; if there are none of those either, the full list instead of an empty screen.
+  useEffect(() => {
+    if (!jobId || loading || error || defaultAppliedFor.current === jobId) return;
+    defaultAppliedFor.current = jobId;
+    const acts = job?.activities ?? [];
+    const locked = isJobLocked(job);
+    const hasExecutable = acts.some((a) => isExecutableActivity(a, isMine(a), locked));
+    setExecutableOnly(hasExecutable);
+    setMineOnly(!hasExecutable && acts.some(isMine));
+  }, [jobId, job, loading, error, isMine]);
 
   const activities = useMemo(() => job?.activities ?? [], [job]);
 
   // Options are derived from this job's own activities, so the lists
   // never offer choices that can't match anything in the current view.
   const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
-  const filteredActivities = useMemo(() => applyActivityFilters(activities, filters), [activities, filters]);
+  const filteredActivities = useMemo(
+    () => {
+      const locked = isJobLocked(job);
+      return applyActivityFilters(activities, filters).filter(
+        (a) => (!mineOnly || isMine(a)) && (!executableOnly || isExecutableActivity(a, isMine(a), locked)),
+      );
+    },
+    [activities, filters, mineOnly, executableOnly, isMine, job],
+  );
 
   if (loading) {
     return (
@@ -145,13 +175,14 @@ export default function ActivitiesPanel({
   // Rejected / Aborted job: view-only (detail buttons still work).
   const locked = isJobLocked(job);
   const attachLocked = isAttachmentLocked(job);
-  // The backend flags assignment with `mine`; fall back to name matching if it's absent.
-  const isMine = (a) => a.mine ?? isMyActivity(a, currentPerformer);
   const myCount = activities.filter(isMine).length;
+  const executableCount = activities.filter((a) => isExecutableActivity(a, isMine(a), locked)).length;
   const emptyMessage = !hasActivities
     ? "This job has no activities yet."
     : filteredActivities.length === 0
-      ? "No activities match the current filters."
+      ? executableOnly
+        ? "Nothing is ready for you to execute right now."
+        : "No activities match the current filters."
       : null;
 
   const clearFilters = () => setFilters(EMPTY_ACTIVITY_FILTERS);
@@ -216,7 +247,9 @@ export default function ActivitiesPanel({
         <div className="jab-activities-panel__mine-banner">
           <UserCheck size={13} />
           {myCount > 0
-            ? `${myCount} of ${activities.length} activities are assigned to you`
+            ? `${myCount} of ${activities.length} activities are assigned to you · ${
+                executableCount > 0 ? `${executableCount} ready to execute` : "none ready to execute right now"
+              }`
             : "None of these activities are assigned to you"}
         </div>
       )}
@@ -245,7 +278,31 @@ export default function ActivitiesPanel({
           </div>
 
         ) : null}
-        {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />}
+        {hasActivities && view === VIEWS.LIST && myCount > 0 && (
+          <button
+            type="button"
+            className={`jab-mine-toggle ${executableOnly ? "jab-mine-toggle--on" : ""}`}
+            aria-pressed={executableOnly}
+            onClick={() => setExecutableOnly((v) => !v)}
+          >
+            <Play size={14} />
+            Show executable activities
+            <span className="jab-mine-toggle__count">{executableCount}</span>
+          </button>
+        )}
+        {/* {hasActivities && view === VIEWS.LIST && myCount > 0 && myCount < activities.length && (
+          <button
+            type="button"
+            className={`jab-mine-toggle ${mineOnly ? "jab-mine-toggle--on" : ""}`}
+            aria-pressed={mineOnly}
+            onClick={() => setMineOnly((v) => !v)}
+          >
+            <UserCheck size={14} />
+            My activities
+            <span className="jab-mine-toggle__count">{myCount}</span>
+          </button>
+        )}
+        {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />} */}
       </div>
 
       {view === VIEWS.FLOW && hasActivities ? (
