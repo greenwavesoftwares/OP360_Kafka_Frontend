@@ -149,7 +149,7 @@ import { message } from "antd";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { sendNotification } from "../pwa/pushNotification";
 import { PoweroffOutlined, SyncOutlined } from "@ant-design/icons";
-import useJobEvents from "../JobPerformer_v2/useJobEvents";
+import useJobEvents from "../jobboard/shared/useJobEvents";
 
 //** */ PLEASE ADD 'BETTER COMMENTS' EXTENSION FOR BETTER READABILITY
 
