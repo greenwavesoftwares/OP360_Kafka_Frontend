@@ -121,3 +121,10 @@
 
 /* ---- jobs view bar (List | Calendar switch): the reviewer has no "my jobs" toggle beside it, so the switch sits on the right ---- */
 .jab-board--reviewer .jab-jobs-viewbar { justify-content: flex-end; }
+
+/* ---- desktop: the summary filter and the Card / Calendar switch share one row (narrower screens stay stacked) ---- */
+@media (min-width: 768px) {
+  .jab-review-toolbar { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+  .jab-review-toolbar > .jab-review-summary { flex: 1; min-width: 0; margin: 0; }
+  .jab-review-toolbar > .jab-jobs-viewbar { flex: none; margin: 0 0 0 auto; }
+}
