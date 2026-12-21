@@ -1,0 +1,49 @@
+.jab-attachments { display: flex; flex-direction: column; gap: 8px; }
+.jab-attachments__head { display: flex; align-items: center; justify-content: space-between; }
+.jab-attachments__label {
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+  color: var(--jab-text-faint);
+}
+.jab-attachments__add {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+  color: var(--jab-primary); background: var(--jab-primary-bg);
+  border: 1px solid var(--jab-info-border); border-radius: var(--jab-radius-sm);
+}
+.jab-attachments__add:hover:not(:disabled) { background: var(--jab-info-bg); }
+.jab-attachments__add:disabled { opacity: 0.5; cursor: not-allowed; }
+.jab-attachments__note { margin: 0; font-size: 12px; color: var(--jab-text-muted); }
+.jab-attachments__note--error { color: var(--jab-danger); }
+.jab-attachments__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.jab-attachments__item {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+  background: var(--jab-surface-muted); border: 1px solid var(--jab-border); border-radius: var(--jab-radius-sm);
+}
+.jab-attachments__meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jab-attachments__name {
+  font-size: 13px; color: var(--jab-text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.jab-attachments__sub { font-size: 11px; color: var(--jab-text-faint); }
+.jab-attachments__icon {
+  display: inline-flex; padding: 4px; background: none; border: none; cursor: pointer;
+  color: var(--jab-text-muted); border-radius: var(--jab-radius-sm);
+}
+.jab-attachments__icon:hover:not(:disabled) { color: var(--jab-primary); background: var(--jab-primary-bg); }
+.jab-attachments__icon--danger:hover:not(:disabled) { color: var(--jab-danger); background: var(--jab-danger-bg); }
+.jab-attachments__icon:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.jab-attachments__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  animation: jab-attachments-spin 0.7s linear infinite;
+}
+
+@keyframes jab-attachments-spin {
+  to { transform: rotate(360deg); }
+}

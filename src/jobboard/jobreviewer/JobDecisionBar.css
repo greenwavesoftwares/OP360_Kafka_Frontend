@@ -1,0 +1,67 @@
+/* The decision bar above the activities of the job reviewer page. Tokens come from shared/tokens.css. */
+.jab-job-decision {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  color: var(--jab-text-secondary);
+  background: var(--jab-surface-muted);
+  border-bottom: 1px solid var(--jab-border);
+}
+.jab-job-decision--attention {
+  color: var(--jab-text-primary);
+  background: var(--jab-warning-bg);
+  border-bottom-color: var(--jab-warning-border);
+}
+.jab-job-decision__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--jab-text-muted);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: 50%;
+}
+.jab-job-decision--attention .jab-job-decision__icon {
+  color: var(--jab-warning);
+  border-color: var(--jab-warning-border);
+}
+.jab-job-decision__text { flex: 1; min-width: 0; }
+.jab-job-decision__title { margin: 0; font-size: 14px; font-weight: 600; }
+.jab-job-decision__sub { margin: 0; font-size: 13px; line-height: 1.4; }
+.jab-job-decision__text .jab-job-decision__sub { margin-top: 2px; color: var(--jab-text-secondary); }
+
+.jab-job-decision__buttons { display: flex; gap: 8px; flex: none; }
+.jab-job-decision__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--jab-radius-sm);
+  cursor: pointer;
+}
+.jab-job-decision__btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.jab-job-decision__btn:hover:not(:disabled) { filter: brightness(0.94); }
+.jab-job-decision__btn--approve { color: #fff; background: var(--jab-success); }
+.jab-job-decision__btn--reject {
+  color: var(--jab-danger);
+  background: var(--jab-surface);
+  border-color: var(--jab-danger-border);
+}
+
+/* Phones: stacked, full-width thumb targets. */
+@media (max-width: 640px) {
+  .jab-job-decision { flex-wrap: wrap; padding: 12px; }
+  .jab-job-decision__text { flex: 1 1 calc(100% - 50px); }
+  .jab-job-decision__buttons { flex: 1 1 100%; }
+  .jab-job-decision__btn { flex: 1; height: 44px; font-size: 14px; }
+}

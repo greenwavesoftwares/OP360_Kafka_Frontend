@@ -1,0 +1,176 @@
+/* ---- "Awaiting my review" toggle in the view bar ---- */
+.jab-pending-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--jab-text-secondary);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border-strong);
+  border-radius: var(--jab-radius-sm);
+  cursor: pointer;
+}
+.jab-pending-toggle:hover { background: var(--jab-neutral-bg); }
+.jab-pending-toggle--on { color: var(--jab-primary); background: var(--jab-primary-bg); border-color: var(--jab-primary); }
+.jab-pending-toggle__count {
+  min-width: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+  background: var(--jab-primary);
+  border-radius: 9px;
+}
+
+/* ---- shared (all widths) ---- */
+.jab-activities-panel__label { display: none; }
+.jab-activities-panel__ellipsis { min-width: 0; }
+.jab-activities-panel__refresh--mobile-only { display: none; }
+.jab-activities-panel__mine-banner svg { flex: none; }
+
+/* ==========================================================
+   Phone layout (<= 640px)
+
+   top bar      Back to jobs                          [refresh]
+   header       job name / id, status + priority, then labelled tag / assigner / reviewer
+   banner       who reviews what (amber when something waits)
+   controls     [ List | Flow ]
+                [ Awaiting my review (n) ] [ Filters ]
+   cards        one per activity, on a tinted background
+   ========================================================== */
+@media (max-width: 640px) {
+  .jab-activities-panel { margin-top: 8px; }
+
+  /* -- top bar -- */
+  .jab-activities-panel__topbar { padding: 10px 12px 0; }
+  .jab-activities-panel__topbar .jab-activities-panel__back {
+    margin: 0;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .jab-activities-panel__topbar .jab-activities-panel__refresh--mobile-only {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+  }
+  .jab-activities-panel > .jab-activities-panel__back { height: 36px; margin: 10px 0 0 12px; }
+
+  /* -- header: title, badges, then the people. `display: contents` lets the badges slot between the title and
+        the context without changing the desktop markup. -- */
+  .jab-activities-panel__header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 12px 12px 14px;
+  }
+  .jab-activities-panel__header-main { display: contents; }
+  .jab-activities-panel__eyebrow { display: none; }
+  .jab-activities-panel__title {
+    order: 1;
+    font-size: 17px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .jab-activities-panel__id {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--jab-text-faint);
+    overflow-wrap: anywhere;
+  }
+  .jab-activities-panel__badges { order: 2; gap: 6px; }
+  .jab-activities-panel__context {
+    order: 3;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--jab-border);
+  }
+  .jab-activities-panel__people { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; }
+  .jab-activities-panel__arrow { display: none; }
+  .jab-activities-panel__instrument,
+  .jab-activities-panel__person {
+    display: grid;
+    grid-template-columns: 62px auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  /* the tag row has no avatar: icon + label + value */
+  .jab-activities-panel__instrument { grid-template-columns: 14px 44px minmax(0, 1fr); column-gap: 6px; }
+  .jab-activities-panel__label {
+    display: block;
+    font-size: 12px;
+    color: var(--jab-text-faint);
+  }
+  .jab-activities-panel__ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* -- banner -- */
+  .jab-activities-panel__mine-banner {
+    align-items: flex-start;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .jab-activities-panel__mine-banner svg { margin-top: 2px; }
+
+  /* -- controls -- */
+  .jab-activities-panel__viewbar {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--jab-border);
+  }
+  .jab-activities-panel__refresh--desktop-only { display: none; }
+
+  .jab-view-toggle { flex: 1 1 100%; display: flex; }
+  .jab-view-toggle__btn { flex: 1; justify-content: center; height: 34px; font-size: 13.5px; }
+
+  .jab-pending-toggle {
+    flex: 3 1 0;
+    min-width: 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  /* the filter trigger's wrapper stops being a box, so its button sits in the control row above */
+  .jab-activities-panel__viewbar .jab-activity-filters { display: contents; }
+  .jab-activities-panel__viewbar .jab-activity-filters__trigger {
+    flex: 2 1 0;
+    min-width: 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 12px;
+  }
+  .jab-activities-panel__viewbar .jab-activity-filters__clear { flex: 1 0 100%; justify-content: flex-start; }
+
+  /* -- cards -- */
+  .jab-activities-panel__cards {
+    gap: 10px;
+    padding: 12px;
+    background: var(--jab-surface-muted);
+  }
+  .jab-activities-panel__cards .jab-activities-panel__no-activities { padding: 28px 12px; }
+}
