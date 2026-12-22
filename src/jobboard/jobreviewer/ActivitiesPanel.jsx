@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ListChecks, Wrench, ClipboardList } from "lucide-react";
 import ActivityRow from "../reviewer/ActivityRow";
 import ActivityCard from "../reviewer/ActivityCard";
@@ -16,11 +16,10 @@ import { getActivityStats } from "../shared/jobActivityStats";
 import {
   ActivityListView,
   BackButton,
-  LazyActivityFlow,
+  FlowPopupButton,
   RefreshButton,
   VIEWS,
   VIEW_PARAM,
-  ViewToggle,
   useActivityView,
 } from "../shared/ActivitiesPanelParts";
 import JobDecisionBar from "./JobDecisionBar";
@@ -149,23 +148,24 @@ export default function ActivitiesPanel({
       )}
 
       <div className="jab-activities-panel__viewbar">
-        {hasActivities ? <ViewToggle view={view} onChange={setView} /> : null}
-        {view === VIEWS.LIST && hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
+        {hasActivities ? <FlowPopupButton
+            open={view === VIEWS.FLOW}
+            onOpen={() => setView(VIEWS.FLOW)}
+            onClose={() => setView(VIEWS.LIST)}
+            job={job}
+            flowProps={{
+              activities,
+              connections: job.connections,
+              locked,
+              onAdvance: noop,
+              onShowDetail,
+              onLogbookClick,
+            }}
+          /> : null}
+        {hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
         {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} className="jab-activities-panel__refresh--desktop-only" />}
       </div>
 
-      {view === VIEWS.FLOW && hasActivities ? (
-        <Suspense fallback={<SectionLoader text="Loading flow…" />}>
-          <LazyActivityFlow
-            activities={activities}
-            connections={job.connections}
-            locked={locked}
-            onAdvance={noop} // no activity actions on this page (the role's flow Actions renders nothing)
-            onShowDetail={onShowDetail}
-            onLogbookClick={onLogbookClick}
-          />
-        </Suspense>
-      ) : (
         <ActivityListView
           activities={filteredActivities}
           hasActivities={hasActivities}
@@ -196,7 +196,7 @@ export default function ActivitiesPanel({
             />
           )}
         />
-      )}
     </div>
   );
 }
+

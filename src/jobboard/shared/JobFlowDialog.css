@@ -157,3 +157,8 @@
   .jab-scope.jab-flow-dialog-overlay, .jab-flow-dialog { animation: none; }
   .jab-flow-dialog__bar-fill { transition: none; }
 }
+
+/* ---- full screen toggle (phones are already full screen) ---- */
+.jab-scope.jab-flow-dialog-overlay--full { padding: 0; }
+.jab-flow-dialog-overlay--full .jab-flow-dialog { width: 100%; height: 100%; border: 0; border-radius: 0; }
+@media (max-width: 720px) { .jab-flow-dialog__expand { display: none; } }

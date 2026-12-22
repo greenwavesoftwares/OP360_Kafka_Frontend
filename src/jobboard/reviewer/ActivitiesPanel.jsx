@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListChecks, Wrench, UserCheck, Lock, ClipboardCheck } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
@@ -17,11 +17,10 @@ import { isInReview, isReviewerOf } from "./reviewerRules";
 import {
   ActivityListView,
   BackButton,
-  LazyActivityFlow,
+  FlowPopupButton,
   RefreshButton,
   VIEWS,
   VIEW_PARAM,
-  ViewToggle,
   useActivityView,
 } from "../shared/ActivitiesPanelParts";
 import "../shared/ActivitiesPanel.css";
@@ -184,7 +183,21 @@ export default function ActivitiesPanel({
 
       <div className="jab-activities-panel__viewbar">
         {hasActivities ? (
-          <ViewToggle view={view} onChange={setView} />
+          <FlowPopupButton
+            open={view === VIEWS.FLOW}
+            onOpen={() => setView(VIEWS.FLOW)}
+            onClose={() => setView(VIEWS.LIST)}
+            job={job}
+            flowProps={{
+              activities,
+              connections: job.connections,
+              locked,
+              busyActivityId,
+              onAdvance: advance,
+              onShowDetail,
+              onLogbookClick,
+            }}
+          />
         ) : null}
         {hasActivities && myCount > 0 && (
           <button
@@ -199,24 +212,10 @@ export default function ActivitiesPanel({
           </button>
         )}
         {/* Phones: the filter entry point joins this row (CSS flattens its wrapper); wide screens hide it. */}
-        {view === VIEWS.LIST && hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
+        {hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
         {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} className="jab-activities-panel__refresh--desktop-only" />}
       </div>
 
-      {view === VIEWS.FLOW && hasActivities ? (
-        <Suspense fallback={<SectionLoader text="Loading flow…" />}>
-          <LazyActivityFlow
-            activities={activities}
-            connections={job.connections}
-            locked={locked}
-            busyActivityId={busyActivityId}
-            onAdvance={advance}
-            onShowDetail={onShowDetail}
-            onLogbookClick={onLogbookClick}
-          />
-        </Suspense>
-      ) : (
-        <>
       <ActivityListView
         activities={filteredActivities}
         hasActivities={hasActivities}
@@ -249,8 +248,6 @@ export default function ActivitiesPanel({
           />
         )}
       />
-        </>
-      )}
     </div>
   );
 }
