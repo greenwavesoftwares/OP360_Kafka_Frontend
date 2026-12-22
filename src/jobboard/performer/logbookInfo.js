@@ -37,7 +37,7 @@ export async function fetch_lv_info(activity, job, { loc, selectedDate } = {}) {
   const errorData = await getData(jobId, activity.activityId); // locally saved (offline) error info
   console.log("Error data in fetch_lv_info:", errorData);
 
-  const status = (activity.activityStatus ?? activity.status ?? "").toLowerCase();
+  const status = (activity.activityStatus ?? "").toLowerCase();
   const canPerform =
     Boolean(activity.enableActivityPerformance) && Boolean(activity.mine) && status === "started";
   // LogbookForm only updates the activity/job status on Save & Close when this is "/workflow/performer".

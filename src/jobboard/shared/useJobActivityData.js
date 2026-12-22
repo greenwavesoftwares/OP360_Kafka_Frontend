@@ -11,10 +11,11 @@ const IDLE = { data: null, loading: false, error: null };
 
 /** Backend ActivityDetails -> the field names the UI components read. */
 function mapActivity(a) {
+  console.log("Map activity:",a)
   return {
     ...a,
     jobID: a.jobId,
-    activityStatus: a.status,
+    activityStatus:a.status||a.activityStatus
   };
 }
 

@@ -86,7 +86,7 @@ export function formatDateTime(value) {
 }
 
 const norm = (s) => (s ?? "").trim().toLowerCase();
-const statusOf = (activity) => norm(activity?.activityStatus ?? activity?.status);
+const statusOf = (activity) => norm(activity?.activityStatus);
 
 /** Activity statuses whose logbook opens in the read-only v2 view instead of the logbook form. */
 export const LVIEW_V2_STATUSES = ["completed", "sent for approval"];

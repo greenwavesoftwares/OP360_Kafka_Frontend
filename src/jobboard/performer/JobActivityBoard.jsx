@@ -218,6 +218,7 @@ export default function JobActivityBoard() {
   const onJobPushed = useCallback(
     (m) => {
       const job = m.job;
+      console.log("WS job", JSON.stringify(m.job?.task?.activities, null, 2));
       if (!job?.jobID) return;
       const at = Date.parse(m.at);
       const seen = lastPush.current.get(job.jobID);
@@ -287,7 +288,6 @@ export default function JobActivityBoard() {
     if (seen && seen.received >= startedAt) return;
     patchActivity(activity.activityId, {
       activityStatus: result.activityStatus,
-      status: result.activityStatus,
       actualActivityStartTime: result.actualActivityStartTime ?? null,
       actualActivityEndTime: result.actualActivityEndTime ?? null,
     });
@@ -504,7 +504,9 @@ export default function JobActivityBoard() {
       setLoadingBackdrop(false);
     }
   }
-
+useEffect(() => {
+  console.log("STATE", jobDetail?.activities?.map((a) => `${a.activityName}: ${a.activityStatus}`));
+}, [jobDetail]);
   return (
     <BoardRoleContext.Provider value={performerRole}>
     <div className="jab-scope jab-board">

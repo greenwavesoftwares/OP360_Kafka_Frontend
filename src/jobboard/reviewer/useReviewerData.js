@@ -29,6 +29,6 @@ export function pushedToReviewerSummary(job) {
   return {
     ...summary,
     totalActivities: mine.length,
-    remainingActivities: mine.filter((a) => isInReview(a.status ?? a.activityStatus)).length,
+    remainingActivities: mine.filter((a) => isInReview(a.activityStatus)).length,
   };
 }

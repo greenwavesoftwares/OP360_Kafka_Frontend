@@ -273,7 +273,6 @@ export default function JobActivityBoard() {
     if (seen && seen.received >= startedAt) return;
     patchActivity(activity.activityId, {
       activityStatus: result.activityStatus,
-      status: result.activityStatus,
       actualActivityStartTime: result.actualActivityStartTime ?? null,
       actualActivityEndTime: result.actualActivityEndTime ?? null,
       ...(remarks ? { remarks } : {}), // a rejection replaces the activity's remarks with the reason

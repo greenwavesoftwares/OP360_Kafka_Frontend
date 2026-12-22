@@ -114,8 +114,8 @@ export function storedLayout(activities) {
 
 /** Tone of an edge, from the state of the activity it comes out of and the one it leads to. */
 export function edgeState(source, target) {
-  const s = norm(source?.activityStatus ?? source?.status);
-  const t = norm(target?.activityStatus ?? target?.status);
+  const s = norm(source?.activityStatus);
+  const t = norm(target?.activityStatus);
   if (t === "started") return "active"; // the next step is running
   if (FINISHED.has(s)) return "done"; // predecessor finished
   return "waiting";

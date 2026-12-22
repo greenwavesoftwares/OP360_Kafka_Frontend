@@ -16,7 +16,7 @@ const isNum = (n) => typeof n === "number" && Number.isFinite(n);
 export function getActivityStats(job) {
   if (Array.isArray(job?.activities)) {
     const list = job.activities;
-    const status = (a) => norm(a.activityStatus ?? a.status);
+    const status = (a) => norm(a.activityStatus);
     const total = list.length;
     const completed = list.filter((a) => status(a) === "completed").length;
     const remaining = list.filter((a) => !FINISHED.has(status(a))).length;

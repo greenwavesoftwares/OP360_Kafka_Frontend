@@ -13,7 +13,7 @@ import { cleanConnections } from "../shared/activityFlowLayout";
 
 const FINISHED = new Set(["completed", "aborted"]);
 const norm = (s) => (s || "").trim().toLowerCase();
-const isFinished = (a) => FINISHED.has(norm(a?.activityStatus ?? a?.status));
+const isFinished = (a) => FINISHED.has(norm(a?.activityStatus));
 const bySequence = (a, b) =>
   (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER);
 
