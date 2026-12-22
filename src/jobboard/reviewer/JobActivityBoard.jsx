@@ -421,57 +421,60 @@ export default function JobActivityBoard() {
               </div>
             )}
 
-            {!jobsLoading && !jobsError && jobs.length > 0 && (
-              <div className={`jab-review-summary ${awaitingTotal > 0 ? "jab-review-summary--attention" : ""}`} role="status">
-                <span className="jab-review-summary__icon">
-                  <ClipboardCheck size={18} />
-                </span>
-                <p className="jab-review-summary__text">
-                  {awaitingTotal > 0 ? (
-                    <>
-                      <strong>{awaitingTotal}</strong> {awaitingTotal === 1 ? "activity is" : "activities are"} waiting for your decision in{" "}
-                      <strong>{awaitingJobs}</strong> {awaitingJobs === 1 ? "job" : "jobs"}
-                    </>
-                  ) : (
-                    "Nothing is waiting for your decision right now"
+            {/* One row on desktop: the "waiting for you" filter, then the Card / Calendar switch. */}
+            <div className="jab-review-toolbar">
+              {!jobsLoading && !jobsError && jobs.length > 0 && (
+                <div className={`jab-review-summary ${awaitingTotal > 0 ? "jab-review-summary--attention" : ""}`} role="status">
+                  <span className="jab-review-summary__icon">
+                    <ClipboardCheck size={18} />
+                  </span>
+                  <p className="jab-review-summary__text">
+                    {awaitingTotal > 0 ? (
+                      <>
+                        <strong>{awaitingTotal}</strong> {awaitingTotal === 1 ? "activity is" : "activities are"} waiting for your decision in{" "}
+                        <strong>{awaitingJobs}</strong> {awaitingJobs === 1 ? "job" : "jobs"}
+                      </>
+                    ) : (
+                      "Nothing is waiting for your decision right now"
+                    )}
+                  </p>
+                  {awaitingTotal > 0 && (
+                    <button
+                      type="button"
+                      className="jab-review-summary__btn"
+                      onClick={() => setStatusFilter(statusFilter === "Awaiting review" ? "All" : "Awaiting review")}
+                    >
+                      {statusFilter === "Awaiting review" ? "Show all jobs" : "Show only these"}
+                    </button>
                   )}
-                </p>
-                {awaitingTotal > 0 && (
-                  <button
-                    type="button"
-                    className="jab-review-summary__btn"
-                    onClick={() => setStatusFilter(statusFilter === "Awaiting review" ? "All" : "Awaiting review")}
-                  >
-                    {statusFilter === "Awaiting review" ? "Show all jobs" : "Show only these"}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {!jobsError && (
-              <div className="jab-jobs-viewbar">
-                <div className="jab-view-toggle" role="group" aria-label="Jobs view">
-                  <button
-                    type="button"
-                    className={`jab-view-toggle__btn ${jobsLayout === "list" ? "jab-view-toggle__btn--on" : ""}`}
-                    aria-pressed={jobsLayout === "list"}
-                    onClick={() => setJobsLayout("list")}
-                  >
-                    <List size={14} />
-                    Card
-                  </button>
-                  <button
-                    type="button"
-                    className={`jab-view-toggle__btn ${jobsLayout === "calendar" ? "jab-view-toggle__btn--on" : ""}`}
-                    aria-pressed={jobsLayout === "calendar"}
-                    onClick={() => setJobsLayout("calendar")}
-                  >
-                    <CalendarDays size={14} />
-                    Calendar
-                  </button>
                 </div>
-              </div>
-            )}
+              )}
+
+              {!jobsError && (
+                <div className="jab-jobs-viewbar">
+                  <div className="jab-view-toggle" role="group" aria-label="Jobs view">
+                    <button
+                      type="button"
+                      className={`jab-view-toggle__btn ${jobsLayout === "list" ? "jab-view-toggle__btn--on" : ""}`}
+                      aria-pressed={jobsLayout === "list"}
+                      onClick={() => setJobsLayout("list")}
+                    >
+                      <List size={14} />
+                      Card
+                    </button>
+                    <button
+                      type="button"
+                      className={`jab-view-toggle__btn ${jobsLayout === "calendar" ? "jab-view-toggle__btn--on" : ""}`}
+                      aria-pressed={jobsLayout === "calendar"}
+                      onClick={() => setJobsLayout("calendar")}
+                    >
+                      <CalendarDays size={14} />
+                      Calendar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {jobsLayout === "calendar" && !jobsError ? (
               <JobsCalendar
