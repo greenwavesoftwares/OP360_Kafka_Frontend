@@ -101,7 +101,7 @@ export const updateJobTime = async (assetDetails) => {
   try {
     const tenantId = getTenantID();
     const response = await axios.put(
-      `${JOB_API}/selfJobsV4/updateJob/${tenantId}`,
+      `${JOB_API}/selfjobsV4/updateJob/${tenantId}`,
       assetDetails,
       {
         headers: {
