@@ -1,9 +1,13 @@
-import React, { lazy } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import ReactDOM from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, GitBranch, List, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, GitBranch, Maximize2, Minimize2, RefreshCw, X } from "lucide-react";
 import Tooltip from "./Tooltip";
 import { ActivityFilterChip, EMPTY_ACTIVITY_FILTERS, isActivityFilterActive } from "./ActivityFilterBar";
+import FlowLegend from "./FlowLegend";
+import SectionLoader from "./SectionLoader";
 import "./ActivitiesPanel.css";
+import "./JobFlowDialog.css";
 
 /**
  * The pieces of the activities panel that are the same for the performer and the reviewer. The two ActivitiesPanel
@@ -11,10 +15,10 @@ import "./ActivitiesPanel.css";
  * wording, and hand their own row / card renderers to <ActivityListView />.
  */
 
-// The flow view pulls in React Flow, so it is only downloaded when someone opens it.
-export const LazyActivityFlow = lazy(() => import("./ActivityFlow"));
+// The flow pulls in React Flow, so it is only downloaded when someone opens it.
+const LazyActivityFlow = lazy(() => import("./ActivityFlow"));
 
-// Which presentation of the activities is shown. Kept in the URL (?view=flow) so it survives the trip to the
+// Whether the flow popup is open. Kept in the URL (?view=flow) so it survives the trip to the
 // logbook form and back, like ?job= does.
 export const VIEW_PARAM = "view";
 export const VIEWS = { LIST: "list", FLOW: "flow" };
@@ -52,7 +56,7 @@ export function RefreshButton({ onRefresh, refreshing = false, className = "" })
 }
 
 // `refreshOnMobileOnly`: on phones the refresh icon lives next to "Back to jobs" (one thumb-reachable top bar); on wide
-// screens it stays in the view bar beside the List / Flow switch, so it is hidden here by CSS.
+// screens it stays in the view bar beside the View flow button, so it is hidden here by CSS.
 export function BackButton({ onBack, onRefresh, refreshing = false, refreshOnMobileOnly = false }) {
   const back = (
     <button type="button" className="jab-activities-panel__back" onClick={onBack}>
@@ -73,29 +77,86 @@ export function BackButton({ onBack, onRefresh, refreshing = false, refreshOnMob
   );
 }
 
-/** The List | Flow switch. */
-export function ViewToggle({ view, onChange }) {
+/** The "View flow" button and the popup it opens. `flowProps` are passed on to <ActivityFlow />. */
+export function FlowPopupButton({ open, onOpen, onClose, job, flowProps }) {
   return (
-    <div className="jab-view-toggle" role="group" aria-label="Activity view">
-      <button
-        type="button"
-        className={`jab-view-toggle__btn ${view === VIEWS.LIST ? "jab-view-toggle__btn--on" : ""}`}
-        aria-pressed={view === VIEWS.LIST}
-        onClick={() => onChange(VIEWS.LIST)}
-      >
-        <List size={14} />
-        List
-      </button>
-      <button
-        type="button"
-        className={`jab-view-toggle__btn ${view === VIEWS.FLOW ? "jab-view-toggle__btn--on" : ""}`}
-        aria-pressed={view === VIEWS.FLOW}
-        onClick={() => onChange(VIEWS.FLOW)}
-      >
+    <div className="jab-view-toggle">
+      <button type="button" className="jab-view-toggle__btn" aria-haspopup="dialog" onClick={onOpen}>
         <GitBranch size={14} />
-        Flow
+        View flow
       </button>
+      {open && <FlowPopup job={job} onClose={onClose} flowProps={flowProps} />}
     </div>
+  );
+}
+
+function FlowPopup({ job, onClose, flowProps }) {
+  const closeRef = useRef(null);
+  const [fullScreen, setFullScreen] = useState(false);
+  const fullScreenRef = useRef(fullScreen);
+  fullScreenRef.current = fullScreen;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const title = job.jobName || job.jobID;
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement;
+    closeRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      // Escape belongs to the confirm dialog or detail panel while one is open on top of the flow.
+      if (e.key === "Escape" && !document.querySelector(".jab-confirm-overlay, .jab-detail-overlay")) {
+        // First Escape leaves full screen, the next one closes the popup.
+        if (fullScreenRef.current) setFullScreen(false);
+        else onCloseRef.current();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus?.();
+    };
+  }, []);
+
+  return ReactDOM.createPortal(
+    <div
+      className={`jab-scope jab-flow-dialog-overlay ${fullScreen ? "jab-flow-dialog-overlay--full" : ""}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="jab-flow-dialog" role="dialog" aria-modal="true" aria-label={`Activity flow of ${title}`}>
+        <header className="jab-flow-dialog__head">
+          <div className="jab-flow-dialog__titles">
+            <h3 className="jab-flow-dialog__title">
+              <span className="jab-flow-dialog__name">{title}</span>
+              <span className="jab-flow-dialog__id">{job.jobID}</span>
+            </h3>
+          </div>
+          <button
+            type="button"
+            className="jab-flow-dialog__close jab-flow-dialog__expand"
+            aria-label={fullScreen ? "Exit full screen" : "Full screen"}
+            title={fullScreen ? "Exit full screen" : "Full screen"}
+            onClick={() => setFullScreen((v) => !v)}
+          >
+            {fullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
+          <button ref={closeRef} type="button" className="jab-flow-dialog__close" aria-label="Close" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+        <div className="jab-flow-dialog__body">
+          <Suspense fallback={<SectionLoader text="Loading flow…" />}>
+            {/* Remounted on resize so the flow fits itself to the new space. */}
+            <LazyActivityFlow key={String(fullScreen)} {...flowProps} showLegend={false} />
+          </Suspense>
+        </div>
+        <footer className="jab-flow-dialog__foot">
+          <FlowLegend className="jab-flow__legend--bar" />
+        </footer>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

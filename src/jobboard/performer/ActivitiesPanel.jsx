@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ListChecks, Wrench, UserCheck, Lock, Play } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
@@ -17,11 +17,10 @@ import { isMyActivity, isExecutableActivity } from "./performerRules";
 import {
   ActivityListView,
   BackButton,
-  LazyActivityFlow,
+  FlowPopupButton,
   RefreshButton,
   VIEWS,
   VIEW_PARAM,
-  ViewToggle,
   useActivityView,
 } from "../shared/ActivitiesPanelParts";
 import "../shared/ActivitiesPanel.css";
@@ -185,9 +184,25 @@ export default function ActivitiesPanel({
 
       <div className="jab-activities-panel__viewbar">
         {hasActivities ? (
-          <ViewToggle view={view} onChange={setView} />
+          <FlowPopupButton
+            open={view === VIEWS.FLOW}
+            onOpen={() => setView(VIEWS.FLOW)}
+            onClose={() => setView(VIEWS.LIST)}
+            job={job}
+            flowProps={{
+              activities,
+              connections: job.connections,
+              locked,
+              attachLocked,
+              busyActivityId,
+              onAdvance: advance,
+              onAttachFile: attach,
+              onShowDetail,
+              onLogbookClick,
+            }}
+          />
         ) : null}
-        {hasActivities && view === VIEWS.LIST && myCount > 0 && (
+        {hasActivities && myCount > 0 && (
           <button
             type="button"
             className={`jab-mine-toggle ${executableOnly ? "jab-mine-toggle--on" : ""}`}
@@ -199,7 +214,7 @@ export default function ActivitiesPanel({
             <span className="jab-mine-toggle__count">{executableCount}</span>
           </button>
         )}
-        {hasActivities && view === VIEWS.LIST && myCount > 0 && myCount < activities.length && (
+        {hasActivities && myCount > 0 && myCount < activities.length && (
           <button
             type="button"
             className={`jab-mine-toggle ${mineOnly ? "jab-mine-toggle--on" : ""}`}
@@ -214,22 +229,6 @@ export default function ActivitiesPanel({
         {onRefresh && <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />}
       </div>
 
-      {view === VIEWS.FLOW && hasActivities ? (
-        <Suspense fallback={<SectionLoader text="Loading flow…" />}>
-          <LazyActivityFlow
-            activities={activities}
-            connections={job.connections}
-            locked={locked}
-            attachLocked={attachLocked}
-            busyActivityId={busyActivityId}
-            onAdvance={advance}
-            onAttachFile={attach}
-            onShowDetail={onShowDetail}
-            onLogbookClick={onLogbookClick}
-          />
-        </Suspense>
-      ) : (
-        <>
       {/* Mobile-only strip — hidden by CSS once the table (with its own
           header-anchored filter chips below) is in view. */}
       {hasActivities && <ActivityFilterBar filters={filters} onChange={setFilters} options={filterOptions} />}
@@ -270,8 +269,6 @@ export default function ActivitiesPanel({
           />
         )}
       />
-        </>
-      )}
     </div>
   );
 }
