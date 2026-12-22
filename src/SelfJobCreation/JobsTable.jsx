@@ -328,9 +328,10 @@ const finishLastJob = async (job) => {
     updatedPayload.activityendtime=new Date().toISOString();
     console.log("Updated Payload : ", updatedPayload);
     const success = await updateJobTime(updatedPayload);
-    const updatedJobs=updateJobsTable(job.jobid,allSelfJobs);
-    setAllSelfJobs(updatedJobs)
+
     if (success) {
+          const updatedJobs=updateJobsTable(job.jobid,allSelfJobs);
+    setAllSelfJobs(updatedJobs)
       setSnackbarMessage("Data updated successfully !");
       setSnackbarSeverity("success");
       setSnackbarOpen(true);
