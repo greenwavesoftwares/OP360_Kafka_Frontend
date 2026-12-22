@@ -382,7 +382,7 @@ const JobAssign = () => {
   const refreshJobs = (incomingJob, m) => {
     console.log("Incoming Job : ",incomingJob,' m : ',m)
   setAllJobs((prev) => {
-    if (m.type === "JOB_DELETED") {
+    if (m.type === "JOB_DELETED" || m.outcome === "FAILED") {
       return prev.filter((job) => job.jobID !== incomingJob.jobID);
     }
 
@@ -396,6 +396,12 @@ const JobAssign = () => {
     }
     return m.type === "JOB_UPSERTED" ? [...prev, updatedJob] : prev;
   });
+
+  if(m.outcome === "FAILED") {
+    setSeverityText(`Job ${incomingJob.jobID} failed to process.`);
+    setSeverityType("error");
+    setSnackbarOpen(true);
+  }
 };
 
 
