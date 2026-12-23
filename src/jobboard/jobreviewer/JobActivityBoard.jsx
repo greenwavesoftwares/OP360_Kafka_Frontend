@@ -398,7 +398,7 @@ export default function JobActivityBoard() {
                     aria-pressed={selfMode === on}
                     onClick={() => setSelfMode(on)}
                   >
-                    {on ? `Self jobs${self.loading || self.error ? "" : ` (${self.selfJobs.length})`}` : "Assigned jobs"}
+                    {on ? "Self jobs" : "Assigned jobs"}
                   </button>
                 ))}
               </div>
