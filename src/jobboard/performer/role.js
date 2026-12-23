@@ -27,7 +27,7 @@ export const performerRole = {
   statusFilters: ["All", "To do", "Running", "Pending", "Completed", "Rejected", "Aborted"],
 
   jobTone,
-  waitingCount: (job) => (jobTone(job) === "attention" ? job.remainingActivities ?? 0 : 0),
+  waitingCount: (job) => (jobTone(job) === "attention" ? job.executableActivities ?? 0 : 0),
   waitingLabel: "to do",
 
   jobCard: {
