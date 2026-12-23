@@ -5,6 +5,7 @@ import Toolbar, { DEFAULT_MONTH_FILTER } from "../shared/Toolbar";
 import JobsGrid from "../shared/JobsGrid";
 import JobsCalendar from "../shared/JobsCalendar";
 import { List, CalendarDays, Play } from "lucide-react";
+import "./PerformerBanner.css";
 import ActivitiesPanel, { VIEW_PARAM } from "./ActivitiesPanel";
 import DetailPanel from "../shared/DetailPanel";
 import JobFlowDialog from "../shared/JobFlowDialog";
@@ -138,7 +139,7 @@ export default function JobActivityBoard() {
   // switches it off or on again when the list loads, refreshes or a live update arrives. (Deciding it from the first
   // payload turned it off whenever that payload was still empty.)
   const [statusFilter, setStatusFilter] = useState("All");
-  const [executableOnly, setExecutableOnly] = useState(true);
+  const [wantExecutable, setWantExecutable] = useState(true); // the choice; applies only while something is executable
   const [monthFilter, setMonthFilter] = useState(DEFAULT_MONTH_FILTER);
 
   const jobsLayout = searchParams.get(LAYOUT_PARAM) === "calendar" ? "calendar" : "list";
@@ -268,6 +269,7 @@ export default function JobActivityBoard() {
     [jobs, query, statusFilter, monthRange],
   );
   const executableCount = useMemo(() => baseJobs.filter(isExecutableJob).length, [baseJobs]);
+  const executableOnly = wantExecutable && executableCount > 0; // nothing executable -> show all jobs
   const filteredJobs = useMemo(() => (executableOnly ? baseJobs.filter(isExecutableJob) : baseJobs), [baseJobs, executableOnly]);
 
   // List data gives the header instantly; the fetched detail fills in the rest.
@@ -541,17 +543,29 @@ useEffect(() => {
             )}
 
             {!jobsError && (
-              <div className="jab-jobs-viewbar">
-                <button
-                  type="button"
-                  className={`jab-mine-toggle ${executableOnly ? "jab-mine-toggle--on" : ""}`}
-                  aria-pressed={executableOnly}
-                  onClick={() => setExecutableOnly((v) => !v)}
-                >
-                  <Play size={14} />
-                  Show executable jobs
-                  <span className="jab-mine-toggle__count">{executableCount}</span>
-                </button>
+              <div className="jab-review-toolbar">
+                {!jobsLoading && jobs.length > 0 && (
+                  <div className={`jab-review-summary ${executableCount > 0 ? "jab-review-summary--attention" : ""}`} role="status">
+                    <span className="jab-review-summary__icon">
+                      <Play size={18} />
+                    </span>
+                    <p className="jab-review-summary__text">
+                      {executableCount > 0 ? (
+                        <>
+                          <strong>{executableCount}</strong> {executableCount === 1 ? "job is" : "jobs are"} ready for you to perform
+                        </>
+                      ) : (
+                        "Nothing to perform right now"
+                      )}
+                    </p>
+                    {executableCount > 0 && (
+                      <button type="button" className="jab-review-summary__btn" onClick={() => setWantExecutable((v) => !v)}>
+                        {executableOnly ? "Show all jobs" : "Show only these"}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="jab-jobs-viewbar" style={{ marginLeft: "auto" }}>
                 <div className="jab-view-toggle" role="group" aria-label="Jobs view">
                   <button
                     type="button"
@@ -571,6 +585,7 @@ useEffect(() => {
                     <CalendarDays size={14} />
                     Calendar
                   </button>
+                </div>
                 </div>
               </div>
             )}

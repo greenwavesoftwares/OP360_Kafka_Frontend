@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, X, ClipboardCheck, RefreshCw, Search } from "lucide-react";
+import { Check, X, ClipboardCheck } from "lucide-react";
 import { reviewForSelfAssignedJob } from "../../SelfJobCreation/SelfJobCreationAPI";
 import { getLocalVariablesForSelfJob } from "../../SelfJobCreation/SelfJobHelper";
 import StatusBadge from "../shared/StatusBadge";
@@ -31,14 +31,10 @@ const confirm = {
 const role = { ...jobReviewerRole, confirm };
 
 /** Self job review: each row is decided on its own. Start review -> Approve / Reject. */
-export default function SelfJobReview({ selfJobs, loading, error, refreshing, reload, onMessage }) {
+export default function SelfJobReview({ rows, filtering, loading, error, reload, onMessage }) {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
   const [busyKey, setBusyKey] = useState(null);
   const [pending, setPending] = useState(null); // { job: row, action }
-
-  const q = query.trim().toLowerCase();
-  const rows = selfJobs.filter((r) => [r.jobname, r.jobid, r.assetname, r.performer].some((v) => (v || "").toLowerCase().includes(q)));
 
   const save = async (row, changes, success) => {
     setBusyKey(keyOf(row));
@@ -78,19 +74,9 @@ export default function SelfJobReview({ selfJobs, loading, error, refreshing, re
 
   return (
     <BoardRoleContext.Provider value={role}>
-      <div className="jab-self__bar">
-        <label className="jab-self__search">
-          <Search size={14} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by job, ID, asset or performer" aria-label="Search self jobs" />
-        </label>
-        <button type="button" className="jab-self__btn" onClick={reload} disabled={refreshing} aria-label="Refresh self jobs">
-          <RefreshCw size={14} className={refreshing ? "jab-spin" : ""} />
-        </button>
-      </div>
-
       {error && <div className="jab-jobs-grid__empty" role="alert">{error}</div>}
       {!error && rows.length === 0 && (
-        <div className="jab-jobs-grid__empty">{q ? "No self jobs match this search." : "No self jobs are waiting for review."}</div>
+        <div className="jab-jobs-grid__empty">{filtering ? "No self jobs match this search or date." : "No self jobs are waiting for review."}</div>
       )}
 
       <ul className="jab-self__list">

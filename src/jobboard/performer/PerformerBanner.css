@@ -1,0 +1,60 @@
+/* The "waiting for you" banner on the performer page (same rules as reviewer/ReviewerTheme.css). */
+.jab-review-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  color: var(--jab-text-secondary);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border);
+  border-radius: var(--jab-radius-md);
+}
+.jab-review-summary--attention {
+  color: var(--jab-text-primary);
+  background: var(--jab-warning-bg);
+  border-color: var(--jab-warning-border);
+}
+.jab-review-summary__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--jab-primary);
+  background: var(--jab-primary-bg);
+  border-radius: 50%;
+}
+.jab-review-summary--attention .jab-review-summary__icon {
+  color: var(--jab-warning);
+  background: #fff;
+  border: 1px solid var(--jab-warning-border);
+}
+.jab-review-summary__text { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.4; }
+.jab-review-summary__text strong { font-weight: 700; }
+.jab-review-summary__btn {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--jab-warning);
+  background: #fff;
+  border: 1px solid var(--jab-warning-border);
+  border-radius: var(--jab-radius-sm);
+  cursor: pointer;
+}
+.jab-review-summary__btn:hover { background: var(--jab-warning-bg); }
+@media (max-width: 560px) {
+  .jab-review-summary { flex-wrap: wrap; }
+  .jab-review-summary__btn { width: 100%; }
+}
+
+/* ---- desktop: the summary filter and the Card / Calendar switch share one row (narrower screens stay stacked) ---- */
+@media (min-width: 768px) {
+  .jab-review-toolbar { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+  .jab-review-toolbar > .jab-review-summary { flex: 1; min-width: 0; margin: 0; }
+  .jab-review-toolbar > .jab-jobs-viewbar { flex: none; margin: 0 0 0 auto; }
+}

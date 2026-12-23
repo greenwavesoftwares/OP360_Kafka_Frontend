@@ -136,12 +136,21 @@ export default function JobActivityBoard() {
       { replace: true },
     );
   const self = useSelfJobs(); // loaded up front so the toggle can show the count
+  const [selfQuery, setSelfQuery] = useState("");
+  const [selfDate, setSelfDate] = useState({ preset: "all", from: "", to: "" }); // nothing pending is hidden by default
+  const selfRange = useMemo(() => getRangeForPreset(selfDate), [selfDate]);
+  const selfRows = useMemo(() => {
+    const q = selfQuery.trim().toLowerCase();
+    return self.selfJobs.filter(
+      (r) =>
+        [r.jobname, r.jobid, r.assetname, r.performer].some((v) => (v || "").toLowerCase().includes(q)) &&
+        (!selfRange || isDateWithinRange(r.activitystarttime, selfRange.start, selfRange.end)),
+    );
+  }, [self.selfJobs, selfQuery, selfRange]);
 
   const [query, setQuery] = useState("");
-  // Default view = jobs waiting for my decision. If, once the list has loaded, nothing is waiting, fall back to "All"
-  // so the page is not an empty screen. Applied once per page load; afterwards the choice is the reviewer's.
+  // Default view = what waits for my decision; while nothing does, all jobs are shown (see shownStatus).
   const [statusFilter, setStatusFilter] = useState("Awaiting approval");
-  const defaultFilterApplied = useRef(false);
   const [monthFilter, setMonthFilter] = useState(DEFAULT_MONTH_FILTER);
   const [detail, setDetail] = useState(null); // { kind: 'job' | 'activity', item }
   const [flowJob, setFlowJob] = useState(null); // job whose read-only flow popup is open
@@ -177,12 +186,6 @@ export default function JobActivityBoard() {
 
   // Job list: refetched whenever the date range changes.
   const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs, upsertJob, removeJob, patchJob } = useJobReviewerJobs(monthRange);
-
-  useEffect(() => {
-    if (defaultFilterApplied.current || jobsLoading) return;
-    defaultFilterApplied.current = true;
-    if (!jobs.some(isAwaitingJobReview)) setStatusFilter("All");
-  }, [jobsLoading, jobs]);
 
   // Selected job: fetched (with its activities) whenever a card is opened.
   const {
@@ -254,15 +257,18 @@ export default function JobActivityBoard() {
     reloadJobs();
   }, [reloadJobDetail, reloadJobs]);
 
+  const anyAwaiting = jobs.some((j) => isAwaitingJobReview(j) && (!monthRange || isDateWithinRange(j.scheduledJobStartTime, monthRange.start, monthRange.end)));
+  const shownStatus = statusFilter === "Awaiting approval" && !anyAwaiting ? "All" : statusFilter;
+
   const filteredJobs = useMemo(
     () =>
       jobs.filter(
         (j) =>
           matchesQuery(j, query) &&
-          matchesStatus(j, statusFilter) &&
+          matchesStatus(j, shownStatus) &&
           (!monthRange || isDateWithinRange(j.scheduledJobStartTime, monthRange.start, monthRange.end)),
       ),
-    [jobs, query, statusFilter, monthRange],
+    [jobs, query, shownStatus, monthRange],
   );
 
   // How many jobs wait for my decision across the loaded jobs.
@@ -394,11 +400,22 @@ export default function JobActivityBoard() {
                 ))}
               </div>
             )}
+            {!selectedJobId && selfMode && (
+              <Toolbar
+                dateOnly
+                query={selfQuery}
+                onQueryChange={setSelfQuery}
+                monthFilter={selfDate}
+                onMonthFilterChange={setSelfDate}
+                onRefresh={self.reload}
+                refreshing={self.refreshing}
+              />
+            )}
             {!selectedJobId && !selfMode && (
               <Toolbar
                 query={query}
                 onQueryChange={setQuery}
-                statusFilter={statusFilter}
+                statusFilter={shownStatus}
                 onStatusFilterChange={setStatusFilter}
                 monthFilter={monthFilter}
                 onMonthFilterChange={setMonthFilter}
@@ -408,7 +425,7 @@ export default function JobActivityBoard() {
             )}
           </header>
 
-          {!selectedJobId && selfMode && <SelfJobReview {...self} onMessage={showSnack} />}
+          {!selectedJobId && selfMode && <SelfJobReview {...self} rows={selfRows} filtering={Boolean(selfQuery.trim() || selfRange)} onMessage={showSnack} />}
 
           {!selectedJobId && !selfMode && (
             <>
@@ -438,9 +455,9 @@ export default function JobActivityBoard() {
                       <button
                         type="button"
                         className="jab-review-summary__btn"
-                        onClick={() => setStatusFilter(statusFilter === "Awaiting approval" ? "All" : "Awaiting approval")}
+                        onClick={() => setStatusFilter(shownStatus === "Awaiting approval" ? "All" : "Awaiting approval")}
                       >
-                        {statusFilter === "Awaiting approval" ? "Show all jobs" : "Show only these"}
+                        {shownStatus === "Awaiting approval" ? "Show all jobs" : "Show only these"}
                       </button>
                     )}
                   </div>

@@ -127,11 +127,8 @@ export default function JobActivityBoard() {
   );
 
   const [query, setQuery] = useState("");
-  // Default view = jobs that have something waiting for my decision (the "Awaiting review" filter). If, once the list
-  // has loaded, nothing is waiting, fall back to "All" so the page is not an empty screen. Applied once per page load;
-  // after that the reviewer's own choice (and later pushes / refreshes) never changes the filter.
+  // Default view = what waits for my decision; while nothing does, all jobs are shown (see shownStatus).
   const [statusFilter, setStatusFilter] = useState("Awaiting review");
-  const defaultFilterApplied = useRef(false);
   const [monthFilter, setMonthFilter] = useState(DEFAULT_MONTH_FILTER);
   const [detail, setDetail] = useState(null); // { kind: 'job' | 'activity', item }
   const [flowJob, setFlowJob] = useState(null); // job whose read-only flow popup is open
@@ -171,12 +168,6 @@ export default function JobActivityBoard() {
 
   // Job list: refetched whenever the date range changes.
   const { jobs, loading: jobsLoading, error: jobsError, refreshing: jobsRefreshing, reload: reloadJobs, upsertJob, removeJob, patchJob } = useReviewerJobs(monthRange);
-
-  useEffect(() => {
-    if (defaultFilterApplied.current || jobsLoading) return;
-    defaultFilterApplied.current = true;
-    if (!jobs.some((j) => (j.remainingActivities ?? 0) > 0)) setStatusFilter("All");
-  }, [jobsLoading, jobs]);
 
   // Selected job: fetched (with its activities) whenever a card is opened.
   const {
@@ -239,15 +230,18 @@ export default function JobActivityBoard() {
     reloadJobs();
   }, [reloadJobDetail, reloadJobs]);
 
+  const anyAwaiting = jobs.some((j) => (j.remainingActivities ?? 0) > 0 && (!monthRange || isDateWithinRange(j.scheduledJobStartTime, monthRange.start, monthRange.end)));
+  const shownStatus = statusFilter === "Awaiting review" && !anyAwaiting ? "All" : statusFilter;
+
   const filteredJobs = useMemo(
     () =>
       jobs.filter(
         (j) =>
           matchesQuery(j, query) &&
-          matchesStatus(j, statusFilter) &&
+          matchesStatus(j, shownStatus) &&
           (!monthRange || isDateWithinRange(j.scheduledJobStartTime, monthRange.start, monthRange.end)),
       ),
-    [jobs, query, statusFilter, monthRange],
+    [jobs, query, shownStatus, monthRange],
   );
 
   // How much is waiting for my decision across the loaded jobs (remainingActivities = awaiting MY review).
@@ -402,7 +396,7 @@ export default function JobActivityBoard() {
             <Toolbar
               query={query}
               onQueryChange={setQuery}
-              statusFilter={statusFilter}
+              statusFilter={shownStatus}
               onStatusFilterChange={setStatusFilter}
               monthFilter={monthFilter}
               onMonthFilterChange={setMonthFilter}
@@ -441,9 +435,9 @@ export default function JobActivityBoard() {
                     <button
                       type="button"
                       className="jab-review-summary__btn"
-                      onClick={() => setStatusFilter(statusFilter === "Awaiting review" ? "All" : "Awaiting review")}
+                      onClick={() => setStatusFilter(shownStatus === "Awaiting review" ? "All" : "Awaiting review")}
                     >
-                      {statusFilter === "Awaiting review" ? "Show all jobs" : "Show only these"}
+                      {shownStatus === "Awaiting review" ? "Show all jobs" : "Show only these"}
                     </button>
                   )}
                 </div>

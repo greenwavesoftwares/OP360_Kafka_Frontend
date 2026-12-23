@@ -47,7 +47,7 @@ export default function ActivitiesPanel({
 }) {
   const [filters, setFilters] = useState(EMPTY_ACTIVITY_FILTERS);
   const [mineOnly, setMineOnly] = useState(false); // show only the activities assigned to me
-  const [executableOnly, setExecutableOnly] = useState(true); // show only the activities I can start / complete right now (on by default)
+  const [wantExecutable, setWantExecutable] = useState(true); // only what I can start / complete right now (when there is any)
   const [view, setView] = useActivityView();
 
   // Reset filters whenever a different job is opened, so a filter set on
@@ -57,7 +57,7 @@ export default function ActivitiesPanel({
     setFilters(EMPTY_ACTIVITY_FILTERS);
     // every opened job starts on "Show executable activities", whatever it contains
     setMineOnly(false);
-    setExecutableOnly(true);
+    setWantExecutable(true);
   }, [jobId]);
 
   // The backend flags assignment with `mine`; fall back to name matching if it's absent.
@@ -69,6 +69,8 @@ export default function ActivitiesPanel({
   // Options are derived from this job's own activities, so the lists
   // never offer choices that can't match anything in the current view.
   const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
+  const executableCount = activities.filter((a) => isExecutableActivity(a, isMine(a), isJobLocked(job))).length;
+  const executableOnly = wantExecutable && executableCount > 0; // nothing executable -> show all activities
   const filteredActivities = useMemo(
     () => {
       const locked = isJobLocked(job);
@@ -105,7 +107,6 @@ export default function ActivitiesPanel({
   const locked = isJobLocked(job);
   const attachLocked = isAttachmentLocked(job);
   const myCount = activities.filter(isMine).length;
-  const executableCount = activities.filter((a) => isExecutableActivity(a, isMine(a), locked)).length;
   const emptyMessage = !hasActivities
     ? "This job has no activities yet."
     : filteredActivities.length === 0
@@ -207,7 +208,8 @@ export default function ActivitiesPanel({
             type="button"
             className={`jab-mine-toggle ${executableOnly ? "jab-mine-toggle--on" : ""}`}
             aria-pressed={executableOnly}
-            onClick={() => setExecutableOnly((v) => !v)}
+            disabled={executableCount === 0}
+            onClick={() => setWantExecutable((v) => !v)}
           >
             <Play size={14} />
             Show executable activities

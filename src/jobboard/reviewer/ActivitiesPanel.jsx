@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ListChecks, Wrench, UserCheck, Lock, ClipboardCheck } from "lucide-react";
 import ActivityRow from "./ActivityRow";
 import ActivityCard from "./ActivityCard";
@@ -44,7 +44,7 @@ export default function ActivitiesPanel({
   busyActivityId = null, // activity whose review request is in flight
 }) {
   const [filters, setFilters] = useState(EMPTY_ACTIVITY_FILTERS);
-  const [pendingOnly, setPendingOnly] = useState(false); // show only the activities waiting for MY decision
+  const [wantPending, setWantPending] = useState(true); // only what waits for MY decision (when there is any)
   const [view, setView] = useActivityView();
 
   // Reset filters whenever a different job is opened, so a filter set on
@@ -53,21 +53,11 @@ export default function ActivitiesPanel({
   // An activity is mine to review when its approver is the signed-in user (the same comparison the server makes).
   const me = useMemo(() => fetchCurrentUser(), []);
 
-  // Default view = only the activities waiting for MY decision. Decided once per opened job, when its activities have
-  // arrived: if none is waiting, start on the full list instead of an empty screen. After that the toggle is the
-  // reviewer's, so approving the last waiting activity does not make the list jump.
-  const defaultAppliedFor = useRef(null);
+  // Every opened job starts on "waiting for my decision".
   useEffect(() => {
     setFilters(EMPTY_ACTIVITY_FILTERS);
-    setPendingOnly(false);
-    defaultAppliedFor.current = null;
+    setWantPending(true);
   }, [jobId]);
-  useEffect(() => {
-    if (!jobId || loading || error || defaultAppliedFor.current === jobId) return;
-    defaultAppliedFor.current = jobId;
-    const acts = job?.activities ?? [];
-    setPendingOnly(acts.some((a) => isReviewerOf(a, me) && isInReview(a.activityStatus)));
-  }, [jobId, job, loading, error, me]);
 
   const activities = useMemo(() => job?.activities ?? [], [job]);
 
@@ -76,6 +66,8 @@ export default function ActivitiesPanel({
   const filterOptions = useMemo(() => buildActivityFilterOptions(activities), [activities]);
   const isReviewer = useCallback((a) => isReviewerOf(a, me), [me]);
   const awaitingMe = (a) => isReviewer(a) && isInReview(a.activityStatus);
+  const awaitingCount = activities.filter(awaitingMe).length;
+  const pendingOnly = wantPending && awaitingCount > 0; // nothing waiting -> show all activities
   const filteredActivities = useMemo(
     () => applyActivityFilters(activities, filters).filter((a) => !pendingOnly || (isReviewer(a) && isInReview(a.activityStatus))),
     [activities, filters, pendingOnly, isReviewer],
@@ -106,7 +98,6 @@ export default function ActivitiesPanel({
   // Rejected / Aborted job: view-only (detail buttons still work).
   const locked = isJobLocked(job);
   const myCount = activities.filter(isReviewer).length;
-  const awaitingCount = activities.filter(awaitingMe).length;
   const emptyMessage = !hasActivities
     ? "This job has no activities yet."
     : filteredActivities.length === 0
@@ -204,7 +195,8 @@ export default function ActivitiesPanel({
             type="button"
             className={`jab-pending-toggle ${pendingOnly ? "jab-pending-toggle--on" : ""}`}
             aria-pressed={pendingOnly}
-            onClick={() => setPendingOnly((v) => !v)}
+            disabled={awaitingCount === 0}
+            onClick={() => setWantPending((v) => !v)}
           >
             <ClipboardCheck size={14} />
             Awaiting my review

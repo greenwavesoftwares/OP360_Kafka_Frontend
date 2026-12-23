@@ -38,6 +38,7 @@ export default function Toolbar({
   onMonthFilterChange,
   onRefresh,
   refreshing = false,
+  dateOnly = false, // self job review: no status filter, and the date filter starts on "All dates"
 }) {
   const { statusFilters } = useBoardRole();
   // Normalized once, up front, so every reference below — state reads,
@@ -62,8 +63,9 @@ export default function Toolbar({
   const [isOpen, setIsOpen] = useState(false);
   const wrapRef = useRef(null);
   // The current month is the starting point, not something the user applied, so it does not count as "active".
-  const dateActive = isMonthFilterActive(safeMonthFilter) && safeMonthFilter.preset !== DEFAULT_MONTH_FILTER.preset;
-  const statusActive = statusFilter !== "All";
+  const dateActive = isMonthFilterActive(safeMonthFilter) && (dateOnly || safeMonthFilter.preset !== DEFAULT_MONTH_FILTER.preset);
+  const statusActive = !dateOnly && statusFilter !== "All";
+  const presets = dateOnly ? [{ key: "all", label: "All dates" }, ...MONTH_FILTER_PRESETS] : MONTH_FILTER_PRESETS;
   const active = dateActive || statusActive; // any filter applied
   const activeCount = (dateActive ? 1 : 0) + (statusActive ? 1 : 0);
 
@@ -88,8 +90,8 @@ export default function Toolbar({
   const selectPreset = (key) => safeOnMonthFilterChange({ ...safeMonthFilter, preset: key });
   const setCustomDate = (field, value) => safeOnMonthFilterChange({ ...safeMonthFilter, preset: "custom", [field]: value });
   const clearAllFilters = () => {
-    safeOnMonthFilterChange(DEFAULT_MONTH_FILTER);
-    onStatusFilterChange("All");
+    safeOnMonthFilterChange(dateOnly ? { preset: "all", from: "", to: "" } : DEFAULT_MONTH_FILTER);
+    if (!dateOnly) onStatusFilterChange("All");
   };
 
   const radio = (group, checked, onChange, label) => (
@@ -135,19 +137,21 @@ export default function Toolbar({
             </div>
 
             <div className="jab-toolbar__popover-body">
-              <div className="jab-toolbar__section">
-                <p className="jab-toolbar__section-title">Status</p>
-                <div className="jab-toolbar__options">
-                  {statusFilters.map((st) =>
-                    radio("jab-status-filter", statusFilter === st, () => onStatusFilterChange(st), st),
-                  )}
+              {!dateOnly && (
+                <div className="jab-toolbar__section">
+                  <p className="jab-toolbar__section-title">Status</p>
+                  <div className="jab-toolbar__options">
+                    {statusFilters.map((st) =>
+                      radio("jab-status-filter", statusFilter === st, () => onStatusFilterChange(st), st),
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="jab-toolbar__section">
-                <p className="jab-toolbar__section-title">Scheduled date</p>
+                <p className="jab-toolbar__section-title">{dateOnly ? "Start date" : "Scheduled date"}</p>
                 <div className="jab-toolbar__options">
-                  {MONTH_FILTER_PRESETS.map(({ key, label }) =>
+                  {presets.map(({ key, label }) =>
                     radio("jab-month-filter", safeMonthFilter.preset === key, () => selectPreset(key), label),
                   )}
                 </div>
