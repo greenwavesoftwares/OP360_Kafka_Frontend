@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, X, ClipboardCheck } from "lucide-react";
+import { Check, X, ClipboardCheck, BookOpen, ChevronRight } from "lucide-react";
 import { reviewForSelfAssignedJob } from "../../SelfJobCreation/SelfJobCreationAPI";
 import { getLocalVariablesForSelfJob } from "../../SelfJobCreation/SelfJobHelper";
 import StatusBadge from "../shared/StatusBadge";
@@ -84,28 +84,34 @@ export default function SelfJobReview({ rows, filtering, loading, error, reload,
           const status = (row.status || "").trim().toLowerCase();
           const busy = busyKey === keyOf(row);
           return (
-            <li key={keyOf(row)} className="jab-self__item">
+            <li key={keyOf(row)} className={`jab-self__item ${status === "sent for approval" || status === "review started" ? "jab-self__item--attention" : ""}`}>
               <div className="jab-self__top">
-                <div>
+                <div className="jab-self__title">
                   <p className="jab-self__name">{row.jobname}</p>
-                  <p className="jab-self__meta">{row.jobid}{row.assetname ? `, ${row.assetname}` : ""}</p>
+                  <p className="jab-self__id">{row.jobid}</p>
                 </div>
                 <StatusBadge status={row.status} />
               </div>
+
               <div className="jab-self__person">
-                <Avatar name={row.performer} type="Individual" size={22} tooltip={false} />
-                <span>{row.performer}</span>
+                <Avatar name={row.performer} type="Individual" size={28} tooltip={false} />
+                <span>{row.performer || "—"}</span>
               </div>
-              <p className="jab-self__meta">{formatDateTime(row.activitystarttime)} – {formatDateTime(row.activityendtime)}</p>
-              <p className="jab-self__meta">
-                Logbook:{" "}
-                {status === "review started" ? (
-                  <button type="button" className="jab-self__link" onClick={() => openLogbook(row)}>{row.formname}</button>
-                ) : (
-                  row.formname || "—"
-                )}
-              </p>
-              {row.remarks && <p className="jab-self__meta">Remarks: {row.remarks}</p>}
+
+              <dl className="jab-self__facts">
+                {row.assetname && (<><dt>Asset</dt><dd>{row.assetname}</dd></>)}
+                <dt>Started</dt><dd>{formatDateTime(row.activitystarttime)}</dd>
+                <dt>Ended</dt><dd>{formatDateTime(row.activityendtime)}</dd>
+                {row.remarks && (<><dt>Remarks</dt><dd>{row.remarks}</dd></>)}
+              </dl>
+
+              {status === "review started" ? (
+                <button type="button" className="jab-self__logbook jab-self__logbook--link" onClick={() => openLogbook(row)}>
+                  <BookOpen size={16} /><span>{row.formname || "Open logbook"}</span><ChevronRight size={16} />
+                </button>
+              ) : (
+                <div className="jab-self__logbook"><BookOpen size={16} /><span>{row.formname || "—"}</span></div>
+              )}
 
               <div className="jab-self__actions">
                 {status === "sent for approval" && (

@@ -386,7 +386,7 @@ export default function JobActivityBoard() {
               <p className="jab-board__subtitle">{selectedJobId ? "Job activities" : selfMode ? "Self jobs waiting for your review" : "Jobs waiting for your approval"}</p>
             </div>
             {!selectedJobId && (
-              <div className="jab-view-toggle" role="group" aria-label="Job type" style={{ marginLeft: 12, marginRight: "auto", alignSelf: "center" }}>
+              <div className="jab-view-toggle jab-jobtype" role="group" aria-label="Job type">
                 {[false, true].map((on) => (
                   <button
                     key={String(on)}
