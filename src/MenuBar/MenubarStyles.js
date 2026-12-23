@@ -34,7 +34,6 @@ export const COLORS = {
   // Greenwave brand header
   brandBlue: "#1565a7", // "Operations"
   brandGreen: "#8dc63f", // leaf green ("360")
-  brandGreenDeep: "#5ea02c", // logo tile background (white logo sits on it)
 
   // lines
   divider: "#dde1e8",
@@ -368,17 +367,9 @@ export const brandLockupSx = {
 
 export const brandLogoSx = {
   flexShrink: 0,
-  width: 38,
-  height: 38,
-  p: "5px",
-  boxSizing: "border-box",
-  borderRadius: "12px",
-  background: COLORS.brandGreenDeep,
-  boxShadow: "0 3px 8px rgba(74, 138, 36, 0.3)", // soft green glow
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  "& img": { width: "100%", height: "100%", objectFit: "contain" },
+  width: 44,
+  height: 44,
+  objectFit: "contain",
 };
 
 export const brandNameSx = {

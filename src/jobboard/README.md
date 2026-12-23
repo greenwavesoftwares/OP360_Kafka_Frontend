@@ -63,3 +63,9 @@ Backend it expects (add or map to what you have; the calls live in `shared/JobAc
 
 Small backward-compatible changes in `shared/` for this page: `ConfirmActionDialog` accepts a decision with no activity
 (`pending = {job, action}`) and an optional `confirm.subject`; `JobCard` passes the job as 2nd argument of `jobCard.attention`.
+
+### Self jobs toggle
+
+`Assigned jobs | Self jobs` on the job reviewer page. Self jobs (`?jobs=self`) are reviewed row by row: Start review, then
+Approve or Reject (reason required). It uses the app's `SelfJobCreation/SelfJobCreationAPI`
+(`getPendingApprovalsForSelfJob`, `reviewForSelfAssignedJob`) and `SelfJobHelper`.

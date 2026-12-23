@@ -24,6 +24,8 @@ import { useJobDetail } from "../shared/useJobActivityData";
 import { useJobReviewerJobs, pushedToJobReviewerSummary } from "./useJobReviewerData";
 import { BoardRoleContext } from "../shared/BoardRoleContext";
 import { jobReviewerRole } from "./role";
+import SelfJobReview from "./SelfJobReview";
+import { useSelfJobs } from "./useSelfJobs";
 
 // Top-level JOB REVIEWER page.
 //
@@ -120,6 +122,20 @@ export default function JobActivityBoard() {
       ),
     [setSearchParams],
   );
+
+  // Assigned jobs or self jobs. Kept in the URL (?jobs=self) so it survives a trip to the logbook and back.
+  const selfMode = searchParams.get("jobs") === "self";
+  const setSelfMode = (on) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (on) params.set("jobs", "self");
+        else params.delete("jobs");
+        return params;
+      },
+      { replace: true },
+    );
+  const self = useSelfJobs(); // loaded up front so the toggle can show the count
 
   const [query, setQuery] = useState("");
   // Default view = jobs waiting for my decision. If, once the list has loaded, nothing is waiting, fall back to "All"
@@ -361,9 +377,24 @@ export default function JobActivityBoard() {
           <header className="jab-board__header jab-board__header--bar">
             <div className="jab-board__header-text">
               <h1 className="jab-board__title">Job reviewer</h1>
-              <p className="jab-board__subtitle">{selectedJobId ? "Job activities" : "Jobs waiting for your approval"}</p>
+              <p className="jab-board__subtitle">{selectedJobId ? "Job activities" : selfMode ? "Self jobs waiting for your review" : "Jobs waiting for your approval"}</p>
             </div>
             {!selectedJobId && (
+              <div className="jab-view-toggle" role="group" aria-label="Job type" style={{ marginLeft: 12, marginRight: "auto", alignSelf: "center" }}>
+                {[false, true].map((on) => (
+                  <button
+                    key={String(on)}
+                    type="button"
+                    className={`jab-view-toggle__btn ${selfMode === on ? "jab-view-toggle__btn--on" : ""}`}
+                    aria-pressed={selfMode === on}
+                    onClick={() => setSelfMode(on)}
+                  >
+                    {on ? `Self jobs${self.loading || self.error ? "" : ` (${self.selfJobs.length})`}` : "Assigned jobs"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!selectedJobId && !selfMode && (
               <Toolbar
                 query={query}
                 onQueryChange={setQuery}
@@ -377,7 +408,9 @@ export default function JobActivityBoard() {
             )}
           </header>
 
-          {!selectedJobId && (
+          {!selectedJobId && selfMode && <SelfJobReview {...self} onMessage={showSnack} />}
+
+          {!selectedJobId && !selfMode && (
             <>
               {jobsError && (
                 <div className="jab-jobs-grid__empty" role="alert">

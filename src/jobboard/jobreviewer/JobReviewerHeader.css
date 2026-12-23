@@ -1,0 +1,8 @@
+/* One-row page header: title, job type, waiting count, then search / filters / view on the right. */
+.jab-jr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 14px; padding: 10px 16px; background: var(--jab-surface); border: 1px solid var(--jab-border); border-radius: var(--jab-radius-sm); }
+.jab-jr-head__title { margin: 0 4px 0 0; font-size: 18px; font-weight: 600; color: var(--jab-text-primary); white-space: nowrap; }
+.jab-jr-head__tools { display: flex; flex: 1 1 420px; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.jab-jr-head__tools .jab-toolbar { flex: 1 1 280px; max-width: 460px; margin: 0; }
+.jab-jr-head__tools .jab-toolbar__search { flex: 1; min-width: 0; }
+.jab-jr-head__chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--jab-warning); background: var(--jab-warning-bg); border: 1px solid var(--jab-warning-border); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.jab-jr-head__chip[aria-pressed="true"] { border-color: currentColor; }

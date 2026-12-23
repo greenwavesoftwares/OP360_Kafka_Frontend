@@ -64,7 +64,7 @@ import {
   getUserDetailsByUserID,
 } from "../UserModuleUpdated/UsermoduleApi"; // Import function for fetching user details by user ID
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import GwWhiteLogo from "../Image/GWWhiteLogo.png"; // white logo for the drawer header
+import BrandLogo from "./BrandLogo";
 import { EventSourcePolyfill } from "event-source-polyfill";
 import { checkTenantExpiration } from "../Tenant/TenantApi";
 import { userHasPageAccess } from "./MenubarHelper";
@@ -79,10 +79,6 @@ import {
   MobileDrawerHeader,
   MobileMain,
   SidebarHeader,
-  brandAccentSx,
-  brandLockupSx,
-  brandLogoSx,
-  brandNameSx,
   navBadgeSx,
   navLabelSx,
   navTextSx,
@@ -814,14 +810,7 @@ export default function PersistentDrawerLeft() {
             borderRight: `1px solid ${COLORS.dividerMobile}`,
           }}
         >
-          <Box sx={brandLockupSx}>
-            <Box sx={brandLogoSx}>
-              <img src={GwWhiteLogo} alt="GwLogo" />
-            </Box>
-            <Typography sx={brandNameSx} noWrap>
-              Operations<Box component="span" sx={brandAccentSx}>360</Box>
-            </Typography>
-          </Box>
+          <BrandLogo />
           {/* Drawer close button */}
           <IconButton onClick={handleDrawerClose} sx={menuToggleButtonSx}>
             {theme.direction === "ltr" ? (

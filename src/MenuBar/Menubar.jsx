@@ -67,7 +67,7 @@ import {
 } from "./MenubarAPI"; // Menubar API functions
 
 import MobileMenubar from "./MobileMenubar"; // Mobile menubar component
-import GwWhiteLogo from "../Image/GWWhiteLogo.png"; // Importing white logo image
+import BrandLogo from "./BrandLogo";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
 import { EventSourcePolyfill } from "event-source-polyfill";
@@ -95,10 +95,6 @@ import {
   dividerSx,
   drawerWidth,
   expandButtonSx,
-  brandAccentSx,
-  brandLockupSx,
-  brandLogoSx,
-  brandNameSx,
   linkStyle,
   menuDividerSx,
   navButtonSx,
@@ -853,14 +849,7 @@ export default function MiniDrawer({ children }) {
               {/* Sidebar header: hamburger when collapsed, logo + chevron when expanded */}
               <SidebarHeader open={open}>
                 {open && (
-                  <Box sx={brandLockupSx}>
-                    <Box sx={brandLogoSx}>
-                      <img src={GwWhiteLogo} alt="GwLogo" />
-                    </Box>
-                    <Typography sx={brandNameSx} noWrap>
-                      Operations<Box component="span" sx={brandAccentSx}>360</Box>
-                    </Typography>
-                  </Box>
+                  <BrandLogo />
                 )}
                 <IconButton
                   color="inherit"

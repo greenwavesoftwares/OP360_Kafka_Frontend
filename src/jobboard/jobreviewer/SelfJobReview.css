@@ -1,0 +1,17 @@
+.jab-self__bar { display: flex; gap: 8px; margin-bottom: 14px; }
+.jab-self__search { flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--jab-surface); border: 1px solid var(--jab-border); border-radius: var(--jab-radius-sm); }
+.jab-self__search input { flex: 1; min-width: 0; height: 36px; font: inherit; font-size: 13px; color: var(--jab-text-primary); background: none; border: 0; outline: 0; }
+.jab-self__search:focus-within { border-color: var(--jab-text-muted); }
+.jab-self__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.jab-self__item { display: flex; flex-direction: column; gap: 8px; padding: 14px; color: var(--jab-text-primary); background: var(--jab-surface); border: 1px solid var(--jab-border); border-radius: var(--jab-radius-sm); }
+.jab-self__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.jab-self__name { margin: 0; font-size: 14px; font-weight: 600; }
+.jab-self__meta { margin: 0; font-size: 13px; color: var(--jab-text-secondary); overflow-wrap: anywhere; }
+.jab-self__person { display: flex; align-items: center; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.jab-self__link { padding: 0; font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.jab-self__actions { display: flex; gap: 8px; margin-top: auto; }
+.jab-self__btn { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--jab-text-primary); background: var(--jab-surface); border: 1px solid var(--jab-border); border-radius: var(--jab-radius-sm); cursor: pointer; }
+.jab-self__bar .jab-self__btn { flex: none; }
+.jab-self__btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.jab-self__btn--approve { color: #fff; background: var(--jab-success); border-color: transparent; }
+.jab-self__btn--reject { color: var(--jab-danger); border-color: var(--jab-danger-border); }
