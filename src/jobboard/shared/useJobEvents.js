@@ -14,6 +14,7 @@ const MAX_BACKOFF_MS = 30000;
  * message - no request is made. The server only sends a job to people who can see it.
  *
  *   {t:"changed", jobId, activityId, type, status, at, job:{...REST shape...}}
+ *   A self job arrives as the same "changed" message with type *SELFJOB*; its record goes to onSelfJobPushed.
  *   {t:"resync", jobId?}   the server could not send the job (or is overloaded): refetch that job / everything
  *
  *   onJobPushed  (m) a job arrived; m.job is the full job in REST shape, m.at the server's time of the change
@@ -27,13 +28,13 @@ const MAX_BACKOFF_MS = 30000;
  * Returns "live" | "connecting" | "offline". While it is not "live" the caller should fall back to REST after its own
  * actions. If the backend has live updates switched off (404/503 on the ticket request) the hook gives up quietly.
  */
-export default function useJobEvents({ onJobPushed, onResync, enabled = true, view }) {
+export default function useJobEvents({ onJobPushed, onSelfJobPushed, onResync, enabled = true, view }) {
   const [status, setStatus] = useState("offline");
 
   // Always call the latest callbacks without reconnecting when they change identity.
-  const handlers = useRef({ onJobPushed, onResync });
+  const handlers = useRef({ onJobPushed, onSelfJobPushed, onResync });
   useEffect(() => {
-    handlers.current = { onJobPushed, onResync };
+    handlers.current = { onJobPushed, onSelfJobPushed, onResync };
   },[]);
 
   useEffect(() => {
@@ -114,7 +115,9 @@ export default function useJobEvents({ onJobPushed, onResync, enabled = true, vi
         }
         if (m.t === "changed") {
           // A server without snapshots sends a bare notice: treat it as "refetch this job".
-          if (m.job) handlers.current.onJobPushed?.(m);
+          // A self job record is not a job: never hand it to the job lists.
+          if (m.job && m.type?.includes("SELFJOB")) handlers.current.onSelfJobPushed?.(m.job);
+          else if (m.job) handlers.current.onJobPushed?.(m);
           else queueResync(m);
         } else if (m.t === "resync") {
           queueResync(m);

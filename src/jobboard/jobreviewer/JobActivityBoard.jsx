@@ -136,6 +136,7 @@ export default function JobActivityBoard() {
       { replace: true },
     );
   const self = useSelfJobs(); // loaded up front so the toggle can show the count
+  const reloadSelfJobs = self.reload;
   const [selfQuery, setSelfQuery] = useState("");
   const [selfDate, setSelfDate] = useState({ preset: "all", from: "", to: "" }); // nothing pending is hidden by default
   const selfRange = useMemo(() => getRangeForPreset(selfDate), [selfDate]);
@@ -239,12 +240,14 @@ export default function JobActivityBoard() {
   const onResync = useCallback(
     (m) => {
       reloadJobs();
+      // Fallback only: the server sends resync for a self job (id "AJ...") when it could not send the record.
+      if (!m?.jobId || m.jobId.startsWith("AJ")) reloadSelfJobs();
       if (selectedJobIdRef.current && (!m?.jobId || m.jobId === selectedJobIdRef.current)) reloadJobDetail();
     },
-    [reloadJobs, reloadJobDetail],
+    [reloadJobs, reloadJobDetail, reloadSelfJobs],
   );
 
-  const connection = useJobEvents({ view: jobReviewerRole.id, onJobPushed, onResync });
+  const connection = useJobEvents({ view: jobReviewerRole.id, onJobPushed, onSelfJobPushed: self.apply, onResync });
   const connectionRef = useRef(connection);
   useEffect(() => {
     connectionRef.current = connection;

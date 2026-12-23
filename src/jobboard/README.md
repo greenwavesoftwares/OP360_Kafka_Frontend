@@ -67,5 +67,5 @@ Small backward-compatible changes in `shared/` for this page: `ConfirmActionDial
 ### Self jobs toggle
 
 `Assigned jobs | Self jobs` on the job reviewer page. Self jobs (`?jobs=self`) are reviewed row by row: Start review, then
-Approve or Reject (reason required). It uses the app's `SelfJobCreation/SelfJobCreationAPI`
-(`getPendingApprovalsForSelfJob`, `reviewForSelfAssignedJob`) and `SelfJobHelper`.
+Approve or Reject (reason required). It calls v4 through `getPendingSelfJobs` and `reviewSelfJob`
+in `shared/JobActivityApi_V2.js`, and uses the app's `SelfJobCreation/SelfJobHelper` to open the logbook.

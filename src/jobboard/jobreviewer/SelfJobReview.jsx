@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, X, ClipboardCheck, BookOpen, ChevronRight } from "lucide-react";
-import { reviewForSelfAssignedJob } from "../../SelfJobCreation/SelfJobCreationAPI";
+import { reviewSelfJob } from "../shared/JobActivityApi_V2";
+import { getUserFilter } from "../shared/useJobActivityData";
 import { getLocalVariablesForSelfJob } from "../../SelfJobCreation/SelfJobHelper";
 import StatusBadge from "../shared/StatusBadge";
 import Avatar from "../shared/Avatar";
@@ -31,20 +32,21 @@ const confirm = {
 const role = { ...jobReviewerRole, confirm };
 
 /** Self job review: each row is decided on its own. Start review -> Approve / Reject. */
-export default function SelfJobReview({ rows, filtering, loading, error, reload, onMessage }) {
+export default function SelfJobReview({ rows, filtering, loading, error, reload, apply, onMessage }) {
   const navigate = useNavigate();
   const [busyKey, setBusyKey] = useState(null);
   const [pending, setPending] = useState(null); // { job: row, action }
 
-  const save = async (row, changes, success) => {
+  const save = async (row, action, success, remarks) => {
     setBusyKey(keyOf(row));
     try {
-      await reviewForSelfAssignedJob({ ...row, ...changes });
+      const { tenantId, userId } = await getUserFilter();
+      apply(await reviewSelfJob({ tenantId, userId, jobId: row.jobid, activityId: row.activityid, action, remarks }));
       onMessage(success);
     } catch (e) {
       onMessage(e.message || "Could not update the self job", "error");
+      reload(); // the list may be out of date
     } finally {
-      reload();
       setBusyKey(null);
     }
   };
@@ -52,11 +54,7 @@ export default function SelfJobReview({ rows, filtering, loading, error, reload,
   const decide = async (remarks) => {
     const { job: row, action } = pending;
     const approved = action === "APPROVE";
-    await save(
-      row,
-      { status: approved ? "Approved" : "Rejected", reviewendtime: new Date(), remarks: approved ? row.remarks : remarks },
-      approved ? "Self job approved" : "Self job rejected",
-    );
+    await save(row, action, approved ? "Self job approved" : "Self job rejected", approved ? undefined : remarks);
     setPending(null);
   };
 
@@ -115,7 +113,7 @@ export default function SelfJobReview({ rows, filtering, loading, error, reload,
 
               <div className="jab-self__actions">
                 {status === "sent for approval" && (
-                  <button type="button" className="jab-self__btn" disabled={busy} onClick={() => save(row, { status: "Review Started", reviewstarttime: new Date() }, "Review started")}>
+                  <button type="button" className="jab-self__btn" disabled={busy} onClick={() => save(row, "REVIEW_START", "Review started")}>
                     <ClipboardCheck size={14} /> Start review
                   </button>
                 )}

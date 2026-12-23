@@ -268,3 +268,37 @@ export function jobEventsUrl(ticket, view) {
   const viewParam = VIEWS.includes(view) ? `&view=${view}` : "";
   return `${base.replace(/\/$/, "")}/jobactivity/ws?ticket=${encodeURIComponent(ticket)}${viewParam}`;
 }
+
+/**
+ * GET /selfjobsV4/{tenantId}/pendingApprovals/{userId}
+ * @returns {Promise<Array>} self jobs (AutoJob) waiting for this reviewer
+ */
+export async function getPendingSelfJobs({ tenantId, userId }) {
+  try {
+    const { data } = await client.get(
+      `/selfjobsV4/${encodeURIComponent(tenantId)}/pendingApprovals/${encodeURIComponent(userId)}`,
+    );
+    return data ?? [];
+  } catch (error) {
+    throw toError(error);
+  }
+}
+
+/**
+ * PUT /selfjobsV4/{tenantId}/jobs/{jobId}/activities/{activityId}/status
+ * The server checks the reviewer and the current status, and stamps the review times.
+ * @param {"REVIEW_START"|"APPROVE"|"REJECT"} params.action
+ * @param {string} [params.remarks]  the reason; required for REJECT
+ */
+export async function reviewSelfJob({ tenantId, jobId, activityId, action, userId, remarks }) {
+  try {
+    const { data } = await client.put(
+      `/selfjobsV4/${encodeURIComponent(tenantId)}/jobs/${encodeURIComponent(jobId)}` +
+        `/activities/${encodeURIComponent(activityId)}/status`,
+      { action, userId, remarks },
+    );
+    return data;
+  } catch (error) {
+    throw toError(error);
+  }
+}
