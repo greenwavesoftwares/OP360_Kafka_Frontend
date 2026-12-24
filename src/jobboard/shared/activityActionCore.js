@@ -23,6 +23,7 @@ export const ACTION = Object.freeze({
   APPROVE: "APPROVE",
   REJECT: "REJECT",
   ABORT: "ABORT",
+  RESET: "RESET",
 });
 
 /** Thrown when a client-side check stops the action. The message is safe to show to the user. */

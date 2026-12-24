@@ -9,7 +9,9 @@ import {
   getAllTransactions,
   getQueryResultForGlobalCellUpdate,
 } from "../../Logbook/LogbookApi";
-import { confirmUnsavedTransaction } from "./unsavedTransaction_V2";
+import { confirmUnsavedTransaction } from "../shared/unsavedTransaction_V2";
+import { fetchCurrentUser } from "../shared/currentUser_V2";
+import { needsLogbookView, viewLogbookMessage } from "../shared/logbookViewed";
 import { sendJobReviewMail } from "../shared/jobReviewMail_V2";
 import { sendMailForNextActivities } from "../shared/JobActivityApi_V2";
 import { getUserFilter } from "../shared/useJobActivityData";
@@ -18,7 +20,7 @@ import {
   ActionBlockedError,
   runActivityAction,
 } from "../shared/activityActionCore";
-import { fetch_lv_info } from "./logbookInfo";
+import { fetch_lv_info } from "../shared/logbookInfo";
 
 /**
  * Start / stop (and review) of one activity for the v2 board.
@@ -55,7 +57,11 @@ export function performActivityAction({
     remarks,
     // STOP only: unsaved logbook data and required fields must be dealt with before the status can change.
     validate: async () => {
-      if (action === ACTION.STOP) await runStopGuards(activity, job, onMessage);
+      if (action !== ACTION.STOP) return;
+      if (needsLogbookView("performer", fetchCurrentUser(), activity, job)) {
+        throw new ActionBlockedError(viewLogbookMessage(activity, "completing"));
+      }
+      await runStopGuards(activity, job, onMessage);
     },
     notify: notifyAfterAction,
   });

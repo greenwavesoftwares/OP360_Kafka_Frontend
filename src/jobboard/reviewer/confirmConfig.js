@@ -1,14 +1,25 @@
-import { ClipboardCheck, Check, X, BookOpen, MessageSquare } from "lucide-react";
+import { ClipboardCheck, Check, X, BookOpen, MessageSquare, Ban, AlertTriangle } from "lucide-react";
 import { formatDateTime } from "../shared/formatters";
 
 /**
- * Wording and extra rows of the confirmation dialog for the reviewer: start review / approve / reject (with a reason).
+ * Wording and extra rows of the confirmation dialog for the reviewer: start review / approve / reject / abort (the last two with a reason).
  * Used through reviewer/role.js -> shared/ConfirmActionDialog.jsx.
  */
 
 const REASON_MAX = 500;
 
 function describe(activity, action) {
+  if (action === "ABORT") {
+    return {
+      tone: "reject",
+      Icon: Ban,
+      title: "Abort this activity?",
+      lead: "The activity is stopped for good: its performer cannot restart it, and activities waiting for it can start.",
+      confirmLabel: "Yes, abort",
+      busyLabel: "Aborting…",
+      nextStatus: "Aborted",
+    };
+  }
   if (action === "APPROVE") {
     return {
       tone: "complete",
@@ -44,14 +55,21 @@ function describe(activity, action) {
 
 function notes(activity, action) {
   const list = [];
-  if (activity.logbook?.trim().length > 0 && action !== "REVIEW_START") {
+  if (activity.logbook?.trim().length > 0 && action !== "REVIEW_START" && action !== "ABORT") {
     list.push({
       key: "logbook",
       Icon: BookOpen,
-      text: `Logbook “${activity.logbook}” is read-only. Open it from the list first if you have not checked the entries.`,
+      text: `You have opened logbook “${activity.logbook}”. Make sure any corrections are saved before you decide.`,
     });
   }
-  if (action === "REJECT") {
+  if (action === "ABORT" && activity.activityStatus?.trim().toLowerCase() === "started") {
+    list.push({
+      key: "running",
+      Icon: AlertTriangle,
+      text: "This activity is in progress. Its performer will not be able to complete it.",
+    });
+  }
+  if (action === "REJECT" || action === "ABORT") {
     list.push({
       key: "reason",
       Icon: MessageSquare,
@@ -72,7 +90,7 @@ function rows(activity, action) {
     },
   ];
   if (activity.logbook) list.push({ key: "logbook", label: "Logbook", value: activity.logbook });
-  if (activity.remarks && action !== "REJECT") list.push({ key: "remarks", label: "Remarks", value: activity.remarks });
+  if (activity.remarks && action !== "REJECT" && action !== "ABORT") list.push({ key: "remarks", label: "Remarks", value: activity.remarks });
   return list;
 }
 
@@ -80,11 +98,20 @@ export const reviewerConfirm = {
   describe,
   notes,
   rows,
-  reason: {
-    action: "REJECT",
-    label: "Reason for rejection",
-    placeholder: "What should the performer correct?",
-    requiredMessage: "Enter the reason for rejecting this activity",
-    maxLength: REASON_MAX,
-  },
+  reason: [
+    {
+      action: "REJECT",
+      label: "Reason for rejection",
+      placeholder: "What should the performer correct?",
+      requiredMessage: "Enter the reason for rejecting this activity",
+      maxLength: REASON_MAX,
+    },
+    {
+      action: "ABORT",
+      label: "Reason for aborting",
+      placeholder: "Why is this activity being aborted?",
+      requiredMessage: "Enter the reason for aborting this activity",
+      maxLength: REASON_MAX,
+    },
+  ],
 };

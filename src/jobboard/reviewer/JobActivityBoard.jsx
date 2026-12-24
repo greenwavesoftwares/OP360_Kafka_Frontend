@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ClipboardCheck, List, CalendarDays } from "lucide-react";
 import Toolbar, { DEFAULT_MONTH_FILTER } from "../shared/Toolbar";
 import JobsGrid from "../shared/JobsGrid";
@@ -9,6 +9,10 @@ import ActivitiesPanel, { VIEW_PARAM } from "./ActivitiesPanel";
 import JobFlowDialog from "../shared/JobFlowDialog";
 import { getCustomRange, getMonthRange, getTodayRange, isDateWithinRange, isJobLocked, isLogbookOpenable } from "../shared/formatters";
 import { isReviewerOf } from "./reviewerRules";
+import { fetch_lv_info } from "../shared/logbookInfo";
+import { RETURN_PARAM, createReturnToken, readReturnToken } from "../shared/jobReturnToken";
+import { markLogbookViewed, needsLogbookView, viewLogbookMessage } from "../shared/logbookViewed";
+import { GreenWaveLoaderOverlay } from "../../components/shared/loader/GreenWaveLoader";
 import { ACTION, performActivityAction } from "./activityActions";
 import ConfirmActionDialog from "../shared/ConfirmActionDialog";
 import SnackbarComponent from "../../components/shared/snackbar/customSnackbar";
@@ -36,7 +40,9 @@ import { reviewerRole } from "./role";
 // What a reviewer can do with an activity (the server decides and enforces all of it):
 //   Sent For Approval  ->  Start review (Review Started), Approve (Completed) or Reject (Rejected, with a reason)
 //   Review Started     ->  Approve or Reject
-// The logbook is always opened read-only, and attachments can only be viewed.
+//   not Completed / Aborted  ->  Abort (Aborted, with a reason)
+// Approve and Reject need the logbook (if the activity has one) to have been opened first. The activity's reviewer can
+// edit it while the activity is Sent For Approval; otherwise it opens read-only. Attachments can only be viewed.
 
 /** Bounds for the active date preset; null means "no restriction". */
 function getRangeForPreset({ preset, from, to }) {
@@ -82,10 +88,26 @@ function matchesQuery(job, query) {
 // Which presentation of the jobs is shown. Kept in the URL (?layout=calendar) so it survives opening a job and coming back.
 const LAYOUT_PARAM = "layout";
 
+// Where the logbook form sends the reviewer back to: this page, with an encrypted token that reopens the job
+// (see shared/jobReturnToken.js). The sessionStorage copy covers a return without ?rt=.
+const RETURN_TOKEN_KEY = "jab:reviewerReturnToken";
+
+function safeSession(op, value) {
+  try {
+    if (op === "set") sessionStorage.setItem(RETURN_TOKEN_KEY, value);
+    else if (op === "remove") sessionStorage.removeItem(RETURN_TOKEN_KEY);
+    else return sessionStorage.getItem(RETURN_TOKEN_KEY);
+  } catch (e) {
+    /* storage unavailable */
+  }
+  return null;
+}
+
 const SUCCESS_TEXT = {
   [ACTION.REVIEW_START]: "Review started",
   [ACTION.APPROVE]: "Activity approved",
   [ACTION.REJECT]: "Activity rejected",
+  [ACTION.ABORT]: "Activity aborted",
 };
 
 export default function JobActivityBoard() {
@@ -93,6 +115,11 @@ export default function JobActivityBoard() {
 
   // The open job lives in React state, NOT in the URL, so typing an id into the address bar cannot open a job.
   const [selectedJobId, setSelectedJobId] = useState(null);
+  const [restoring, setRestoring] = useState(
+    () => Boolean(searchParams.get(RETURN_PARAM)) || Boolean(safeSession("get")),
+  );
+  const [loadingBackdrop, setLoadingBackdrop] = useState(false);
+  const navigate = useNavigate();
 
   const selectJob = useCallback(
     (id) => {
@@ -269,7 +296,7 @@ export default function JobActivityBoard() {
       activityStatus: result.activityStatus,
       actualActivityStartTime: result.actualActivityStartTime ?? null,
       actualActivityEndTime: result.actualActivityEndTime ?? null,
-      ...(remarks ? { remarks } : {}), // a rejection replaces the activity's remarks with the reason
+      ...(remarks ? { remarks } : {}), // a rejection / abort replaces the activity's remarks with the reason
     });
     const jobPatch = {
       jobStatus: result.jobStatus,
@@ -281,13 +308,13 @@ export default function JobActivityBoard() {
     patchJob(jobId, jobPatch);
   };
 
-  // Start review / approve / reject. The server validates (only the approver may do this), decides the new status and
+  // Start review / approve / reject / abort. The server validates (only the approver may do this), decides the new status and
   // stamps the times. The screen then follows the reply and the push; only without a live socket is the job refetched.
   const runActivityAction = async (job, activity, action, remarks) => {
     setBusyActivityId(activity.activityId);
     const startedAt = Date.now();
     try {
-      const result = await performActivityAction({ job, activity, action, remarks });
+      const result = await performActivityAction({ job, activity, action, remarks, onMessage: showSnack });
       showSnack(SUCCESS_TEXT[action] ?? "Update Successful", "success");
       applyActionResult(job, activity, startedAt, result, remarks);
       reloadIfNotLive();
@@ -311,7 +338,12 @@ export default function JobActivityBoard() {
       showSnack(`No actions are allowed on a ${job.jobStatus} job`, "error");
       return;
     }
-    // Every review action is confirmed first (a rejection also asks for the reason).
+    // The logbook must have been opened before a decision.
+    if ((action === ACTION.APPROVE || action === ACTION.REJECT) && needsLogbookView("activityreviewer", me, activity, job)) {
+      showSnack(viewLogbookMessage(activity, action === ACTION.APPROVE ? "approving" : "rejecting"), "warning");
+      return;
+    }
+    // Every review action is confirmed first (reject and abort also ask for the reason).
     setPendingAction({ job, activity, action });
   };
 
@@ -346,9 +378,37 @@ export default function JobActivityBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobDetail, selectedJobId]);
 
+  // Back from the logbook form: reopen the job we left from, only for a valid token of this user and tab.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const token = searchParams.get(RETURN_PARAM) || safeSession("get");
+      if (!token) return;
+      const restored = await readReturnToken(token, me);
+      if (cancelled) return; // (StrictMode re-run: keep the stored token for the second pass)
+      safeSession("remove");
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete(RETURN_PARAM);
+          next.delete("job");
+          if (restored?.view) next.set(VIEW_PARAM, restored.view);
+          else next.delete(VIEW_PARAM);
+          return next;
+        },
+        { replace: true },
+      );
+      if (restored) setSelectedJobId(restored.jobId);
+    })().finally(() => !cancelled && setRestoring(false));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // A plain ?job=<id> typed into the URL: drop it (and the view choice that belongs to it).
   useEffect(() => {
-    if (!selectedJobId && (searchParams.has("job") || searchParams.has(VIEW_PARAM))) {
+    if (!restoring && !selectedJobId && (searchParams.has("job") || searchParams.has(VIEW_PARAM))) {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -360,7 +420,7 @@ export default function JobActivityBoard() {
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedJobId, searchParams]);
+  }, [restoring, selectedJobId, searchParams]);
 
   // Manual refresh of the open job's activities; also updates the list data behind the header and cards.
   const handleRefreshActivities = () => {
@@ -373,12 +433,37 @@ export default function JobActivityBoard() {
     selectJob(null); // the cards were kept current by the pushes while the job was open
   };
 
-  // Logbook link click: the reviewer only reads. Every logbook that has something to show opens in the read-only v2
-  // view in a dialog, so there is no redirect to the logbook form.
-  const handleLinkClick = (row) => {
+  // Logbook link click. My activity that is Sent For Approval: the logbook form, so I can correct the entries.
+  // Everything else: the read-only v2 view in a dialog. Either way the logbook counts as viewed.
+  const handleLinkClick = async (row) => {
     if (isJobLocked(selectedJob)) return; // logbook is not available for Rejected / Aborted jobs
     if (!isLogbookOpenable(row)) return; // Not Started: nothing to open yet
-    setLviewTarget({ jobId: row.jobID ?? row.jobId ?? selectedJobId, activityId: row.activityId });
+
+    const editable = isReviewerOf(row, me) && (row.activityStatus || "").trim().toLowerCase() === "sent for approval";
+    if (!editable) {
+      markLogbookViewed("activityreviewer", me, row, selectedJob);
+      setLviewTarget({ jobId: row.jobID ?? row.jobId ?? selectedJobId, activityId: row.activityId });
+      return;
+    }
+
+    setLoadingBackdrop(true);
+    try {
+      const selectedDate = monthFilter.preset === "custom" ? monthFilter.from : "";
+      // location is this page (not /workflow/performer), so Save & Close leaves the activity status alone.
+      const lv_info = await fetch_lv_info(row, selectedJob, { selectedDate, loc: window.location.pathname });
+      const token = await createReturnToken({ jobId: selectedJobId, view: searchParams.get(VIEW_PARAM) || "", userId: me });
+      if (token) safeSession("set", token);
+      markLogbookViewed("activityreviewer", me, row, selectedJob);
+      const path = window.location.pathname;
+      navigate("/workflow/LogbookForm", {
+        state: { ...lv_info, returnTo: token ? `${path}?${RETURN_PARAM}=${encodeURIComponent(token)}` : path },
+      });
+    } catch (e) {
+      console.error("Could not open logbook:", e);
+      showSnack(e.message || "Could not open the logbook", "error");
+    } finally {
+      setLoadingBackdrop(false);
+    }
   };
 
   return (
@@ -406,7 +491,7 @@ export default function JobActivityBoard() {
           )}
         </header>
 
-        {!selectedJobId && (
+        {!selectedJobId && !restoring && (
           <>
             {jobsError && (
               <div className="jab-jobs-grid__empty" role="alert">
@@ -506,6 +591,8 @@ export default function JobActivityBoard() {
           />
         )}
       </div>
+
+      <GreenWaveLoaderOverlay show={loadingBackdrop} caption="Opening logbook" loaderProps={{ size: 160 }} />
 
       <ConfirmActionDialog
         pending={pendingAction}

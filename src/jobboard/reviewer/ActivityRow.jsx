@@ -1,7 +1,7 @@
 import React from "react";
-import { ClipboardCheck, Check, X, MessageSquare, Info, UserCheck, Paperclip } from "lucide-react";
+import { ClipboardCheck, Check, X, MessageSquare, Info, UserCheck, Paperclip, Ban, RotateCcw } from "lucide-react";
 import StatusBadge from "../shared/StatusBadge";
-import { formatDateTime, isLogbookOpenable } from "../shared/formatters";
+import { formatDateTime, isAbortableActivity, isLogbookOpenable, isResettableActivity } from "../shared/formatters";
 import { isInReview } from "./reviewerRules";
 import "../shared/ActivityRow.css";
 import Avatar from "../shared/Avatar";
@@ -15,6 +15,10 @@ import Tooltip from "../shared/Tooltip";
  *   Review Started     ->  Approve, Reject
  *   anything else      ->  "—"
  *
+ * Abort is separate: shown on every activity that is not Completed / Aborted when `canAbort` is set (defaults to
+ * `isReviewer`; the job reviewer page passes it on its own).
+ * Reset (job reviewer page only, `canReset`): shown on a Completed activity, also on a Rejected job.
+ *
  * Shown only to the activity's own reviewer (`isReviewer`). Approve and Reject open a confirmation first (the board
  * handles that); Reject also asks for the reason. `busy` disables the buttons while a request is in flight and
  * `locked` (a Rejected / Aborted job) removes them.
@@ -25,17 +29,19 @@ import Tooltip from "../shared/Tooltip";
  * An attachment is read-only here: the paperclip is only a mark that opens the detail panel, where the file can be
  * viewed or downloaded. A reviewer never adds or replaces files.
  */
-export function ActivityActions({ activity, onAdvance, isReviewer, busy = false, locked = false, labelled = false, onShowDetail }) {
+export function ActivityActions({ activity, onAdvance, isReviewer, canAbort = isReviewer, canReset = false, busy = false, locked = false, labelled = false, onShowDetail }) {
   const s = (activity.activityStatus || "").trim().toLowerCase();
   const canAct = !locked && Boolean(isReviewer) && isInReview(s);
   const canStartReview = canAct && s === "sent for approval";
+  const showAbort = !locked && Boolean(canAbort) && isAbortableActivity(activity);
+  const showReset = Boolean(canReset) && isResettableActivity(activity); // not tied to `locked`: a Rejected job can be reset
   const hasAttachment = Boolean(activity.attachmentName);
   const cls = (tone) => `jab-activity-action jab-activity-action--${tone} ${labelled ? "jab-activity-action--labelled" : ""}`;
 
   // Labelled buttons already say what they do, and a hover tooltip means nothing on a touch screen.
   const tip = (content, el) => (labelled ? el : <Tooltip content={content}>{el}</Tooltip>);
 
-  if (!canAct && !hasAttachment) return <span className="jab-activity-action-none">—</span>;
+  if (!canAct && !showAbort && !showReset && !hasAttachment) return <span className="jab-activity-action-none">—</span>;
 
   return (
     <span className="jab-activity-action-group">
@@ -70,6 +76,22 @@ export function ActivityActions({ activity, onAdvance, isReviewer, busy = false,
           )}
         </>
       )}
+      {showAbort &&
+        tip(
+          "Abort",
+          <button type="button" className={cls("abort")} aria-label="Abort activity" disabled={busy} onClick={() => onAdvance("ABORT")}>
+            <Ban size={labelled ? 15 : 13} />
+            {labelled && <span>Abort</span>}
+          </button>,
+        )}
+      {showReset &&
+        tip(
+          "Reset",
+          <button type="button" className={cls("abort")} aria-label="Reset activity" disabled={busy} onClick={() => onAdvance("RESET")}>
+            <RotateCcw size={labelled ? 15 : 13} />
+            {labelled && <span>Reset</span>}
+          </button>,
+        )}
       {hasAttachment && (
         tip(
           `Attachment: ${activity.attachmentName}`,
@@ -90,7 +112,7 @@ export function ActivityActions({ activity, onAdvance, isReviewer, busy = false,
 
 // One row = one ActivityDetails record belonging to the selected job.
 // `isReviewer` marks a row whose reviewer is the signed-in user, so it can be highlighted in the list.
-export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbookClick, isReviewer, busy = false, locked = false }) {
+export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbookClick, isReviewer, canAbort, canReset, busy = false, locked = false }) {
   return (
     <tr className={`jab-activity-row ${isReviewer ? "jab-activity-row--mine" : ""} ${isReviewer && isInReview(activity.activityStatus) ? "jab-activity-row--awaiting" : ""}`}>
       <td className="jab-activity-row__seq">{String(activity.sequence).padStart(2, "0")}</td>
@@ -153,7 +175,7 @@ export default function ActivityRow({ activity, onAdvance, onShowDetail, onLogbo
       </td>
 
       <td>
-        <ActivityActions activity={activity} isReviewer={isReviewer} busy={busy} locked={locked} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
+        <ActivityActions activity={activity} isReviewer={isReviewer} canAbort={canAbort} canReset={canReset} busy={busy} locked={locked} onShowDetail={onShowDetail} onAdvance={(action) => onAdvance(activity, action)} />
       </td>
 
       <td>

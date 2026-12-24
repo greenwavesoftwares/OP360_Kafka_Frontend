@@ -155,6 +155,8 @@ export default function ActivityFlow({
   connections,
   locked = false,
   attachLocked = false,
+  canAbort = false, // job reviewer: the signed-in user may abort this job's activities
+  canReset = false, // job reviewer: ... and reset its Completed activities
   readOnly = false, // display only: no start/stop/attach, no details or logbook buttons
   showLegend = true, // false when the host renders <FlowLegend /> itself
   busyActivityId = null,
@@ -173,8 +175,8 @@ export default function ActivityFlow({
   const me = useMemo(() => flow.getMe?.() ?? null, [flow]);
 
   const actions = useMemo(
-    () => ({ me, locked, attachLocked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick }),
-    [me, locked, attachLocked, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick],
+    () => ({ me, locked, attachLocked, canAbort, canReset, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick }),
+    [me, locked, attachLocked, canAbort, canReset, readOnly, busyActivityId, onAdvance, onAttachFile, onShowDetail, onLogbookClick],
   );
 
   if (!nodes.length) {

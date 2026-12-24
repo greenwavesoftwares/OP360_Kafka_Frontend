@@ -11,7 +11,7 @@ import ActivityFilterBar, {
   buildActivityFilterOptions,
   applyActivityFilters,
 } from "../shared/ActivityFilterBar";
-import { isJobLocked } from "../shared/formatters";
+import { isAbortableJob, isJobLocked, isResettableJob } from "../shared/formatters";
 import { getActivityStats } from "../shared/jobActivityStats";
 import {
   ActivityListView,
@@ -28,19 +28,19 @@ import "../reviewer/ActivitiesPanel.reviewer.css";
 
 export { VIEW_PARAM };
 
-const noop = () => {};
-
-// The job reviewer's panel: the opened job (header + decision bar) and its activities, READ-ONLY.
-// There are no activity buttons here: the only decision is Approve / Reject on the job (JobDecisionBar).
-// Rows and cards are the activity reviewer's, rendered with isReviewer={false}, which removes every action button
-// and leaves the details, the logbook link and the attachment mark.
+// The job reviewer's panel: the opened job (header + decision bar) and its activities.
+// Approve / Reject / Abort on the job are in JobDecisionBar; the activity buttons are Abort and Reset.
+// Rows and cards are the activity reviewer's, rendered with isReviewer={false} (no approve / reject) and `canAbort`.
 export default function ActivitiesPanel({
   job,
   loading = false,
   error = null,
   canDecide = false, // the signed-in user is the job's approver and the job is Sent For Approval
-  deciding = false, // an approve / reject request is in flight
+  isApprover = false, // the signed-in user is the job's approver (may abort the job and its activities)
+  deciding = false, // a job or activity request is in flight
+  busyActivityId = null, // activity whose abort request is in flight
   onDecide,
+  onActivityAction, // (activity, "ABORT" | "RESET")
   onShowDetail,
   onLogbookClick,
   onBack,
@@ -84,6 +84,8 @@ export default function ActivitiesPanel({
   const hasActivities = activities.length > 0;
   const locked = isJobLocked(job); // Rejected / Aborted: logbook links are off as everywhere else
   const stats = getActivityStats(job);
+  const canAbort = isApprover && isAbortableJob(job);
+  const canReset = isApprover && isResettableJob(job);
   const emptyMessage = !hasActivities
     ? "This job has no activities yet."
     : filteredActivities.length === 0
@@ -135,7 +137,7 @@ export default function ActivitiesPanel({
         </div>
       </div>
 
-      <JobDecisionBar job={job} canDecide={canDecide} busy={deciding} onDecide={onDecide} />
+      <JobDecisionBar job={job} canDecide={canDecide} canAbort={isApprover} busy={deciding} onDecide={onDecide} />
 
       {hasActivities && stats && (
         <div className="jab-activities-panel__mine-banner">
@@ -157,7 +159,10 @@ export default function ActivitiesPanel({
               activities,
               connections: job.connections,
               locked,
-              onAdvance: noop,
+              canAbort,
+              canReset,
+              busyActivityId,
+              onAdvance: onActivityAction,
               onShowDetail,
               onLogbookClick,
             }}
@@ -178,7 +183,10 @@ export default function ActivitiesPanel({
               key={activity.activityId}
               activity={activity}
               isReviewer={false}
-              onAdvance={noop}
+              canAbort={canAbort}
+              canReset={canReset}
+              busy={busyActivityId === activity.activityId}
+              onAdvance={onActivityAction}
               locked={locked}
               onShowDetail={onShowDetail}
               onLogbookClick={onLogbookClick}
@@ -189,7 +197,10 @@ export default function ActivitiesPanel({
               key={activity.activityId}
               activity={activity}
               isReviewer={false}
-              onAdvance={noop}
+              canAbort={canAbort}
+              canReset={canReset}
+              busy={busyActivityId === activity.activityId}
+              onAdvance={onActivityAction}
               locked={locked}
               onShowDetail={onShowDetail}
               onLogbookClick={onLogbookClick}

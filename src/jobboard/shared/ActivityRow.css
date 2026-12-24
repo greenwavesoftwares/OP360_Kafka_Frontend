@@ -220,3 +220,11 @@
 .jab-activity-action--reject:hover:not(:disabled) {
   filter: brightness(0.94);
 }
+.jab-activity-action--abort {
+  color: var(--jab-orange);
+  background: var(--jab-orange-bg);
+  border-color: var(--jab-orange-border);
+}
+.jab-activity-action--abort:hover:not(:disabled) {
+  filter: brightness(0.94);
+}

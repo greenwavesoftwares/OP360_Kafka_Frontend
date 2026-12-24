@@ -7,6 +7,36 @@ export function isJobLocked(job) {
   return s === "rejected" || s === "aborted";
 }
 
+// Abort rules (activity reviewer and job reviewer pages).
+// A job can be aborted while it is not closed; an activity while it is not Completed / Aborted (Rejected still counts
+// as not completed, because its performer could restart it).
+const CLOSED_JOB = ["completed", "approved", "rejected", "aborted"]; // "approved": older job approvals
+const CLOSED_ACTIVITY = ["completed", "aborted"];
+export const isAbortableJob = (job) => Boolean(job) && !CLOSED_JOB.includes((job.jobStatus || "").trim().toLowerCase());
+export const isAbortableActivity = (activity) =>
+  Boolean(activity) && !CLOSED_ACTIVITY.includes((activity.activityStatus || "").trim().toLowerCase());
+
+// Reset rules (job reviewer page): any job except an Aborted one; a single activity only when it is Completed.
+export const isResettableJob = (job) => Boolean(job) && (job.jobStatus || "").trim().toLowerCase() !== "aborted";
+export const isResettableActivity = (activity) => (activity?.activityStatus || "").trim().toLowerCase() === "completed";
+
+/**
+ * The choices of "Reset job": one per sequence number that has something to reset at or after it.
+ * `count` is how many activities go back to Not Started when the job is reset from that sequence.
+ */
+export function resetPoints(activities = []) {
+  const touched = (a) => (a.activityStatus || "").trim().toLowerCase() !== "not started";
+  const numbered = activities.filter((a) => a.sequence != null);
+  return [...new Set(numbered.map((a) => a.sequence))]
+    .sort((a, b) => a - b)
+    .map((sequence) => ({
+      sequence,
+      names: numbered.filter((a) => a.sequence === sequence).map((a) => a.activityName),
+      count: numbered.filter((a) => a.sequence >= sequence && touched(a)).length,
+    }))
+    .filter((p) => p.count > 0);
+}
+
 // The backend refuses attachment changes once the job is closed: Rejected, Aborted, Completed or Sent For Approval.
 // (Wider than isJobLocked, which only blocks start/stop for Rejected / Aborted jobs.)
 export function isAttachmentLocked(job) {

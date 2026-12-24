@@ -2,13 +2,14 @@ import { ClipboardCheck } from "lucide-react";
 import { fetchCurrentUser } from "../shared/currentUser_V2";
 import { jobReviewerConfirm } from "./confirmConfig";
 import { isAwaitingJobReview } from "./jobReviewerRules";
+import { ActivityActions } from "../reviewer/ActivityRow";
 
 /**
  * Everything the shared job-board components need to know about the JOB REVIEWER page.
  * Provided by jobreviewer/JobActivityBoard.jsx through <BoardRoleContext.Provider>.
  * See shared/BoardRoleContext.js for what each field means.
  *
- * Unlike the activity reviewer, the decision is on the job, so nothing here is about "my activities":
+ * Unlike the activity reviewer, the approval is on the job, so nothing here is about "my activities":
  * the colour, counter and attention badge of a job all follow ONE question - is the job Sent For Approval?
  */
 
@@ -21,9 +22,6 @@ function jobTone(job) {
   if (s === "not started") return "neutral";
   return "info";
 }
-
-// The flow popup / flow view shows activities only. A job reviewer never acts on one, so the node has no buttons.
-const NoActions = () => null;
 
 export const jobReviewerRole = {
   id: "jobreviewer",
@@ -44,10 +42,10 @@ export const jobReviewerRole = {
   },
 
   flow: {
-    Actions: NoActions,
+    Actions: ActivityActions, // with isReviewer false, the activity buttons are Abort and Reset
     getMe: fetchCurrentUser,
     nodeState: () => ({ mine: false, awaiting: false, waiting: false, mineTooltip: "" }),
-    actionProps: () => ({}),
+    actionProps: (activity, mine, ctx) => ({ isReviewer: false, canAbort: Boolean(ctx?.canAbort), canReset: Boolean(ctx?.canReset) }),
   },
 
   confirm: jobReviewerConfirm,

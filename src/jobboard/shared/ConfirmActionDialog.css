@@ -211,3 +211,15 @@
 .jab-confirm__reason textarea:focus { outline: none; border-color: var(--jab-primary); box-shadow: var(--jab-ring); }
 .jab-confirm__reason textarea[aria-invalid="true"] { border-color: var(--jab-danger); }
 .jab-confirm__error { margin: 0; font-size: 12px; color: var(--jab-danger); }
+.jab-confirm__reason select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--jab-text-primary);
+  background: var(--jab-surface);
+  border: 1px solid var(--jab-border-strong);
+  border-radius: var(--jab-radius-sm);
+}
+.jab-confirm__reason select:focus { outline: none; border-color: var(--jab-primary); box-shadow: var(--jab-ring); }

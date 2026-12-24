@@ -8,8 +8,8 @@ import JobsCalendar from "../shared/JobsCalendar";
 import ActivitiesPanel, { VIEW_PARAM } from "./ActivitiesPanel";
 import JobFlowDialog from "../shared/JobFlowDialog";
 import { getCustomRange, getMonthRange, getTodayRange, isDateWithinRange, isJobLocked, isLogbookOpenable } from "../shared/formatters";
-import { canDecideJob, isAwaitingJobReview } from "./jobReviewerRules";
-import { ACTION, performJobAction } from "./jobActions";
+import { canDecideJob, isAwaitingJobReview, isJobApproverOf } from "./jobReviewerRules";
+import { ACTION, performActivityAbort, performJobAction, performReset } from "./jobActions";
 import ConfirmActionDialog from "../shared/ConfirmActionDialog";
 import SnackbarComponent from "../../components/shared/snackbar/customSnackbar";
 import "../shared/tokens.css";
@@ -31,12 +31,14 @@ import { useSelfJobs } from "./useSelfJobs";
 //
 // Behavior: on load, only job metadata (JobsGrid, cards) is visible: the jobs whose approver is the signed-in user.
 // Clicking a card selects it, which fetches that job (GET /jobs/{jobId}) and swaps the grid out for ActivitiesPanel,
-// where the activities are READ-ONLY and the job carries the decision bar. "Back to jobs" clears the selection.
+// where the job carries the decision bar and each unfinished activity can be aborted. "Back to jobs" clears the selection.
 // The "info" icon on any card/row opens the full-field DetailPanel independently of that selection.
 //
 // What a job reviewer can do (the server decides and enforces all of it):
 //   job Sent For Approval  ->  Approve (Completed) or Reject (Rejected, with a reason)
-// There is no activity action on this page. The logbook is opened read-only and attachments can only be viewed.
+//   job not closed         ->  Abort the job, or one of its unfinished activities (Aborted, with a reason)
+//   job not Aborted        ->  Reset one Completed activity, or everything from a sequence on (Not Started)
+// The logbook is opened read-only and attachments can only be viewed.
 
 /** Bounds for the active date preset; null means "no restriction". */
 function getRangeForPreset({ preset, from, to }) {
@@ -83,6 +85,7 @@ const LAYOUT_PARAM = "layout";
 const SUCCESS_TEXT = {
   [ACTION.APPROVE]: "Job approved",
   [ACTION.REJECT]: "Job rejected",
+  [ACTION.ABORT]: "Job aborted",
 };
 
 export default function JobActivityBoard() {
@@ -157,7 +160,8 @@ export default function JobActivityBoard() {
   const [flowJob, setFlowJob] = useState(null); // job whose read-only flow popup is open
   const closeFlow = useCallback(() => setFlowJob(null), []); // stable: the popup's effect depends on it
   const [busyJobId, setBusyJobId] = useState(null); // job with a decision request in flight
-  const [pendingAction, setPendingAction] = useState(null); // { job, action } waiting for confirmation
+  const [busyActivityId, setBusyActivityId] = useState(null); // activity with an abort request in flight
+  const [pendingAction, setPendingAction] = useState(null); // { job, activity?, action } waiting for confirmation
   const [lviewTarget, setLviewTarget] = useState(null); // { jobId, activityId } whose read-only v2 logbook view is open
   const [snack, setSnack] = useState({ open: false, dialog: "", severity: "success" });
 
@@ -196,6 +200,7 @@ export default function JobActivityBoard() {
     refreshing: detailRefreshing,
     reload: reloadJobDetail,
     applyPushed: applyPushedDetail,
+    patchActivity,
     patchJobDetail,
   } = useJobDetail(jobReviewerRole.source, selectedJobId);
 
@@ -295,7 +300,7 @@ export default function JobActivityBoard() {
       actualJobStartTime: result.actualJobStartTime ?? null,
       actualJobEndTime: result.actualJobEndTime ?? null,
       reviewerIntimationTime: result.reviewerIntimationTime ?? null,
-      ...(remarks ? { remarks } : {}), // a rejection stores the reason as the job's remarks
+      ...(remarks ? { remarks } : {}), // reject / abort store the reason as the job's remarks
     };
     patchJobDetail(jobPatch);
     patchJob(job.jobID, jobPatch);
@@ -325,26 +330,83 @@ export default function JobActivityBoard() {
     }
   };
 
+  // Abort one activity: same flow as the job decision, patching the activity as well as the job it rolls up to.
+  const runActivityAbort = async (job, activity, remarks) => {
+    setBusyActivityId(activity.activityId);
+    const startedAt = Date.now();
+    try {
+      const result = await performActivityAbort({ job, activity, remarks });
+      showSnack("Activity aborted", "success");
+      const seen = lastPush.current.get(job.jobID);
+      if (!seen || seen.received < startedAt) {
+        patchActivity(activity.activityId, {
+          activityStatus: result.activityStatus,
+          actualActivityStartTime: result.actualActivityStartTime ?? null,
+          actualActivityEndTime: result.actualActivityEndTime ?? null,
+          remarks: remarks,
+        });
+        applyActionResult(job, startedAt, result);
+      }
+      reloadIfNotLive();
+    } catch (e) {
+      if (e.queued) {
+        showSnack(e.message, "info");
+        setTimeout(reloadIfNotLive, 2000);
+      } else {
+        showSnack(e.message || "Error", "error");
+        reloadIfNotLive();
+      }
+    } finally {
+      setBusyActivityId(null);
+    }
+  };
+
+  const handleActivityAction = (activity, action) => {
+    if (!selectedJob) return;
+    setPendingAction({ job: selectedJob, activity, action });
+  };
+
+  // Reset changes several rows and clears times, so the job is simply read again (also when the socket is live).
+  const runReset = async (job, activity, fromSequence, remarks) => {
+    if (activity) setBusyActivityId(activity.activityId);
+    else setBusyJobId(job.jobID);
+    try {
+      await performReset({ job, activity, fromSequence, remarks });
+      showSnack(activity ? "Activity reset" : "Job reset", "success");
+      reloadJobDetail();
+      reloadJobs();
+    } catch (e) {
+      showSnack(e.message || "Error", e.queued ? "info" : "error");
+      setTimeout(reloadIfNotLive, e.queued ? 2000 : 0);
+    } finally {
+      setBusyActivityId(null);
+      setBusyJobId(null);
+    }
+  };
+
   const handleDecideJob = (action) => {
     if (!selectedJob) return;
     // Rejected / Aborted jobs are view-only.
-    if (isJobLocked(selectedJob)) {
+    if (action !== ACTION.RESET && isJobLocked(selectedJob)) {
       showSnack(`No actions are allowed on a ${selectedJob.jobStatus} job`, "error");
       return;
     }
-    // Every decision is confirmed first (a rejection also asks for the reason).
+    // Every decision is confirmed first (reject and abort also ask for the reason).
     setPendingAction({ job: selectedJob, action });
   };
 
-  const handleConfirmAction = async (remarks) => {
-    if (!pendingAction || busyJobId) return;
-    const { job, action } = pendingAction;
-    await runJobAction(job, action, remarks); // dialog stays open (busy) until the request settles
+  const handleConfirmAction = async (remarks, choice) => {
+    if (!pendingAction || busyJobId || busyActivityId) return;
+    const { job, activity, action } = pendingAction;
+    // The dialog stays open (busy) until the request settles.
+    if (action === ACTION.RESET) await runReset(job, activity, choice, remarks);
+    else if (activity) await runActivityAbort(job, activity, remarks);
+    else await runJobAction(job, action, remarks);
     setPendingAction(null);
   };
 
   const handleCancelAction = () => {
-    if (!busyJobId) setPendingAction(null);
+    if (!busyJobId && !busyActivityId) setPendingAction(null);
   };
 
   // A plain ?job=<id> typed into the URL: drop it (and the view choice that belongs to it).
@@ -520,8 +582,11 @@ export default function JobActivityBoard() {
               loading={detailLoading}
               error={detailError}
               canDecide={Boolean(selectedJob) && canDecideJob(selectedJob, me)}
-              deciding={busyJobId === selectedJobId}
+              isApprover={isJobApproverOf(selectedJob, me)}
+              deciding={busyJobId === selectedJobId || Boolean(busyActivityId)}
+              busyActivityId={busyActivityId}
               onDecide={handleDecideJob}
+              onActivityAction={handleActivityAction}
               onShowDetail={(activity) => setDetail({ kind: "activity", item: activity })}
               onLogbookClick={handleLinkClick}
               onBack={closeJob}
@@ -533,7 +598,7 @@ export default function JobActivityBoard() {
 
         <ConfirmActionDialog
           pending={pendingAction}
-          busy={Boolean(pendingAction) && busyJobId === pendingAction.job.jobID}
+          busy={Boolean(pendingAction) && (pendingAction.activity ? busyActivityId === pendingAction.activity.activityId : busyJobId === pendingAction.job.jobID)}
           onConfirm={handleConfirmAction}
           onCancel={handleCancelAction}
         />

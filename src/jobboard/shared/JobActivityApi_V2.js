@@ -180,18 +180,37 @@ export async function updateActivityStatus({ tenantId, jobId, activityId, action
 
 /**
  * PUT /jobactivity/{tenantId}/jobs/{jobId}/status
- * The job reviewer's decision on a job that is Sent For Approval. The server checks that the caller is the job's
+ * The job reviewer's decision on a job: APPROVE / REJECT when it is Sent For Approval, ABORT while it is not closed.
+ * The server checks that the caller is the job's
  * approver, decides the new job status and stamps the times; the client never sends them.
- * @param {"APPROVE"|"REJECT"} params.action
- * @param {string} [params.remarks]  the reason; required for REJECT
+ * @param {"APPROVE"|"REJECT"|"ABORT"} params.action
+ * @param {string} [params.remarks]  the reason; required for REJECT and ABORT
+ * @param {"Completed"} [params.jobStatus]  sent with APPROVE
  * @returns {Promise<Object>} { jobId, jobStatus, actualJobStartTime, actualJobEndTime, reviewerIntimationTime }
  * A refused decision (wrong state, not your job) rejects with the server's message.
  */
-export async function updateJobStatus({ tenantId, jobId, action, userId, groups, remarks }) {
+export async function updateJobStatus({ tenantId, jobId, action, userId, groups, remarks, jobStatus }) {
   try {
     const { data } = await client.put(
       `/jobactivity/${encodeURIComponent(tenantId)}/jobs/${encodeURIComponent(jobId)}/status`,
-      { action, userId, groups: groups || [], remarks }
+      { action, userId, groups: groups || [], remarks, jobStatus }
+    );
+    return data;
+  } catch (error) {
+    throw toError(error);
+  }
+}
+
+/**
+ * PUT /jobactivity/{tenantId}/jobs/{jobId}/reset (job approver only). Give `activityId` (one Completed activity) or
+ * `fromSequence` (every activity from that sequence on); `remarks` is the reason and is required.
+ * @returns {Promise<Object>} { jobId, jobStatus, activityIds }
+ */
+export async function resetJob({ tenantId, jobId, userId, activityId, fromSequence, remarks }) {
+  try {
+    const { data } = await client.put(
+      `/jobactivity/${encodeURIComponent(tenantId)}/jobs/${encodeURIComponent(jobId)}/reset`,
+      { userId, activityId, fromSequence, remarks }
     );
     return data;
   } catch (error) {

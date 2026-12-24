@@ -46,11 +46,15 @@ The parts of the panel that were identical (back/refresh buttons, List|Flow swit
 ## Job reviewer (`jobreviewer/`)
 
 Decides on the **job**, not on its activities. Lists the jobs whose approver is the signed-in user; the open job shows its
-activities read-only and a decision bar: **Approve** (Sent For Approval -> Completed) or **Reject** (-> Rejected, reason required).
+activities and a decision bar: **Approve** (Sent For Approval -> Completed) or **Reject** (-> Rejected, reason required).
+The job's approver can also **Abort** a job that is not Completed / Rejected / Aborted, or any activity in it that is not
+Completed / Aborted (reason required). On the activity reviewer page, a reviewer can abort the activities they review.
+The job's approver can **Reset** one Completed activity, or the job from a sequence number on (those activities go back to
+Not Started and the job reopens). Not available on an Aborted job. Saved logbook entries and attachments are kept.
 It reuses the shared Toolbar, JobsGrid / JobCard, JobsCalendar, JobFlowDialog, ActivityFlow, ConfirmActionDialog, DetailPanel,
 ActivitiesPanelParts and the live-update hook; only the role (`role.js`), the dialog wording (`confirmConfig.js`) and the
 board differ. Route it to `jobboard/jobreviewer/JobActivityBoard`. Its activity rows/cards are the activity reviewer's, rendered
-with `isReviewer={false}` (no buttons), so `jobreviewer/` imports from `reviewer/ActivityRow`, `reviewer/ActivityCard`.
+with `isReviewer={false}` (Abort is the only action), so `jobreviewer/` imports from `reviewer/ActivityRow`, `reviewer/ActivityCard`.
 
 Backend it expects (add or map to what you have; the calls live in `shared/JobActivityApi_V2.js`):
 
@@ -58,7 +62,9 @@ Backend it expects (add or map to what you have; the calls live in `shared/JobAc
 |---|---|
 | `GET /jobactivity/jobreviewer/jobs` | jobs where the user is the job approver |
 | `GET /jobactivity/jobs/{jobId}/jobreviewer` | job + activities (same endpoint as the other pages, new `source`) |
-| `PUT /jobactivity/{tenantId}/jobs/{jobId}/status` `{action: APPROVE\|REJECT, userId, groups, remarks}` | the decision; the server checks the approver and stamps the times |
+| `PUT /jobactivity/{tenantId}/jobs/{jobId}/status` `{action: APPROVE\|REJECT\|ABORT, userId, groups, remarks, jobStatus}` (`jobStatus: "Completed"` on APPROVE only) | the decision or abort; the server checks the approver and stamps the times |
+| `PUT /jobactivity/{tenantId}/jobs/{jobId}/activities/{activityId}/status` `{action: ABORT, ...}` | abort one activity; the server must allow the activity's approver and the job's approver |
+| `PUT /jobactivity/{tenantId}/jobs/{jobId}/reset` `{userId, remarks, activityId \| fromSequence}` | reset; job approver only |
 | websocket `view=jobreviewer` | live pushes of the user's jobs |
 
 Small backward-compatible changes in `shared/` for this page: `ConfirmActionDialog` accepts a decision with no activity
@@ -69,3 +75,12 @@ Small backward-compatible changes in `shared/` for this page: `ConfirmActionDial
 `Assigned jobs | Self jobs` on the job reviewer page. Self jobs (`?jobs=self`) are reviewed row by row: Start review, then
 Approve or Reject (reason required). It calls v4 through `getPendingSelfJobs` and `reviewSelfJob`
 in `shared/JobActivityApi_V2.js`, and uses the app's `SelfJobCreation/SelfJobHelper` to open the logbook.
+
+## Logbook must be viewed (performer, activity reviewer)
+
+- An activity with a logbook cannot be completed (performer), approved or rejected (activity reviewer) until that user has
+  opened the logbook for the current run of the activity (`shared/logbookViewed.js`, kept per browser tab).
+- The activity's reviewer opens a **Sent For Approval** logbook in the logbook form (editable) and returns to the same job.
+  Other statuses open read-only.
+- This is checked in the browser only; the server does not record or enforce it.
+- `logbookInfo.js`, `jobReturnToken.js` and `unsavedTransaction_V2.jsx` moved from `performer/` to `shared/`.

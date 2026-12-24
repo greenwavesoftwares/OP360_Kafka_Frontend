@@ -2,7 +2,7 @@ import React from "react";
 import { MessageSquare, Info, ClipboardCheck, UserCheck } from "lucide-react";
 import StatusBadge from "../shared/StatusBadge";
 import { ActivityActions } from "./ActivityRow";
-import { formatDateTime, isLogbookOpenable } from "../shared/formatters";
+import { formatDateTime, isAbortableActivity, isLogbookOpenable, isResettableActivity } from "../shared/formatters";
 import { isInReview } from "./reviewerRules";
 import "./ActivityCard.css";
 import Avatar from "../shared/Avatar";
@@ -13,14 +13,14 @@ import Avatar from "../shared/Avatar";
 // -> the buttons. The details are a label/value list so long e-mail addresses truncate instead of pushing the card
 // wider, and the action buttons are full-width thumb targets. Hover tooltips are not used here (they do nothing on
 // touch); everything they used to carry is visible text.
-export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogbookClick, isReviewer, busy = false, locked = false }) {
+export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogbookClick, isReviewer, canAbort = isReviewer, canReset = false, busy = false, locked = false }) {
   const performerName = activity.groupOrDeptName?.length > 0 ? activity.groupOrDeptName : activity.performer;
   const performerType = activity.groupOrDeptName?.length > 0 ? "Group" : "Individual";
 
   const awaiting = Boolean(isReviewer) && isInReview(activity.activityStatus);
   const hasActual = Boolean(activity.actualActivityStartTime || activity.actualActivityEndTime);
-  // The footer only exists when there is something to press (approve / reject, or an attachment to open).
-  const showFooter = (!locked && awaiting) || Boolean(activity.attachmentName);
+  // The footer only exists when there is something to press (approve / reject / abort, or an attachment to open).
+  const showFooter = (!locked && (awaiting || (canAbort && isAbortableActivity(activity)))) || (canReset && isResettableActivity(activity)) || Boolean(activity.attachmentName);
   const logbookOpenable = activity.logbook && !locked && isLogbookOpenable(activity);
 
   const cls = ["jab-activity-card", isReviewer && "jab-activity-card--mine", awaiting && "jab-activity-card--awaiting"]
@@ -134,6 +134,8 @@ export default function ActivityCard({ activity, onAdvance, onShowDetail, onLogb
           <ActivityActions
             activity={activity}
             isReviewer={isReviewer}
+            canAbort={canAbort}
+            canReset={canReset}
             busy={busy}
             locked={locked}
             labelled

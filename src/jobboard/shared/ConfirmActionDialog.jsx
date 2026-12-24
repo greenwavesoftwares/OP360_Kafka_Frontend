@@ -16,14 +16,17 @@ import "./ConfirmActionDialog.css";
  *   rows(activity, action)     -> [{ key, label, value }]          the label / value grid in the summary
  *   subject(item, job)         -> { seq, name, sub, status }       optional: what the summary header shows. Default is the
  *                                 activity (sequence, name, job name, status); `seq: null` hides the number badge
- *   reason                     -> null, or { action, label, placeholder, requiredMessage, maxLength }
+ *   reason                     -> null, or { action, label, placeholder, requiredMessage, maxLength }, or a list of those
  *                                 asks for a text before that action is confirmed (the reviewer's rejection reason)
+ *
+ *   choice(item, action)       -> optional: null, or { label, options: [{ value, label }] } shown as a drop-down; the
+ *                                 chosen value is the 3rd argument of describe() and the 2nd of onConfirm()
  *
  * Props
  *  - pending  { job, activity?, action } | null  what is waiting for confirmation (null = closed). A job-level
  *                                                decision (job reviewer) has no `activity`: the job itself is the subject.
  *  - busy     boolean                            request in flight: buttons lock, spinner shows
- *  - onConfirm (remarks?: string) => void        remarks is only passed when the role's `reason` applies
+ *  - onConfirm (remarks?: string, choice?) => void        remarks is only passed when the role's `reason` applies
  *  - onCancel  () => void
  */
 export default function ConfirmActionDialog({ pending, busy = false, onConfirm, onCancel }) {
@@ -33,16 +36,19 @@ export default function ConfirmActionDialog({ pending, busy = false, onConfirm, 
   const dialogRef = useRef(null);
   const open = Boolean(pending);
 
-  const reasonConfig = config.reason && pending?.action === config.reason.action ? config.reason : null;
+  // `reason` is one entry or a list of them (one per action that needs a text).
+  const reasonConfig = [].concat(config.reason ?? []).find((r) => r.action === pending?.action) ?? null;
   const needsReason = Boolean(reasonConfig);
 
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
+  const [picked, setPicked] = useState(0); // index into the choice options
 
   // A fresh dialog never shows the reason (or the error) of the previous one.
   useEffect(() => {
     setReason("");
     setReasonError("");
+    setPicked(0);
   }, [pending]);
 
   // Focus the reason box (when one is asked for) or the confirm button on open, close on Escape, keep Tab inside the dialog.
@@ -56,7 +62,7 @@ export default function ConfirmActionDialog({ pending, busy = false, onConfirm, 
         e.stopPropagation();
         onCancel();
       } else if (e.key === "Tab" && dialogRef.current) {
-        const items = dialogRef.current.querySelectorAll("button:not([disabled]), textarea:not([disabled])");
+        const items = dialogRef.current.querySelectorAll("button:not([disabled]), textarea:not([disabled]), select:not([disabled])");
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
@@ -80,7 +86,9 @@ export default function ConfirmActionDialog({ pending, busy = false, onConfirm, 
 
   const { job, action } = pending;
   const item = pending.activity ?? job; // activity-level decision, or the job itself for the job reviewer
-  const d = config.describe(item, action);
+  const choiceConfig = config.choice?.(item, action) ?? null;
+  const choiceValue = choiceConfig?.options[picked]?.value;
+  const d = config.describe(item, action, choiceValue);
   const notes = config.notes(item, action);
   const rows = config.rows(item, action);
   const subject = config.subject
@@ -98,7 +106,7 @@ export default function ConfirmActionDialog({ pending, busy = false, onConfirm, 
       reasonRef.current?.focus();
       return;
     }
-    onConfirm(needsReason ? reason.trim() : undefined);
+    onConfirm(needsReason ? reason.trim() : undefined, choiceValue);
   };
 
   return ReactDOM.createPortal(
@@ -149,6 +157,19 @@ export default function ConfirmActionDialog({ pending, busy = false, onConfirm, 
             <StatusBadge status={d.nextStatus} />
           </div>
         </div>
+
+        {choiceConfig && (
+          <div className="jab-confirm__reason">
+            <label htmlFor="jab-confirm-choice">{choiceConfig.label}</label>
+            <select id="jab-confirm-choice" value={picked} disabled={busy} onChange={(e) => setPicked(Number(e.target.value))}>
+              {choiceConfig.options.map((o, i) => (
+                <option key={o.value} value={i}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {needsReason && (
           <div className="jab-confirm__reason">

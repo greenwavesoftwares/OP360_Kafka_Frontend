@@ -16,8 +16,9 @@ import { useJobs } from "./usePerformerData";
 import { BoardRoleContext } from "../shared/BoardRoleContext";
 import { performerRole } from "./role";
 import useJobEvents from "../shared/useJobEvents";
-import { RETURN_PARAM, createReturnToken, readReturnToken } from "./jobReturnToken";
-import { fetch_lv_info } from "./logbookInfo";
+import { RETURN_PARAM, createReturnToken, readReturnToken } from "../shared/jobReturnToken";
+import { fetch_lv_info } from "../shared/logbookInfo";
+import { clearLogbookViewed, markLogbookViewed, needsLogbookView, viewLogbookMessage } from "../shared/logbookViewed";
 import { ACTION, performActivityAction } from "./activityActions";
 import { uploadAttachment } from "../shared/AttachmentApi_V2";
 import { fetchCurrentUser } from "../shared/currentUser_V2";
@@ -310,6 +311,8 @@ export default function JobActivityBoard() {
     const startedAt = Date.now();
     try {
       const result = await performActivityAction({ job, activity, action, onMessage: showSnack });
+      // A new run (start / restart): the logbook has to be opened again before it can be completed.
+      if (action === ACTION.START) clearLogbookViewed("performer", fetchCurrentUser(), activity, job);
       showSnack("Update Successful", "success");
       applyActionResult(job, activity, startedAt, result);
       reloadIfNotLive();
@@ -366,6 +369,11 @@ export default function JobActivityBoard() {
     // Blocked by sequence (previous activities not finished): tell the user instead of calling the API.
     if (action === ACTION.START && !activity.enableActivityPerformance) {
       setBlockedStart({ job, activity }); // shows which earlier activities must finish first
+      return;
+    }
+    // The logbook must have been opened before the activity can be completed.
+    if (action === ACTION.STOP && needsLogbookView("performer", fetchCurrentUser(), activity, job)) {
+      showSnack(viewLogbookMessage(activity, "completing"), "warning");
       return;
     }
     // Every start / restart / complete is confirmed first.
@@ -497,11 +505,13 @@ export default function JobActivityBoard() {
         userId: fetchCurrentUser(),
       });
       if (token) safeSession("set", token);
+      markLogbookViewed("performer", fetchCurrentUser(), row, selectedJob);
       navigate("/workflow/LogbookForm", {
         state: { ...lv_info, returnTo: token ? `${PERFORMER_PATH}?${RETURN_PARAM}=${encodeURIComponent(token)}` : PERFORMER_PATH },
       }); // navigate to the logbook page
     } catch (e) {
       console.error("Could not open logbook:", e);
+      showSnack(e.message || "Could not open the logbook", "error");
     } finally {
       setLoadingBackdrop(false);
     }

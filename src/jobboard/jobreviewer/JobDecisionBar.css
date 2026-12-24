@@ -58,10 +58,23 @@
   border-color: var(--jab-danger-border);
 }
 
+.jab-job-decision__btn--abort {
+  color: var(--jab-orange);
+  background: var(--jab-orange-bg);
+  border-color: var(--jab-orange-border);
+}
+.jab-job-decision__buttons--end { margin-left: auto; }
+
 /* Phones: stacked, full-width thumb targets. */
 @media (max-width: 640px) {
   .jab-job-decision { flex-wrap: wrap; padding: 12px; }
   .jab-job-decision__text { flex: 1 1 calc(100% - 50px); }
   .jab-job-decision__buttons { flex: 1 1 100%; }
   .jab-job-decision__btn { flex: 1; height: 44px; font-size: 14px; }
+}
+
+/* Four buttons do not fit side by side on a phone. */
+@media (max-width: 640px) {
+  .jab-job-decision__buttons { flex-wrap: wrap; }
+  .jab-job-decision__btn { flex: 1 1 40%; }
 }
