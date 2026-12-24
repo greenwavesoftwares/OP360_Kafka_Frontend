@@ -23,7 +23,6 @@ export default function ActivityCard({ activity, onAdvance, onAttachFile, onShow
         <div className="jab-activity-card__title-block">
           <div className="jab-activity-card__name">
             {activity.activityName}
-            {activity.remarks && <MessageSquare size={12} className="jab-activity-card__remark-icon" />}
           </div>
         </div>
         <Tooltip content="View activity details">
@@ -44,6 +43,13 @@ export default function ActivityCard({ activity, onAdvance, onAttachFile, onShow
           </Tooltip>
         )}
       </div>
+
+      {activity.remarks && (
+        <p className="jab-activity-card__remarks">
+          <MessageSquare size={13} />
+          <span>{activity.remarks}</span>
+        </p>
+      )}
 
       <div className="jab-activity-card__people">
         <Tooltip content={`Performer: ${performerName || "Unassigned"}`}>

@@ -198,3 +198,22 @@
 }
 
 .jab-activity-card { border-radius: 6px; padding: 12px; box-shadow: none; }
+
+/* Remarks as text: phones have no hover for the tooltip. */
+.jab-activity-card__remarks {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--jab-text-secondary);
+}
+.jab-activity-card__remarks svg { flex: none; margin-top: 2px; color: var(--jab-text-faint); }
+.jab-activity-card__remarks span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

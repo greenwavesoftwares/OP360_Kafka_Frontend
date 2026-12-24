@@ -98,7 +98,11 @@ export default function ActivityRow({ activity, onAdvance, onAttachFile, onShowD
       <td>
         <div className="jab-activity-row__name">
           {activity.activityName}
-          {activity.remarks && <MessageSquare size={12} className="jab-activity-row__remark-icon" />}
+          {activity.remarks && (
+            <Tooltip content={activity.remarks}>
+              <MessageSquare size={12} className="jab-activity-row__remark-icon" />
+            </Tooltip>
+          )}
         </div>
       </td>
 

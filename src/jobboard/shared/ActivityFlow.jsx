@@ -52,7 +52,14 @@ const ActivityNode = memo(function ActivityNode({ data }) {
         <span className="jab-flow-node__seq">{String(activity.sequence ?? "").padStart(2, "0")}</span>
         <span className="jab-flow-node__name" title={activity.activityName}>
           {activity.activityName}
-          {activity.remarks && <MessageSquare size={11} className="jab-flow-node__remark" />}
+          {activity.remarks && (
+            <Tooltip content={activity.remarks}>
+              {/* title="" stops the name's native tooltip from covering this one */}
+              <span title="">
+                <MessageSquare size={11} className="jab-flow-node__remark" />
+              </span>
+            </Tooltip>
+          )}
         </span>
         {!ctx?.readOnly && (
           <Tooltip content="View activity details">
