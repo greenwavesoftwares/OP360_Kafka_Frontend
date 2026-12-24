@@ -6,7 +6,8 @@ import {
   ButtonGroup,
   Chip, // Importing Chip component for displaying small information or tags.
   CircularProgress, // Importing CircularProgress component for showing loading indicators.
-  Divider, Fab, // Importing Divider component for adding visual breaks between sections.
+  Divider,
+  Fab, // Importing Divider component for adding visual breaks between sections.
   Grid, // Importing Grid component for grid-based layouts.
   IconButton, // Importing IconButton component for clickable icons.
   TextField, // Importing TextField component for input fields.
@@ -66,7 +67,7 @@ import {
   getAllTaskByTenantId, // Function to get all tasks based on tenant ID.
   handleSaveActivityConnections, // Function to save activity connections.
   handleSaveTask, // Function to save a task.
-} from "../Task/TaskAPI" // Importing task-related API functions from the TaskAPI module.
+} from "../Task/TaskAPI"; // Importing task-related API functions from the TaskAPI module.
 
 import "../Task/taskCreation.css"; // Importing a CSS file for task creation component styling.
 // import TaskMaster from "./TaskMasterTest"; // Importing TaskMaster component from the TaskMasterTest module.
@@ -77,7 +78,13 @@ import { Fieldset } from "primereact/fieldset"; // Importing Fieldset component 
 import "primereact/resources/primereact.min.css"; // Importing PrimeReact's base CSS file.
 import "primereact/resources/themes/saga-blue/theme.css"; // Importing Saga Blue theme for PrimeReact components.
 
-import { calculateTotalDuration, createJobDetails, fetchCurrentActivityList, formatDatetime, generateToMailUsers } from "../JobAssign/helper"; // Importing a helper function to calculate the total duration for job assignments.
+import {
+  calculateTotalDuration,
+  createJobDetails,
+  fetchCurrentActivityList,
+  formatDatetime,
+  generateToMailUsers,
+} from "../JobAssign/helper"; // Importing a helper function to calculate the total duration for job assignments.
 
 import {
   // Importing functions to fetch user and group details.
@@ -97,9 +104,14 @@ import { SelectButton } from "primereact/selectbutton";
 import UserValueTemplate from "../JobAssign/UserValueTemplate";
 import { Calendar } from "primereact/calendar";
 import dayjs from "dayjs";
-import { LoadingOutlined } from '@ant-design/icons';
+import { LoadingOutlined } from "@ant-design/icons";
 import { getCurrentUser } from "../UserModuleUpdated/helper";
-import { geAllAdhocJobsByAssignerAndTenant, geAllAdhocJobsByTenant, geAllJobsByTenant, sendEmail } from "../JobAssign/JobAssignAPI";
+import {
+  geAllAdhocJobsByAssignerAndTenant,
+  geAllAdhocJobsByTenant,
+  geAllJobsByTenant,
+  sendEmail,
+} from "../JobAssign/JobAssignAPI";
 import CustomNode from "../Task/CustomNode";
 import { updateJobAndActivity } from "../JobPerformer/JobPerformerAPI";
 import EmailJobAssign from "../Email Template/EmailJobAssign";
@@ -108,196 +120,206 @@ import EmailJobAssign from "../Email Template/EmailJobAssign";
 import ReactDOMServer from "react-dom/server";
 
 export default function TaskCreationForAdhoc() {
- const stepperRef = useRef(null); // Declares a ref for the stepper component.
-   const [dlgVisible, setDlgVisible] = useState(false); // State for controlling visibility of a dialog.
-   const [assetDlg, setAssetDlg] = useState(false); // State for controlling visibility of an asset dialog.
-   const [buttonShow, setButtonShow] = useState(true); // State to show or hide buttons.
-   const [checked, setChecked] = useState(false); // State to manage checkbox checked status.
-   const [isTaskNameMatched, setIsTaskNameMatched] = useState(false); // State to check if task name matches.
-   const [selectedNode, setSelectedNode] = useState(null); // State to store the selected node from a flow diagram or tree.
-   const [taskName, setTaskName] = useState(""); // State to store the task name input by the user.
-   const [activityName, setActivityName] = useState(""); // State to store the activity name input by the user.
-   const [updatedActivityName, setUpdatedActivityName] = useState(""); // State to store the updated activity name.
-   const [activityAbbr, setActivityAbbr] = useState(""); // State to store the abbreviation for an activity.
-   const [description, setDescription] = useState(""); // State to store the description of the task or activity.
-   const [selectedReviwer, setSelectedReviwer] = useState(""); // State to store the selected reviewer.
-   const [selectedAssetGroup, setSelectedAssetGroup] = useState(""); // State to store the selected asset group.
-   const [snackbarText, setSnackbarText] = useState("Data saved !"); // State to set the text for a snackbar notification.
-   const [snackbarSeverity, setsnackbarSeverity] = useState("success"); // State to set the severity (type) of snackbar notification (e.g., success, error).
-   const [snackbarOpen, setSnackbarOpen] = useState(false); // State to control whether the snackbar is open or closed.
-   const [minutes, setMinutes] = useState(0); // State to store the input minutes value.
-   const [hours, setHours] = useState(0); // State to store the input hours value.
-   const [buffer, setBuffer] = useState(0); // State to store buffer time for the task or activity.
-   const [enforceStartDuration, setEnforceStartDuration] = useState(0); // State to store buffer time for the task or activity.
-   const [taskTotalDuration, setTaskTotalDuration] = useState(0); // State to store the total calculated duration of the task.
-   const [assetGroups, setAssetGroups] = useState([]); // State to store the list of asset groups.
-   const [taskList, setTaskList] = useState([]); // State to store the list of tasks.
-   const [logbookOptions, setLogbookOptions] = useState([]); // State to store logbook options for dropdowns or selectors.
-   const [allActiveLogbooks, setAllActiveLogbooks] = useState([]); // State to store all active logbooks.
-   const [allGroups, setAllGroups] = useState([]); // State to store the list of all groups.
-   const [selectedLogbooks, setSelectedLogbooks] = useState(""); // State to store the selected logbooks.
-   const [globalFilter, setGlobalFilter] = useState(null); // State to store the global filter for searching or filtering data.
-   const [reviewOptions, setReviewOptions] = useState([]); // State to store reviewer options for dropdowns or selectors.
-   const [assetId, setAssetId] = useState(""); // State to store the selected asset ID.
-   const [delOpen, setDelOpen] = useState(false); // State to control whether the delete confirmation dialog is open or closed.
-   const [tabChangeOpen, setTabChangeOpen] = useState(false); // State to control whether the tab change confirmation dialog is open or closed.
+  const stepperRef = useRef(null); // Declares a ref for the stepper component.
+  const [dlgVisible, setDlgVisible] = useState(false); // State for controlling visibility of a dialog.
+  const [assetDlg, setAssetDlg] = useState(false); // State for controlling visibility of an asset dialog.
+  const [buttonShow, setButtonShow] = useState(true); // State to show or hide buttons.
+  const [checked, setChecked] = useState(false); // State to manage checkbox checked status.
+  const [isTaskNameMatched, setIsTaskNameMatched] = useState(false); // State to check if task name matches.
+  const [selectedNode, setSelectedNode] = useState(null); // State to store the selected node from a flow diagram or tree.
+  const [taskName, setTaskName] = useState(""); // State to store the task name input by the user.
+  const [activityName, setActivityName] = useState(""); // State to store the activity name input by the user.
+  const [updatedActivityName, setUpdatedActivityName] = useState(""); // State to store the updated activity name.
+  const [activityAbbr, setActivityAbbr] = useState(""); // State to store the abbreviation for an activity.
+  const [description, setDescription] = useState(""); // State to store the description of the task or activity.
+  const [selectedReviwer, setSelectedReviwer] = useState(""); // State to store the selected reviewer.
+  const [selectedAssetGroup, setSelectedAssetGroup] = useState(""); // State to store the selected asset group.
+  const [snackbarText, setSnackbarText] = useState("Data saved !"); // State to set the text for a snackbar notification.
+  const [snackbarSeverity, setsnackbarSeverity] = useState("success"); // State to set the severity (type) of snackbar notification (e.g., success, error).
+  const [snackbarOpen, setSnackbarOpen] = useState(false); // State to control whether the snackbar is open or closed.
+  const [minutes, setMinutes] = useState(0); // State to store the input minutes value.
+  const [hours, setHours] = useState(0); // State to store the input hours value.
+  const [buffer, setBuffer] = useState(0); // State to store buffer time for the task or activity.
+  const [enforceStartDuration, setEnforceStartDuration] = useState(0); // State to store buffer time for the task or activity.
+  const [taskTotalDuration, setTaskTotalDuration] = useState(0); // State to store the total calculated duration of the task.
+  const [assetGroups, setAssetGroups] = useState([]); // State to store the list of asset groups.
+  const [taskList, setTaskList] = useState([]); // State to store the list of tasks.
+  const [logbookOptions, setLogbookOptions] = useState([]); // State to store logbook options for dropdowns or selectors.
+  const [allActiveLogbooks, setAllActiveLogbooks] = useState([]); // State to store all active logbooks.
+  const [allGroups, setAllGroups] = useState([]); // State to store the list of all groups.
+  const [selectedLogbooks, setSelectedLogbooks] = useState(""); // State to store the selected logbooks.
+  const [globalFilter, setGlobalFilter] = useState(null); // State to store the global filter for searching or filtering data.
+  const [reviewOptions, setReviewOptions] = useState([]); // State to store reviewer options for dropdowns or selectors.
+  const [assetId, setAssetId] = useState(""); // State to store the selected asset ID.
+  const [delOpen, setDelOpen] = useState(false); // State to control whether the delete confirmation dialog is open or closed.
+  const [tabChangeOpen, setTabChangeOpen] = useState(false); // State to control whether the tab change confirmation dialog is open or closed.
   //  const [showCreation, setShowCreation] = useState(true); // State to control visibility of the creation section.
-   const [loading, setLoading] = useState(false); // State to control loading state, useful for showing loaders.
-   const [assetLogbookData, setAssetLogbookData] = useState([]); // State to store logbook data related to assets.
-   const [withoutAssetLogbookData, setWithoutAssetLogbookData] = useState([]); // State to store logbook data without assets.
-   const [taskDetails, setTaskDetails] = useState(null); // State to store the details of a specific task.
-   const [activityList, setActivityList] = useState([]); // State to store the list of activities.
-   const [activityDepartment, setActivityDepartment] = useState(""); // State to store the department associated with the activity.
- 
-   const [groupList, setGroupList] = useState([]); // State to store the list of groups.
-   const [withoutAssetGroupList, setWithoutAssetGroupList] = useState([]); // State to store the list of groups without assets.
-   const [withoutAssetselectedGroups, setWithoutAssetSelectedGroups] =
-     useState(""); // State to store the selected groups without assets.
-   const [withoutAssetSelectedLogbooks, setWithoutAssetSelectedLogbooks] =
-     useState(""); // State to store the selected logbooks without assets.
-   const [withoutAssetLogbookOptions, setWithoutAssetLogbookOptions] = useState(
-     []
-   ); // State to store logbook options without assets.
-   const [selectedGroups, setSelectedGroups] = useState(""); // State to store the selected groups.
-   const [activeStep, setActiveStep] = useState(0); // State to control the current active step in a stepper component.
-   const [logbookIdListMap, setLogbookIdListMap] = useState([]); // State to store the map of logbook IDs.
-   const [activeIndex, setActiveIndex] = useState(1); // State to control the active index in a tab view or stepper.
- 
-   const [initXpos, setInitXpos] = useState(0); // State to store the initial X position for graphical components.
-   const [initYpos, setInitYpos] = useState(0); // State to store the initial Y position for graphical components.
-   const [treeData, setTreeData] = useState(null); // State to store data for a tree view component.
- 
-   const [selectedNodeId, setSelectedNodeId] = useState(null); // State to store the ID of the selected node in a graph or tree view.
- 
-   const [nodes, setNodes, onNodesChange] = useNodesState([]); // State to manage the nodes in a flow diagram, with hooks to update nodes.
-   const [edges, setEdges, onEdgesChange] = useEdgesState([]); // State to manage the edges in a flow diagram, with hooks to update edges.
-   const reconnectDone = useRef(true); // Ref to track whether edge reconnection is completed.
-   const debounceTimeout = useRef(null); // Ref for managing debounce timeouts.
-   const [nameError, setNameError] = useState(false); // State to track whether there's an error in the task name.
-   const [abbrError, setAbbrError] = useState(false); // State to track whether there's an error in the activity abbreviation.
- 
-   const [isPublicAccess, setIsPublicAccess] = useState(false);
- 
-   const theme = useTheme(); // Hook to access the current theme settings.
-   const isMobile = useMediaQuery(theme.breakpoints.down("sm")); // Hook to detect if the screen size is mobile based on the theme's breakpoints.
- 
-   const nodeTypes = useMemo(
-     () => ({
-       customNode: CustomNode,
-     }),
-     []
-   );
-   const edgeTypes = useMemo(
-     () => ({
-       // Define edge types here if needed
-     }),
-     []
-   );
+  const [loading, setLoading] = useState(false); // State to control loading state, useful for showing loaders.
+  const [assetLogbookData, setAssetLogbookData] = useState([]); // State to store logbook data related to assets.
+  const [withoutAssetLogbookData, setWithoutAssetLogbookData] = useState([]); // State to store logbook data without assets.
+  const [taskDetails, setTaskDetails] = useState(null); // State to store the details of a specific task.
+  const [activityList, setActivityList] = useState([]); // State to store the list of activities.
+  const [activityDepartment, setActivityDepartment] = useState(""); // State to store the department associated with the activity.
 
-/*************************************************  Adhoc Job States**********************************************/
-// This is the the bit that is controlling the taskCreation Tabs and the AdhocJob Table
+  const [groupList, setGroupList] = useState([]); // State to store the list of groups.
+  const [withoutAssetGroupList, setWithoutAssetGroupList] = useState([]); // State to store the list of groups without assets.
+  const [withoutAssetselectedGroups, setWithoutAssetSelectedGroups] =
+    useState(""); // State to store the selected groups without assets.
+  const [withoutAssetSelectedLogbooks, setWithoutAssetSelectedLogbooks] =
+    useState(""); // State to store the selected logbooks without assets.
+  const [withoutAssetLogbookOptions, setWithoutAssetLogbookOptions] = useState(
+    [],
+  ); // State to store logbook options without assets.
+  const [selectedGroups, setSelectedGroups] = useState(""); // State to store the selected groups.
+  const [activeStep, setActiveStep] = useState(0); // State to control the current active step in a stepper component.
+  const [logbookIdListMap, setLogbookIdListMap] = useState([]); // State to store the map of logbook IDs.
+  const [activeIndex, setActiveIndex] = useState(1); // State to control the active index in a tab view or stepper.
+
+  const [initXpos, setInitXpos] = useState(0); // State to store the initial X position for graphical components.
+  const [initYpos, setInitYpos] = useState(0); // State to store the initial Y position for graphical components.
+  const [treeData, setTreeData] = useState(null); // State to store data for a tree view component.
+
+  const [selectedNodeId, setSelectedNodeId] = useState(null); // State to store the ID of the selected node in a graph or tree view.
+
+  const [nodes, setNodes, onNodesChange] = useNodesState([]); // State to manage the nodes in a flow diagram, with hooks to update nodes.
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]); // State to manage the edges in a flow diagram, with hooks to update edges.
+  const reconnectDone = useRef(true); // Ref to track whether edge reconnection is completed.
+  const debounceTimeout = useRef(null); // Ref for managing debounce timeouts.
+  const [nameError, setNameError] = useState(false); // State to track whether there's an error in the task name.
+  const [abbrError, setAbbrError] = useState(false); // State to track whether there's an error in the activity abbreviation.
+
+  const [isPublicAccess, setIsPublicAccess] = useState(false);
+
+  const theme = useTheme(); // Hook to access the current theme settings.
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm")); // Hook to detect if the screen size is mobile based on the theme's breakpoints.
+
+  const nodeTypes = useMemo(
+    () => ({
+      customNode: CustomNode,
+    }),
+    [],
+  );
+  const edgeTypes = useMemo(
+    () => ({
+      // Define edge types here if needed
+    }),
+    [],
+  );
+
+  /*************************************************  Adhoc Job States**********************************************/
+  // This is the the bit that is controlling the taskCreation Tabs and the AdhocJob Table
   const [showCreation, setShowCreation] = useState(false);
   // const [existingAddhocJobs, setExistingAddhocJobs] = useState([]); //The Jobs that will be visible in the Addhoc Table
-  const options = ['New Task','Import Existing Task'];
-  const [isExistingPublishedTask, setIsExistingPublishedTask] = useState(options[0]);
-  const [dbTaskDetails,setdbTaskDetails] = useState(null); //Why two states because these module has already dependencies for dbTaskDetails
-  const [taskFromExistingTask,setTaskFromExistingTask] = useState({}); //This is the task that will be used to create the new task
-  const [jobDetails,setJobDetails] = useState(null);
-  const [filteredTasksByAssetGroup,setFilteredTasksByAssetGroup] = useState([]);
-  const [processDbRequest,setProcessDbRequest] = useState(false);
-  const [allUsers,setAllUsers]=useState([]);
-  const [jobStartDate,setJobStartDate]=useState(new Date());
-  const [adhocJobs,setAdhocJobs]=useState(null)
+  const options = ["New Task", "Import Existing Task"];
+  const [isExistingPublishedTask, setIsExistingPublishedTask] = useState(
+    options[0],
+  );
+  const [dbTaskDetails, setdbTaskDetails] = useState(null); //Why two states because these module has already dependencies for dbTaskDetails
+  const [taskFromExistingTask, setTaskFromExistingTask] = useState({}); //This is the task that will be used to create the new task
+  const [jobDetails, setJobDetails] = useState(null);
+  const [filteredTasksByAssetGroup, setFilteredTasksByAssetGroup] = useState(
+    [],
+  );
+  const [processDbRequest, setProcessDbRequest] = useState(false);
+  const [allUsers, setAllUsers] = useState([]);
+  const [jobStartDate, setJobStartDate] = useState(new Date());
+  const [adhocJobs, setAdhocJobs] = useState(null);
 
-  const ADHOC_TASK_STATUS="Adhoc"
+  const ADHOC_TASK_STATUS = "Adhoc";
 
-/**********************************************************************************************************/
+  /**********************************************************************************************************/
 
-const handleReset=() => {
-  //defined by ashok
-  setJobDetails(null);
-  setdbTaskDetails(null);
-  setSelectedReviwer('');
-  setTaskDetails(null);
-  setActivityList([]);
-  setTaskName("");
-  setDescription("");
-  setTaskName('')
-  setTaskFromExistingTask(null);
-  setJobStartDate(new Date());
-  setActiveStep(0);
-  setNodes([]);
-  setEdges([]);
-  setAssetLogbookData([]);
-  setWithoutAssetLogbookData([]);
+  const handleReset = () => {
+    //defined by ashok
+    setJobDetails(null);
+    setdbTaskDetails(null);
+    setSelectedReviwer("");
+    setTaskDetails(null);
+    setActivityList([]);
+    setTaskName("");
+    setDescription("");
+    setTaskName("");
+    setTaskFromExistingTask(null);
+    setJobStartDate(new Date());
+    setActiveStep(0);
+    setNodes([]);
+    setEdges([]);
+    setAssetLogbookData([]);
+    setWithoutAssetLogbookData([]);
 
-  //defined by me
-  setIsExistingPublishedTask(options[0]);
-  setSelectedAssetGroup("");
-  setProcessDbRequest(false);
-  setSnackbarOpen(false);
-  // setShowCreation(false);
-}
+    //defined by me
+    setIsExistingPublishedTask(options[0]);
+    setSelectedAssetGroup("");
+    setProcessDbRequest(false);
+    setSnackbarOpen(false);
+    // setShowCreation(false);
+  };
 
-const disableFirstTab=()=>
-{
-  return isTaskNameMatched || (selectedAssetGroup ?? true) || (selectedReviwer ?? true)
-}
+  const disableFirstTab = () => {
+    return (
+      isTaskNameMatched ||
+      (selectedAssetGroup ?? true) ||
+      (selectedReviwer ?? true)
+    );
+  };
 
+  const handleNextTab = async () => {
+    //set the activityDetails
+    // setTaskDetails(taskFromExistingTask??{});
+    // setActivityList(taskFromExistingTask.activityList??[]);
 
-const handleNextTab = async() => {
-  //set the activityDetails
-  // setTaskDetails(taskFromExistingTask??{});
-  // setActivityList(taskFromExistingTask.activityList??[]);
+    console.log("Current Task from Existing Task : ", taskFromExistingTask);
+    console.log("Current Task Details : ", taskDetails);
+    // if(taskFromExistingTask?.taskId === taskDetails?.taskId)
+    // {
+    //   stepperRef.current.nextCallback();
+    //   setActiveStep(activeStep + 1);
+    //   return;
+    // }
 
-  console.log('Current Task from Existing Task : ',taskFromExistingTask);
-  console.log('Current Task Details : ',taskDetails);
-// if(taskFromExistingTask?.taskId === taskDetails?.taskId)
-// {
-//   stepperRef.current.nextCallback();
-//   setActiveStep(activeStep + 1);
-//   return;
-// }
+    setProcessDbRequest(true);
 
-setProcessDbRequest(true);
+    console.log("Current Task from Existing Task : ", taskFromExistingTask);
+    let updatedTaskFromExistingTask =
+      taskFromExistingTask?.taskId === taskDetails?.taskId
+        ? taskDetails
+        : taskFromExistingTask;
 
-console.log('Current Task from Existing Task : ',taskFromExistingTask);
-let updatedTaskFromExistingTask = taskFromExistingTask?.taskId === taskDetails?.taskId ? taskDetails : taskFromExistingTask;
+    if (
+      !taskFromExistingTask?.taskId
+    ) //a new Task is getting created and the user has not selected from the existing task
+    {
+      const newTask = {
+        creationTime: new Date(), // Set the creation time to the current date and time
+        taskId: generateTaskId(), // Set the task ID
+        taskName: taskName, // Set the task name
+        creator: getCurrentUser(), // Set the creator to the current user
+        reviewer: selectedReviwer, // Set the selected reviewer
+        assetGroup: selectedAssetGroup, // Set the selected asset group
+        description: description, // Set the task description
+        activityList: activityList ?? [], // Set the list of activities
+        status: ADHOC_TASK_STATUS, // A seperate Tab for Adhoc will be in view in Task Master
+        tenantId: getTenantID(),
+        adhocTask: true,
+      };
+      updatedTaskFromExistingTask = newTask;
+    }
+    const success = await processTaskInformation(
+      updatedTaskFromExistingTask ?? {},
+    );
+    setProcessDbRequest(false);
+    if (!success) {
+      setsnackbarSeverity("error");
+      setSnackbarText("Failed To Create Task");
+      setSnackbarOpen(true);
 
-if(!taskFromExistingTask?.taskId )//a new Task is getting created and the user has not selected from the existing task
-{
-    const newTask = {
-      creationTime: new Date(), // Set the creation time to the current date and time
-      taskId: generateTaskId(), // Set the task ID
-      taskName: taskName, // Set the task name
-      creator:getCurrentUser(), // Set the creator to the current user
-      reviewer: selectedReviwer, // Set the selected reviewer
-      assetGroup: selectedAssetGroup, // Set the selected asset group
-      description: description, // Set the task description
-      activityList: activityList??[], // Set the list of activities
-      status:ADHOC_TASK_STATUS,// A seperate Tab for Adhoc will be in view in Task Master 
-      tenantId:getTenantID(),
-      adhocTask:true
-    };
-    updatedTaskFromExistingTask = newTask;
-}
-const success=await processTaskInformation(updatedTaskFromExistingTask??{});
-setProcessDbRequest(false);
-  if(!success)
-  {
-    setsnackbarSeverity("error");
-    setSnackbarText("Failed To Create Task");
-    setSnackbarOpen(true);
-   
-    return;
-  }
+      return;
+    }
 
-  //Previously that would have saved the Task though the Addhoc Job has not been created yet...
-  stepperRef.current.nextCallback();
-  setActiveStep(activeStep + 1);
-
-  
-}
+    //Previously that would have saved the Task though the Addhoc Job has not been created yet...
+    stepperRef.current.nextCallback();
+    setActiveStep(activeStep + 1);
+  };
 
   // useEffect(() => {
   //   const handleBeforeUnload = (event) => {
@@ -326,26 +348,21 @@ setProcessDbRequest(false);
   //   console.log('useEffect Edges : ',edges)
   // },[edges])
 
-
   // useEffect(() => {
   //   console.log('useEffect Current Nodes : ',nodes)
   // },[nodes])
 
-
   useEffect(() => {
-
-   
-    
     fetchData();
     fetchAllTaskData();
     fetchAllJobs();
     fetchLogBookList();
-    console.log('Current Window States : ',window.history.state);
+    console.log("Current Window States : ", window.history.state);
     // fetchAllAddhocJobs();
   }, []);
 
   async function fetchData() {
-    console.log('Fetch Data called :')
+    console.log("Fetch Data called :");
     await extendTokenExpiration();
     // let getAllDepartment = await getAllDepartments();
     // setDepartmentList(getAllDepartment);
@@ -358,12 +375,10 @@ setProcessDbRequest(false);
       dbTaskDetails !== null &&
       dbTaskDetails !== undefined &&
       dbTaskDetails !== ""
-    ) 
-
-    {
+    ) {
       let activityconnections = [];
       activityconnections = await getActivityConnectionsFromAPI(
-        dbTaskDetails.taskId
+        dbTaskDetails.taskId,
       );
       // setIsTaskNameMatched(true);
       setTaskDetails(dbTaskDetails);
@@ -373,15 +388,19 @@ setProcessDbRequest(false);
       setDescription(dbTaskDetails.description);
       setSelectedReviwer(dbTaskDetails.reviewer);
 
-      console.log('Current Selected Asset Group :',dbTaskDetails.assetGroup)
-      console.log('Current Reviewer :',dbTaskDetails.reviewer);
-      console.log('Current Description :',dbTaskDetails.description);
+      console.log("Current Selected Asset Group :", dbTaskDetails.assetGroup);
+      console.log("Current Reviewer :", dbTaskDetails.reviewer);
+      console.log("Current Description :", dbTaskDetails.description);
 
-      console.log('Activity List',dbTaskDetails.activityList)
+      console.log("Activity List", dbTaskDetails.activityList);
       const nodesData = dbTaskDetails.activityList?.map((activity) => ({
         id: activity.activityId,
-        type:"customNode",
-        data: { label: activity.activityName, sequence: activity.sequence ,duration:activity.duration },
+        type: "customNode",
+        data: {
+          label: activity.activityName,
+          sequence: activity.sequence,
+          duration: activity.duration,
+        },
         position: { x: activity.xPos, y: activity.yPos },
       }));
 
@@ -406,17 +425,15 @@ setProcessDbRequest(false);
     }
   }
 
-
   const fetchAllJobs = async () => {
     let jobs = await geAllAdhocJobsByAssignerAndTenant(getCurrentUser());
-   
+
     // if (jobs) {
     //   jobs=jobs.filter(job=>job.adhoc)
     //   console.log('Filtered Jobs : ',jobs)
-      setAdhocJobs(jobs??[]);
+    setAdhocJobs(jobs ?? []);
     // }
   };
-
 
   // const  fetchAllAddhocJobs=async()=>
   // {
@@ -428,83 +445,102 @@ setProcessDbRequest(false);
   //   // setExistingAddhocJobs(addhocJobs);
   // }
 
-
   const checkForAssetGroupSelection = () => {
-    if(!activityList || activityList.length === 0) return true; //preserve previous asset selections if any
-    console.log('Current Selected Asset Group : ',selectedAssetGroup)
-    const isValidAssetSelected=selectedAssetGroup ===taskFromExistingTask?.assetGroup;
-    console.warn('Returning isValidAssetSelected',isValidAssetSelected)
-    if(jobDetails) return true;
-    return selectedAssetGroup ? isValidAssetSelected : false;  
+    if (!activityList || activityList.length === 0) return true; //preserve previous asset selections if any
+    console.log("Current Selected Asset Group : ", selectedAssetGroup);
+    const isValidAssetSelected =
+      selectedAssetGroup === taskFromExistingTask?.assetGroup;
+    console.warn("Returning isValidAssetSelected", isValidAssetSelected);
+    if (jobDetails) return true;
+    return selectedAssetGroup ? isValidAssetSelected : false;
   };
-  
-
 
   const processTaskInformation = async (taskDetails) => {
-    console.log('processTaskInformation taskDetails:', taskDetails);
-    console.log('processTaskInformation activityList:', activityList);
-  
+    console.log("processTaskInformation taskDetails:", taskDetails);
+    console.log("processTaskInformation activityList:", activityList);
+
     // if (!taskDetails && !activityList) return true;
 
     // if(!taskFromExistingTask || Object.keys(taskFromExistingTask??{}).length === 0)
     //   return true;
 
     const selectedAssetGroup = checkForAssetGroupSelection();
-  
+
     try {
       let activityconnections = [];
       if (taskDetails && taskDetails.taskId) {
-        console.log('Current Task ID : ',taskDetails.taskId )
-        activityconnections = await getActivityConnectionsFromAPI(taskDetails.taskId);
+        console.log("Current Task ID : ", taskDetails.taskId);
+        activityconnections = await getActivityConnectionsFromAPI(
+          taskDetails.taskId,
+        );
       }
-  
-      console.log('Activity Connections Data:', activityconnections);
 
-      const taskDetailsWithoutAsset=taskDetails?.activityList?.map((activity) => {
-        return resetAssetInformation(activity);
-      })
+      console.log("Activity Connections Data:", activityconnections);
 
-      console.log('Task Details without Asset:', taskDetailsWithoutAsset);
-  
+      const taskDetailsWithoutAsset = taskDetails?.activityList?.map(
+        (activity) => {
+          return resetAssetInformation(activity);
+        },
+      );
+
+      console.log("Task Details without Asset:", taskDetailsWithoutAsset);
+
       // Merge taskDetails.activityList with existing activityList
       let updatedActivityList = [];
       if (taskDetails.activityList && activityList) {
-        const existingActivitiesMap = new Map(activityList.map((act) => [act.activityId, act]));
-        
+        const existingActivitiesMap = new Map(
+          activityList.map((act) => [act.activityId, act]),
+        );
+
         updatedActivityList = taskDetails.activityList.map((activity) => {
-          if (!activity.actvityStatus?.trim()) {
-            activity.actvityStatus = "Not Started";
+          if (!activity.activityStatus?.trim()) {
+            activity.activityStatus = "Not Started";
           }
           if (existingActivitiesMap.has(activity.activityId)) {
-            
             // Preserve existing (user-modified) activity
-            const modifiedActivity={ ...activity, ...existingActivitiesMap.get(activity.activityId) };
-            
-            return !selectedAssetGroup ? resetAssetInformation(modifiedActivity):modifiedActivity;
+            const modifiedActivity = {
+              ...activity,
+              ...existingActivitiesMap.get(activity.activityId),
+            };
+
+            return !selectedAssetGroup
+              ? resetAssetInformation(modifiedActivity)
+              : modifiedActivity;
           }
-          return !selectedAssetGroup ? resetAssetInformation(activity):activity; // New activity from API
+          return !selectedAssetGroup
+            ? resetAssetInformation(activity)
+            : activity; // New activity from API
         });
       } else {
-        updatedActivityList = !selectedAssetGroup ? taskDetailsWithoutAsset: taskDetails.activityList ||[];
+        updatedActivityList = !selectedAssetGroup
+          ? taskDetailsWithoutAsset
+          : taskDetails.activityList || [];
       }
-  
+
       setActivityList(updatedActivityList);
 
-      console.log('Updated Activity List in processTaskInfo:', updatedActivityList);
-  
+      console.log(
+        "Updated Activity List in processTaskInfo:",
+        updatedActivityList,
+      );
+
       // Merge nodes
       const nodesData = updatedActivityList?.map((activity) => ({
         id: activity.activityId,
         type: "customNode",
-        data: { label: activity.activityName, sequence: activity.sequence,duration:activity.duration },
+        data: {
+          label: activity.activityName,
+          sequence: activity.sequence,
+          duration: activity.duration,
+        },
         position: { x: activity.xPos, y: activity.yPos },
       }));
 
-      console.log('Nodes Data:', nodesData);
-  
+      console.log("Nodes Data:", nodesData);
+
       if (nodesData && nodes && nodesData.length > 0) {
         const existingNodesMap = new Map(nodes.map((node) => [node.id, node]));
-  
+
         const mergedNodes = nodesData.map((node) => {
           if (existingNodesMap.has(node.id)) {
             // Preserve user-modified node data (position, label, etc.)
@@ -512,14 +548,14 @@ setProcessDbRequest(false);
           }
           return node;
         });
-  
+
         setNodes(mergedNodes);
       } else {
         setNodes(nodesData || []);
       }
-  
-      console.log('Ashok activity connections:', activityconnections);
-  
+
+      console.log("Ashok activity connections:", activityconnections);
+
       // Set edges
       if (activityconnections.length !== 0) {
         const linksData = activityconnections?.map((connection) => ({
@@ -532,31 +568,32 @@ setProcessDbRequest(false);
             targetName: connection.target,
           },
         }));
-  
-        console.log('linksData:', linksData);
-        setEdges((prevEdges) => {
-          const existingIds = new Set(prevEdges.map(edge => edge.id));
-      
-          const newUniqueLinks = linksData.filter(link => !existingIds.has(link.id));
 
-          console.log('Previous Edges Data:', prevEdges);
-          console.log('new UniqueLinks:', newUniqueLinks);
-      
+        console.log("linksData:", linksData);
+        setEdges((prevEdges) => {
+          const existingIds = new Set(prevEdges.map((edge) => edge.id));
+
+          const newUniqueLinks = linksData.filter(
+            (link) => !existingIds.has(link.id),
+          );
+
+          console.log("Previous Edges Data:", prevEdges);
+          console.log("new UniqueLinks:", newUniqueLinks);
+
           return [...prevEdges, ...newUniqueLinks];
         });
 
-        console.log('Updated Links Data:', [...edges, ...linksData]);
-  
+        console.log("Updated Links Data:", [...edges, ...linksData]);
+
         // Special case if dbTaskDetails is not set (new ad-hoc job)
-        console.log('Current dbTaskDetails:', dbTaskDetails);
-  
+        console.log("Current dbTaskDetails:", dbTaskDetails);
+
         // if (!dbTaskDetails) {
         //   console.log('Previous Activity List:', taskDetails.activityList);
         //   const newActivityList = fetchCurrentActivityList(taskDetails.activityList, new Date(), 7);
-         
-  
+
         //   console.log('New Activity List for new Job:', newActivityList);
-  
+
         //   // setActivityList(newActivityList.map((activity) => ({
         //   //   ...activity,
         //   //   assetId: '',
@@ -568,32 +605,39 @@ setProcessDbRequest(false);
       // if(!selectedAssetGroup)
       //   taskDetails.assetGroup='';
 
-
       setTaskDetails(taskDetails);
-  
+
       return true;
     } catch (error) {
-      console.log('Error processing Task Information:', error);
+      console.log("Error processing Task Information:", error);
       return false;
     }
   };
-  
 
   const resetAssetInformation = (activity) => {
-    return {...activity, assetId: '', assetName: '',logbook:'',assetNameList:[],assetIDList:[],activityUserGroupList:[]};
-  }
-  
+    return {
+      ...activity,
+      assetId: "",
+      assetName: "",
+      logbook: "",
+      assetNameList: [],
+      assetIDList: [],
+      activityUserGroupList: [],
+    };
+  };
 
-
- 
-
-  const fetchAllTaskData=async()=>
-  {
+  const fetchAllTaskData = async () => {
     // const allAssetGroup_data = await getSelectedOptionTask('Task'); //This particular API is returning all Task ,The API need to be refactored
     const allAssetGroup_data = await getAllTaskByTenantId();
-    
-    setFilteredTasksByAssetGroup((allAssetGroup_data?.filter(task=>task?.status?.toLowerCase() === "published" || task?.status?.toLowerCase() === "adhoc")) ?? []);
-  }
+
+    setFilteredTasksByAssetGroup(
+      allAssetGroup_data?.filter(
+        (task) =>
+          task?.status?.toLowerCase() === "published" ||
+          task?.status?.toLowerCase() === "adhoc",
+      ) ?? [],
+    );
+  };
 
   // Objective: This useEffect is used to handle browser unload confirmation and fetch initial task details, group information, and logbook data from APIs.
 
@@ -692,27 +736,23 @@ setProcessDbRequest(false);
 
   //   fetchLogBookList(); // Invoke the fetchLogBookList function to get logbook data and tasks.
 
-    
   // }, []); // Empty dependency array ensures this useEffect runs only once when the component mounts.
 
+  async function fetchLogBookList() {
+    // Function to fetch logbook list and related group/task details.
+    let data = await getAllActiveFormInfo(); // Fetch all active logbook information.
+    setAllActiveLogbooks(data); // Set all active logbooks to state.
 
+    let groups = await getAllGroupDetails(); // Fetch all group details.
+    setAllGroups(groups); // Set all groups to state.
 
-    async function fetchLogBookList() {
-      // Function to fetch logbook list and related group/task details.
-      let data = await getAllActiveFormInfo(); // Fetch all active logbook information.
-      setAllActiveLogbooks(data); // Set all active logbooks to state.
-
-      let groups = await getAllGroupDetails(); // Fetch all group details.
-      setAllGroups(groups); // Set all groups to state.
-
-      const taskList = await getAllTaskByTenantId(); // Fetch all tasks by tenant ID.
-      setTaskList(
-        taskList === null || taskList === undefined || taskList === ""
-          ? []
-          : taskList // Set task list or empty array based on fetched data.
-      );
-    }
-
+    const taskList = await getAllTaskByTenantId(); // Fetch all tasks by tenant ID.
+    setTaskList(
+      taskList === null || taskList === undefined || taskList === ""
+        ? []
+        : taskList, // Set task list or empty array based on fetched data.
+    );
+  }
 
   async function getActivityConnectionsFromAPI(taskId) {
     // Function to fetch activity connections by taskId.
@@ -779,18 +819,18 @@ setProcessDbRequest(false);
             const isInSelectedGroups = await Promise.all(
               userGroups.map(async (group) => {
                 const groupByGroupId = allGroups.find(
-                  (item) => item.groupID === group // Find the group by groupID.
+                  (item) => item.groupID === group, // Find the group by groupID.
                 );
                 return (
                   selectedGroups.trim() === groupByGroupId?.groupName?.trim() // Compare group names.
                 );
-              })
+              }),
             ).then((results) => results.some(Boolean)); // Check if any group matches the selectedGroups.
 
             const isInSelectedDept = false; // Placeholder for department check.
 
             return isInSelectedGroups || isInSelectedDept ? logbook : null; // Return logbook if it matches groups or department.
-          })
+          }),
         );
 
         const validLogbooks = filteredLogbooks.filter(Boolean); // Filter out null values.
@@ -829,17 +869,17 @@ setProcessDbRequest(false);
             const isInSelectedGroups = await Promise.all(
               userGroups.map(async (group) => {
                 return withoutAssetselectedGroups.groupID?.trim() === group; // Check if group matches selected groups without assets.
-              })
+              }),
             ).then((results) => results.some(Boolean)); // Check if any group matches.
 
             const isInSelectedDept = false; // Placeholder for department check.
 
             return isInSelectedGroups || isInSelectedDept ? logbook : null; // Return logbook if it matches.
-          })
+          }),
         );
 
         const validLogbooks = filteredLogbooks.filter(
-          (logbook) => logbook !== null // Filter out null logbooks.
+          (logbook) => logbook !== null, // Filter out null logbooks.
         );
 
         const options = validLogbooks?.map((logbook) => ({
@@ -865,14 +905,14 @@ setProcessDbRequest(false);
         (activity) =>
           activity.activityName &&
           activity.activityName.toLowerCase() === activityName.toLowerCase() &&
-          activity.activityId !== selectedNodeId // Check if activity name exists and isn't the selected node.
+          activity.activityId !== selectedNodeId, // Check if activity name exists and isn't the selected node.
       );
 
       const abbrExists = activityList?.some(
         (activity) =>
           activity.activityAbrv &&
           activity.activityAbrv.toLowerCase() === activityAbbr.toLowerCase() &&
-          activity.activityId !== selectedNodeId // Check if activity abbreviation exists and isn't the selected node.
+          activity.activityId !== selectedNodeId, // Check if activity abbreviation exists and isn't the selected node.
       );
 
       setNameError(nameExists); // Set error if name already exists.
@@ -946,11 +986,10 @@ setProcessDbRequest(false);
     const stack = new Set(); // Set to keep track of the recursion stack.
 
     const dfs = (node) => {
-
       if (!Array.isArray(graph[node])) {
         return false; // Or handle it as needed
       }
-      
+
       // Depth-first search to detect cycles.
       if (!visited.has(node)) {
         // If the node has not been visited yet.
@@ -1006,7 +1045,7 @@ setProcessDbRequest(false);
       setEdges(newEdges); // Update the edges state.
       setNodes((nds) => calculateNodeSequences(nds, newEdges)); // Recalculate node sequences based on the new edges.
     },
-    [nodes, edges, setEdges, setNodes] // Dependencies to re-run this callback when they change.
+    [nodes, edges, setEdges, setNodes], // Dependencies to re-run this callback when they change.
   );
 
   // Objective: Marks the start of the reconnection process by setting a flag.
@@ -1040,7 +1079,7 @@ setProcessDbRequest(false);
       setEdges(newEdges); // Update the edges state.
       setNodes((nds) => calculateNodeSequences(nds, newEdges)); // Recalculate node sequences based on the new edges.
     },
-    [nodes, edges, setEdges, setNodes] // Dependencies to re-run this callback when they change.
+    [nodes, edges, setEdges, setNodes], // Dependencies to re-run this callback when they change.
   );
 
   // Objective: Callback function that handles the end of reconnection (removes old edges if reconnection was not completed).
@@ -1055,7 +1094,7 @@ setProcessDbRequest(false);
       }
       reconnectDone.current = true; // Set the reconnection flag to true after the process is completed.
     },
-    [edges, setEdges, setNodes] // Dependencies to re-run this callback when they change.
+    [edges, setEdges, setNodes], // Dependencies to re-run this callback when they change.
   );
 
   // Objective: Fetches the asset tree for the selected asset group.
@@ -1105,7 +1144,7 @@ setProcessDbRequest(false);
   async function fetchAllUsersForReview() {
     let data = await fetchAllUsers();
     console.log("data of all users : ", data);
-    setAllUsers(data??[].filter((user) => user.active)??[]);
+    setAllUsers(data ?? [].filter((user) => user.active) ?? []);
     const currUser = getloggedInUser();
 
     const options = data
@@ -1114,7 +1153,7 @@ setProcessDbRequest(false);
           user.userID !== currUser &&
           user.allotedPages?.some((pageObj) => {
             return pageObj.page === "Job Reviewer";
-          })
+          }),
       )
       ?.map((user) => ({
         label: `${user.userName} (${user.userID})`,
@@ -1127,10 +1166,16 @@ setProcessDbRequest(false);
   }
 
   const getJobStatusColor = (status) => {
-    const normalized = status?.toLowerCase() ?? '';
-    if (normalized === 'started' || normalized === 'completed') return 'success';
-    if (normalized === 'not started' || normalized === 'aborted' || normalized === 'rejected') return 'error';
-    return 'primary';
+    const normalized = status?.toLowerCase() ?? "";
+    if (normalized === "started" || normalized === "completed")
+      return "success";
+    if (
+      normalized === "not started" ||
+      normalized === "aborted" ||
+      normalized === "rejected"
+    )
+      return "error";
+    return "primary";
   };
 
   // Objective: Recursively renders a tree structure of asset nodes.
@@ -1381,7 +1426,7 @@ setProcessDbRequest(false);
     // Update the activity list with node positions and sequences
     const updatedActivityList = activityList.map((activity) => {
       const matchingNode = nodes.find(
-        (node) => node.id === activity.activityId
+        (node) => node.id === activity.activityId,
       );
 
       if (matchingNode) {
@@ -1503,7 +1548,7 @@ setProcessDbRequest(false);
 
     // Filter out the row with the assetId and update the state
     setAssetLogbookData(
-      assetLogbookData.filter((row) => row.assetId !== assetId)
+      assetLogbookData.filter((row) => row.assetId !== assetId),
     );
     setDelOpen(false); // Close the delete confirmation dialog
   };
@@ -1560,7 +1605,7 @@ setProcessDbRequest(false);
       const assetExists = assetLogbookData?.some(
         (asset) =>
           asset.asset === selectedNode.assetName && // Check if asset name matches
-          asset.assetId === selectedNode.id // Check if asset ID matches
+          asset.assetId === selectedNode.id, // Check if asset ID matches
       );
 
       // Show an error if the asset is already added
@@ -1574,7 +1619,7 @@ setProcessDbRequest(false);
 
     // Check if the group already exists in the logbook data
     const userGroup = assetLogbookData?.some(
-      (asset) => asset?.groups?.trim() === selectedGroups?.trim()
+      (asset) => asset?.groups?.trim() === selectedGroups?.trim(),
     );
 
     // Check if the logbook already exists in the logbook data
@@ -1613,43 +1658,46 @@ setProcessDbRequest(false);
     }
   };
 
-  function debounce(func, timeout = 300){
+  function debounce(func, timeout = 300) {
     let timer;
     return (...args) => {
       clearTimeout(timer);
-      timer = setTimeout(() => { func.apply(this, args); }, timeout);
+      timer = setTimeout(() => {
+        func.apply(this, args);
+      }, timeout);
     };
   }
 
   const handleFromDateChange = (date) => {
-    if(!date) return;
-    console.log('Date changed : ',date)
+    if (!date) return;
+    console.log("Date changed : ", date);
     setProcessDbRequest(true); // start processing
-  
+
     const selectedDate = dayjs(date);
     const currentJobStart = dayjs(jobStartDate);
-  
-    console.log("Date:", selectedDate.format('YYYY-MM-DD HH:mm:ss'));
-    console.log("JobStartDate:", currentJobStart.format('YYYY-MM-DD HH:mm:ss'));
-  
+
+    console.log("Date:", selectedDate.format("YYYY-MM-DD HH:mm:ss"));
+    console.log("JobStartDate:", currentJobStart.format("YYYY-MM-DD HH:mm:ss"));
+
     // if (currentJobStart.isBefore(selectedDate)) {
     //   console.warn('Current JobStartTime is less than current datetime');
     //   console.info('Modifying dates with current time');
-      
+
     //   setJobStartDate(selectedDate.toDate()); // always set a Date object
     //   setActivityList(fetchCurrentActivityList(activityList, currentJobStart.toDate(), 7));
     //   return;
-    // } 
+    // }
     // console.log('Changing to default datetime : ')
     // else {
     //   console.log('')
-      setJobStartDate(selectedDate.toDate());
-      setActivityList(fetchCurrentActivityList(activityList, selectedDate.toDate(), 7));
+    setJobStartDate(selectedDate.toDate());
+    setActivityList(
+      fetchCurrentActivityList(activityList, selectedDate.toDate(), 7),
+    );
     // }
-  
+
     setProcessDbRequest(false); // done
   };
-  
 
   // Objective: Renders the header for the table with a search input field.
   const renderHeader = () => {
@@ -1665,7 +1713,7 @@ setProcessDbRequest(false);
       >
         {/* <h5 className="mx-0 my-1">Manage Groups</h5> */}
         <h4 className="mx-0 my-1">Job Overview</h4>
-        
+
         <span className="p-input-icon-left">
           <i className="pi pi-search" />
           <InputText
@@ -1741,7 +1789,7 @@ setProcessDbRequest(false);
       const newNode = {
         id: activityId,
         type: "customNode",
-        data: { label: activityName, sequence: 1 ,duration: duration},
+        data: { label: activityName, sequence: 1, duration: duration },
         position: { x: x, y: y },
       };
 
@@ -1773,8 +1821,8 @@ setProcessDbRequest(false);
       const activityGroups = Array.isArray(assetLogbookData[0]?.groups)
         ? assetLogbookData[0]?.groups
         : typeof assetLogbookData[0]?.groups === "string"
-        ? assetLogbookData[0]?.groups.split(", ")
-        : [];
+          ? assetLogbookData[0]?.groups.split(", ")
+          : [];
 
       // Define the new activity with all the relevant details
       const newActivity = {
@@ -1785,10 +1833,10 @@ setProcessDbRequest(false);
         xPos: newNode.position.x,
         yPos: newNode.position.y,
         sequence: newNode.data.sequence,
-        assetName: '',
-        assetId: '',
-        assetIDList: assetIds ? assetIds.split(','):[],
-        assetNameList:assetIds  ? assets.split(","):[],  
+        assetName: "",
+        assetId: "",
+        assetIDList: assetIds ? assetIds.split(",") : [],
+        assetNameList: assetIds ? assets.split(",") : [],
         logbook:
           activityLogbook === null ||
           activityLogbook === undefined ||
@@ -1811,8 +1859,8 @@ setProcessDbRequest(false);
           activityGroups?.length === 0
             ? withoutAssetactivityGroup
             : activityGroups === ""
-            ? ""
-            : activityGroups?.join(),
+              ? ""
+              : activityGroups?.join(),
         activityUserGroupList:
           activityGroups === null ||
           activityGroups === undefined ||
@@ -1820,18 +1868,18 @@ setProcessDbRequest(false);
           activityGroups?.length === 0
             ? [withoutAssetactivityGroup]
             : activityGroups === "" ||
-              activityGroups === null ||
-              activityGroups === undefined
-            ? []
-            : activityGroups,
+                activityGroups === null ||
+                activityGroups === undefined
+              ? []
+              : activityGroups,
         tenantId: getTenantID(),
         creationTime: new Date(),
-        actvityStatus: "Not Started",
+        activityStatus: "Not Started",
       };
 
       // Update the task details and activity list with the new activity
       console.log("New Activity : ", newActivity);
-      console.log('Set Task Details : ', {
+      console.log("Set Task Details : ", {
         ...taskDetails,
         activityList: [...taskDetails.activityList, newActivity],
       });
@@ -1859,8 +1907,8 @@ setProcessDbRequest(false);
   // Objective: Check if all nodes are connected within the graph.
   const checkConnections = () => {
     // If only one node exists, it's trivially connected.
-    console.log('Current Nodes : ',nodes)
-    console.log('Activity Details : ',activityList)
+    console.log("Current Nodes : ", nodes);
+    console.log("Activity Details : ", activityList);
     if (nodes.length === 1) {
       return true;
     }
@@ -1887,11 +1935,9 @@ setProcessDbRequest(false);
       }
     }
 
-
-
     // If all nodes are visited, the graph is connected
-    console.log('Visited Nodes : ',visited)
-    console.log('All Nodes : ',nodes)
+    console.log("Visited Nodes : ", visited);
+    console.log("All Nodes : ", nodes);
     if (visited.size === nodes.length) {
       return true;
     } else {
@@ -1918,7 +1964,7 @@ setProcessDbRequest(false);
 
     // Find the corresponding activity details from the activity list
     const foundActivity = activityList.find(
-      (activity) => activity.activityId === node.id
+      (activity) => activity.activityId === node.id,
     );
 
     if (foundActivity) {
@@ -1982,15 +2028,14 @@ setProcessDbRequest(false);
           foundActivity?.activityUserGroupList[0] !== ""
         ) {
           let WithoutAssetLogbookData = [];
-         if( foundActivity?.activityUserGroupList[0] )
-         {
-          WithoutAssetLogbookData = [
-            {
-              groups: foundActivity?.activityUserGroupList[0],
-              logbook: foundActivity.logbook,
-            },
-          ];
-        }
+          if (foundActivity?.activityUserGroupList[0]) {
+            WithoutAssetLogbookData = [
+              {
+                groups: foundActivity?.activityUserGroupList[0],
+                logbook: foundActivity.logbook,
+              },
+            ];
+          }
 
           if (WithoutAssetLogbookData.length > 0) {
             setWithoutAssetLogbookData(WithoutAssetLogbookData);
@@ -2013,11 +2058,18 @@ setProcessDbRequest(false);
         nds.map((node) => {
           if (node.id === selectedNodeId) {
             tempNode = node;
-            return { ...node, data: { ...node.data, label: activityName,duration: hours * 60 + minutes } };
+            return {
+              ...node,
+              data: {
+                ...node.data,
+                label: activityName,
+                duration: hours * 60 + minutes,
+              },
+            };
           } else {
             return node;
           }
-        })
+        }),
       );
 
       // Extract asset details for the updated activity
@@ -2050,8 +2102,8 @@ setProcessDbRequest(false);
       const activityGroups = Array.isArray(assetLogbookData[0]?.groups)
         ? assetLogbookData[0]?.groups
         : typeof assetLogbookData[0]?.groups === "string"
-        ? assetLogbookData[0]?.groups.split(", ")
-        : [];
+          ? assetLogbookData[0]?.groups.split(", ")
+          : [];
 
       // Create an updated activity object with new details
       const updatedActivity = {
@@ -2062,10 +2114,10 @@ setProcessDbRequest(false);
         xPos: tempNode !== null ? tempNode.position.x : 0,
         yPos: tempNode !== null ? tempNode.position.y : 0,
         sequence: tempNode !== null ? tempNode.data.sequence : 1,
-        assetName: '',
-        assetId: '',
-        assetIDList: assetIds ? assetIds.split(','):[],
-        assetNameList:assets  ? assets.split(","):[],
+        assetName: "",
+        assetId: "",
+        assetIDList: assetIds ? assetIds.split(",") : [],
+        assetNameList: assets ? assets.split(",") : [],
         logbook:
           activityLogbook === null ||
           activityLogbook === undefined ||
@@ -2120,7 +2172,7 @@ setProcessDbRequest(false);
       const newNodes = nodes.filter((node) => node.id !== selectedNodeId);
       const newEdges = edges.filter(
         (edge) =>
-          edge.source !== selectedNodeId && edge.target !== selectedNodeId
+          edge.source !== selectedNodeId && edge.target !== selectedNodeId,
       );
       setNodes(newNodes);
       setEdges(newEdges);
@@ -2128,7 +2180,7 @@ setProcessDbRequest(false);
 
       // Update the activity list by filtering out the deleted activity
       const updatedActivityList = activityList.filter(
-        (activity) => activity.activityId !== selectedNodeId
+        (activity) => activity.activityId !== selectedNodeId,
       );
 
       setActivityList(updatedActivityList);
@@ -2149,7 +2201,7 @@ setProcessDbRequest(false);
 
     // Retrieve and decrypt the logged-in user ID from session storage
     const loggedInUserIncrpited = localStorage.getItem(
-      process.env.REACT_APP_USERID
+      process.env.REACT_APP_USERID,
     );
     const loggedInUser = decryptTokenId(loggedInUserIncrpited);
 
@@ -2207,8 +2259,7 @@ setProcessDbRequest(false);
     setWithoutAssetSelectedGroups("");
   };
 
-
-  const handleNextSecondStep =  () => {
+  const handleNextSecondStep = () => {
     // if (
     //   dbTaskDetails?.status === "Published" ||
     //   dbTaskDetails?.status === "Pending"
@@ -2237,7 +2288,7 @@ setProcessDbRequest(false);
     console.log("NodeLIst : ", nodes);
     const updatedActivityList = activityList.map((activity) => {
       const matchingNode = nodes.find(
-        (node) => node.id === activity.activityId
+        (node) => node.id === activity.activityId,
       );
 
       if (matchingNode) {
@@ -2256,7 +2307,7 @@ setProcessDbRequest(false);
     setTaskDetails({
       ...taskDetails,
       activityList: updatedActivityList,
-      reviewer: selectedReviwer
+      reviewer: selectedReviwer,
     });
     console.log("Modified Task ", {
       ...taskDetails,
@@ -2293,14 +2344,14 @@ setProcessDbRequest(false);
       "EdgesList Strigyfy : ",
       JSON.stringify({
         edgesList,
-      })
+      }),
     );
     console.log(
       "Final JSON",
       JSON.stringify({
         ...taskDetails,
         activityList: updatedActivityList,
-      })
+      }),
     );
     const parsed = {
       ...taskDetails,
@@ -2317,23 +2368,26 @@ setProcessDbRequest(false);
 
     const totalDuration = Object.values(sequenceDurationMap).reduce(
       (sum, duration) => sum + duration,
-      0
+      0,
     );
     console.log("Task Total Duration : ", totalDuration);
 
     setTaskTotalDuration(totalDuration);
 
     console.log("New Json : ", parsed);
-    
 
-    const scheduledStart=activityList[0]?.scheduledActivityStartTime?? new Date();
-    console.log('Current Task Details : ',taskDetails);
-    console.log('Current Activity List : ',updatedActivityList);
-    console.log('Schedule Start of first Activity: ',scheduledStart);
-    const calculatedActivityList=fetchCurrentActivityList(updatedActivityList,scheduledStart,7);
-    console.log('Calculated Activity List : ',calculatedActivityList);
+    const scheduledStart =
+      activityList[0]?.scheduledActivityStartTime ?? new Date();
+    console.log("Current Task Details : ", taskDetails);
+    console.log("Current Activity List : ", updatedActivityList);
+    console.log("Schedule Start of first Activity: ", scheduledStart);
+    const calculatedActivityList = fetchCurrentActivityList(
+      updatedActivityList,
+      scheduledStart,
+      7,
+    );
+    console.log("Calculated Activity List : ", calculatedActivityList);
     setActivityList(calculatedActivityList);
-
 
     // const now = new Date();
 
@@ -2356,10 +2410,9 @@ setProcessDbRequest(false);
     //   setSnackbarText("Acvities Saved Successfully");
     //   setsnackbarSeverity("success");
 
-      stepperRef.current.nextCallback();
+    stepperRef.current.nextCallback();
     // }
   };
-
 
   // Objective: Render an action button for deleting an asset in a row.
   const actionTemplate = (rowData) => {
@@ -2479,7 +2532,7 @@ setProcessDbRequest(false);
   const handleDelete = (rowData) => {
     // Filter out the rowData from the without asset logbook data
     setWithoutAssetLogbookData(
-      withoutAssetLogbookData.filter((item) => item !== rowData)
+      withoutAssetLogbookData.filter((item) => item !== rowData),
     );
   };
 
@@ -2515,115 +2568,107 @@ setProcessDbRequest(false);
   const copyPerformer = () => {
     const selectedPerformer = activityList[0]?.performer;
     const updatedActivityList = activityList.map((activity) => {
-     
-        return {
-          ...activity,
-          performer: selectedPerformer,
-        };
-      
-     
-    })
+      return {
+        ...activity,
+        performer: selectedPerformer,
+      };
+    });
 
     setActivityList(updatedActivityList);
     setTaskDetails({
       ...taskDetails,
       activityList: updatedActivityList,
     });
-  }
+  };
 
-  const copyApprover =()=>
-  {
-
+  const copyApprover = () => {
     const selectedApprover = activityList[0]?.approver;
     const updatedActivityList = activityList.map((activity) => {
-     
-        return {
-          ...activity,
-          approver: selectedApprover,
-        };
-      
-     
-    })
+      return {
+        ...activity,
+        approver: selectedApprover,
+      };
+    });
 
     setActivityList(updatedActivityList);
     setTaskDetails({
       ...taskDetails,
       activityList: updatedActivityList,
     });
-  }
+  };
 
+  const createHtmlString = (data, forwardLink) => {
+    // console.log("forwardLink in createHtml", forwardLink);
+    const updatedData = { ...data, forwardLink: forwardLink };
+    const htmlData = ReactDOMServer.renderToString(
+      <EmailJobAssign data={updatedData} />,
+    );
+    return htmlData;
+  };
 
-    const createHtmlString = (data, forwardLink) => {
-      // console.log("forwardLink in createHtml", forwardLink);
-      const updatedData = { ...data, forwardLink: forwardLink };
-      const htmlData = ReactDOMServer.renderToString(
-        <EmailJobAssign data={updatedData} />
-      );
-      return htmlData;
-    };
-
-   const sendEmailNotificationsForAssignedJobs = async (
-      finalRepeatableJobsArray,
+  const sendEmailNotificationsForAssignedJobs = async (
+    finalRepeatableJobsArray,
+    toMailList,
+    approver,
+  ) => {
+    // console.log("sendEmailNotificationsForAssignedJobs() called ");
+    console.log(
+      "toMailList in sendEmailNotificationsForAssignedJobs",
       toMailList,
-      approver,
+    );
+    const homePage = process.env.REACT_APP_PERFORMERPAGE;
 
-    ) => {
-      // console.log("sendEmailNotificationsForAssignedJobs() called ");
-      console.log(
-        "toMailList in sendEmailNotificationsForAssignedJobs",
-        toMailList
-      );
-      const homePage = process.env.REACT_APP_PERFORMERPAGE;
-  
-      // toMailList.push("Suraj.Shaw@greenwave.co.in")
-  
-      try {
-        const emailNotifications = await Promise.all(
-          finalRepeatableJobsArray.map(async (data) => {
-            try {
-              let finalMailHtml = createHtmlString(data, homePage); //** generating the HTML page for sending the data in email */
-              finalMailHtml = finalMailHtml
-                .replace(/^<div>/, "") //**replacing the surrounding outer divs */
-                .replace(/<\/div>$/, "");
-              // console.log("HTML : ", finalMailHtml);
-              const mailObject = {
-                toMailIds: toMailList,
-                messageSubject: "You have been assigned to a Job",
-                htmlPage: finalMailHtml,
-                emailCc:approver ? [approver] : [],
-              };
-              console.log("Mail Object : ", mailObject);
-              const success = await sendEmail(mailObject);
-              if (success?.status === 200) {
-                // console.log("Email Send Successfully");
-                return data;
-              } else {
-                throw new Error(`Email Error`);
-              }
-            } catch (error) {
-              // console.error("Error sending mail:", error);
-              throw error; // Rethrow the error to be caught in the outer catch block
+    // toMailList.push("Suraj.Shaw@greenwave.co.in")
+
+    try {
+      const emailNotifications = await Promise.all(
+        finalRepeatableJobsArray.map(async (data) => {
+          try {
+            let finalMailHtml = createHtmlString(data, homePage); //** generating the HTML page for sending the data in email */
+            finalMailHtml = finalMailHtml
+              .replace(/^<div>/, "") //**replacing the surrounding outer divs */
+              .replace(/<\/div>$/, "");
+            // console.log("HTML : ", finalMailHtml);
+            const mailObject = {
+              toMailIds: toMailList,
+              messageSubject: "You have been assigned to a Job",
+              htmlPage: finalMailHtml,
+              emailCc: approver ? [approver] : [],
+            };
+            console.log("Mail Object : ", mailObject);
+            const success = await sendEmail(mailObject);
+            if (success?.status === 200) {
+              // console.log("Email Send Successfully");
+              return data;
+            } else {
+              throw new Error(`Email Error`);
             }
-          })
-        );
-        if (emailNotifications.length > 0) return true; //i.e all the emails have been processed successfully because on encountering an error it will go to the catch block
-      } catch (e) {
-        // console.error("Error in sending  mails :", e);
-        // throw new Error("One or more jobs failed to push to the database.");
-        // console.error("One or more jobs failed to push to the database.");
-        return false;
-      }
-    };
+          } catch (error) {
+            // console.error("Error sending mail:", error);
+            throw error; // Rethrow the error to be caught in the outer catch block
+          }
+        }),
+      );
+      if (emailNotifications.length > 0) return true; //i.e all the emails have been processed successfully because on encountering an error it will go to the catch block
+    } catch (e) {
+      // console.error("Error in sending  mails :", e);
+      // throw new Error("One or more jobs failed to push to the database.");
+      // console.error("One or more jobs failed to push to the database.");
+      return false;
+    }
+  };
 
+  const handleSaveTaskAndJob = async () => {
+    console.log("Current Task Details : ", taskDetails);
+    console.log("Current Job Details : ", jobDetails);
+    console.log("Current Activity List : ", activityList);
+    console.log("Current dbTaskDetails : ", dbTaskDetails);
+    console.log("Selected Reviewer : ", selectedReviwer);
 
-  const handleSaveTaskAndJob =  async() => {
-    console.log('Current Task Details : ',taskDetails);
-    console.log('Current Job Details : ',jobDetails);
-    console.log('Current Activity List : ',activityList);
-    console.log('Current dbTaskDetails : ',dbTaskDetails);
-    console.log('Selected Reviewer : ',selectedReviwer);
-
-    if(dayjs(jobStartDate).isBefore(dayjs()) &&  !jobDetails)//This is the moment where we are creating a new Adhoc Job
+    if (
+      dayjs(jobStartDate).isBefore(dayjs()) &&
+      !jobDetails
+    ) //This is the moment where we are creating a new Adhoc Job
     {
       setSnackbarText("Job Start Date should be in future !");
       setsnackbarSeverity("error");
@@ -2632,23 +2677,20 @@ setProcessDbRequest(false);
     }
 
     // select performer and approver both if selected ,anyone of them for any activity
-    const invalidActivity = activityList.find(activity => {
+    const invalidActivity = activityList.find((activity) => {
       const hasOnlyOneRole =
         !activity.groupOrDept &&
-        ((activity.performer && !activity.approver) || (!activity.performer && activity.approver));
-    
+        ((activity.performer && !activity.approver) ||
+          (!activity.performer && activity.approver));
+
       const isGroupOrDeptIncomplete =
         activity.groupOrDept &&
         (!activity.groupOrDeptName || !activity.approver);
-    
+
       return hasOnlyOneRole || isGroupOrDeptIncomplete;
     });
-    
-    
-    
-    
 
-    console.log('Is Blank Performer or Approver : ',invalidActivity);
+    console.log("Is Blank Performer or Approver : ", invalidActivity);
 
     if (invalidActivity) {
       setSnackbarText("Both Performer and Approver should be selected !");
@@ -2656,78 +2698,79 @@ setProcessDbRequest(false);
       setSnackbarOpen(true);
       return;
     }
-    
 
-    setProcessDbRequest(true)
+    setProcessDbRequest(true);
     // return;
-  
+
     // const finalJobDetails =  {...jobDetails,activityList:activityList,taskDetails:taskDetails};
-  
-    const finalTaskDetails={...taskDetails,activityList:activityList};
-    finalTaskDetails.creationTime = null;//because getDate() is called in the backend
-    finalTaskDetails.taskName= taskName;
-    finalTaskDetails.reviewer=selectedReviwer;
-    finalTaskDetails.description=description;
-  
+
+    const finalTaskDetails = { ...taskDetails, activityList: activityList };
+    finalTaskDetails.creationTime = null; //because getDate() is called in the backend
+    finalTaskDetails.taskName = taskName;
+    finalTaskDetails.reviewer = selectedReviwer;
+    finalTaskDetails.description = description;
+
     let finalJob = null;
-    if(!dbTaskDetails)//This is the moment where we are creating a new Addhoc Job
+    if (
+      !dbTaskDetails
+    ) //This is the moment where we are creating a new Addhoc Job
     {
       console.warn("New JobDetails entry is being created");
       const generatedTaskId = generateTaskId();
       const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const activitiesWithGeneratedTaskId = [];
-for (const activity of activityList) {
-  await delay(10); // wait 10ms before generating next ID
-  console.log(`Generating activityId at: ${Date.now()} ms`);
+      const activitiesWithGeneratedTaskId = [];
+      for (const activity of activityList) {
+        await delay(10); // wait 10ms before generating next ID
+        console.log(`Generating activityId at: ${Date.now()} ms`);
 
-  activitiesWithGeneratedTaskId.push({
-    ...activity,
-    taskId: generatedTaskId,
-    taskName: taskName,
-    performer: activity.performer ?? '',
-    approver: activity.approver ?? '',
-   
-    // activityId: generateActivityId(),
-  });
-}
+        activitiesWithGeneratedTaskId.push({
+          ...activity,
+          taskId: generatedTaskId,
+          taskName: taskName,
+          performer: activity.performer ?? "",
+          approver: activity.approver ?? "",
 
+          // activityId: generateActivityId(),
+        });
+      }
 
-      const jobScheduledJobEndTime=activitiesWithGeneratedTaskId[activitiesWithGeneratedTaskId?.length-1]?.scheduledActivityEndTime || null;
-      finalJob=createJobDetails(
+      const jobScheduledJobEndTime =
+        activitiesWithGeneratedTaskId[activitiesWithGeneratedTaskId?.length - 1]
+          ?.scheduledActivityEndTime || null;
+      finalJob = createJobDetails(
         //** creating the final Job Details object */
-        {...taskDetails,activityList:activitiesWithGeneratedTaskId,taskId:generatedTaskId},
+        {
+          ...taskDetails,
+          activityList: activitiesWithGeneratedTaskId,
+          taskId: generatedTaskId,
+        },
         taskName,
         "J" + dayjs().format("YYYYMMDDTHHmmssSSS"),
         null,
         // "info@greenwave.co.in", //This wiil further be changed dynamically
-       getCurrentUser(),
+        getCurrentUser(),
         selectedReviwer,
         dayjs(jobStartDate).format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
-       jobScheduledJobEndTime,
+        jobScheduledJobEndTime,
         null,
         null,
         "low",
         description,
         7,
         null,
-        true
+        true,
       );
-      
-  
+
       finalTaskDetails.taskId = generatedTaskId;
       finalTaskDetails.activityList = activitiesWithGeneratedTaskId;
-      finalTaskDetails.adhocTask = true;// will change to adhoc
-
-      
-    }
-    else //This is the moment where the user is updating the existing Job
+      finalTaskDetails.adhocTask = true; // will change to adhoc
+    } else //This is the moment where the user is updating the existing Job
     {
-      finalJob=jobDetails;
-      finalJob.task.activityList=activityList;
+      finalJob = jobDetails;
+      finalJob.task.activityList = activityList;
     }
-    finalJob.adhoc=true;
-   
+    finalJob.adhoc = true;
 
     // Prepare the edges list with task and connection details
     let edgesList = [];
@@ -2744,230 +2787,219 @@ for (const activity of activityList) {
       edgesList = [...edgesList, newEdge]; // Add the new edge to the list
     });
 
-
-
-
     const {
-  finalTaskDetails: taskPayload,
-  edgesList: edgesPayload,
-  finalJob: jobPayload
-} = await asyncprepareFinalPayloadForDb({
-  finalTaskDetails,
-  edgesList,
-  finalJob
-});
+      finalTaskDetails: taskPayload,
+      edgesList: edgesPayload,
+      finalJob: jobPayload,
+    } = await asyncprepareFinalPayloadForDb({
+      finalTaskDetails,
+      edgesList,
+      finalJob,
+    });
 
+    // return
 
+    const updatedEdgesList = !dbTaskDetails ? edgesPayload : edgesList;
 
+    const updatedJob = !dbTaskDetails ? jobPayload : finalJob;
 
-// return
+    const updatedTask = !dbTaskDetails ? taskPayload : finalTaskDetails;
 
-   const updatedEdgesList= !dbTaskDetails?edgesPayload:edgesList
+    updatedJob.adhoc = true;
+    updatedTask.adhocTask = true;
 
-   const updatedJob= !dbTaskDetails?jobPayload:finalJob
-   
+    console.group("Final Job and Task Details : ");
+    console.log("EdgesList for Db: ", updatedEdgesList);
+    console.log("Final Task : ", updatedTask);
+    console.log("Final Job :", updatedJob);
 
-   const updatedTask= !dbTaskDetails?taskPayload:finalTaskDetails
-
-   updatedJob.adhoc=true;
-   updatedTask.adhocTask=true;
-
-
-   console.group("Final Job and Task Details : ");
-    console.log('EdgesList for Db: ', updatedEdgesList);
- console.log('Final Task : ',updatedTask);
-    console.log('Final Job :',updatedJob);
-    
     console.groupEnd();
 
     //Call for API
 
     const saveTask = await handleSaveTask(updatedTask);
-    console.log('Save Task Status : ',saveTask);
-    //Saving Activity Connections 
-    const saveConnections = await handleSaveActivityConnections(updatedEdgesList);
+    console.log("Save Task Status : ", saveTask);
+    //Saving Activity Connections
+    const saveConnections =
+      await handleSaveActivityConnections(updatedEdgesList);
 
-    console.log('Save Connections Status : ',saveConnections);
+    console.log("Save Connections Status : ", saveConnections);
 
-
-    
-    
-
-    if(saveConnections && saveTask)
-    {
+    if (saveConnections && saveTask) {
       const saveJob = await updateJobAndActivity(updatedJob);
-      if(saveJob)
-      {
-
-      console.log('Save Job Status : ',saveJob);
-      let updatedAdhocJobs;
-      const index = adhocJobs.findIndex((job) => job.jobID === updatedJob.jobID);
-      
-      if (index !== -1) {
-        // Replace existing job
-        updatedAdhocJobs = adhocJobs.map((job) =>
-          job.jobID === updatedJob.jobID ? { ...job, ...updatedJob } : job
+      if (saveJob) {
+        console.log("Save Job Status : ", saveJob);
+        let updatedAdhocJobs;
+        const index = adhocJobs.findIndex(
+          (job) => job.jobID === updatedJob.jobID,
         );
-      } else {
-        // Add new job
-        updatedAdhocJobs = [...adhocJobs, updatedJob];
+
+        if (index !== -1) {
+          // Replace existing job
+          updatedAdhocJobs = adhocJobs.map((job) =>
+            job.jobID === updatedJob.jobID ? { ...job, ...updatedJob } : job,
+          );
+        } else {
+          // Add new job
+          updatedAdhocJobs = [...adhocJobs, updatedJob];
+        }
+        await fetchAllTaskData();
+        console.log("Updated Adhoc Jobs : ", updatedAdhocJobs);
+        setAdhocJobs(updatedAdhocJobs);
+        setSnackbarText("Data saved successfully !");
+        setsnackbarSeverity("success");
+        setSnackbarOpen(true);
+
+        setTimeout(() => {
+          setShowCreation(false);
+        }, 500);
+
+        const toMailList = generateToMailUsers([finalJob], allUsers);
+
+        const success = sendEmailNotificationsForAssignedJobs(
+          [finalJob],
+          [...toMailList],
+          // finalJob.task.reviewerEmail
+        );
+
+        if (success) console.log("Email(s) sent successfully !");
+        else console.error("Error in sending Email(s) !");
       }
-      await fetchAllTaskData();
-      console.log('Updated Adhoc Jobs : ',updatedAdhocJobs);      
-      setAdhocJobs(updatedAdhocJobs);
-      setSnackbarText("Data saved successfully !");
-      setsnackbarSeverity("success");
-      setSnackbarOpen(true);
-
-      setTimeout(() => {  
-        setShowCreation(false); 
-      }, 500);
-
-      const toMailList=generateToMailUsers([finalJob],allUsers);
-
-      const success=sendEmailNotificationsForAssignedJobs(
-        [finalJob],
-       [...toMailList]
-        // finalJob.task.reviewerEmail
+    } else {
+      console.error(
+        "Task and connections not saved successfully so skipping Job creation !",
       );
-
-      if(success) console.log("Email(s) sent successfully !");
-      else console.error("Error in sending Email(s) !");
-    }
-      
-      
-    }
-    else
-    {
-      console.error("Task and connections not saved successfully so skipping Job creation !");
       setSnackbarText("Error !");
       setsnackbarSeverity("error");
       setSnackbarOpen(true);
     }
 
     setProcessDbRequest(false);
+  };
 
+  const asyncprepareFinalPayloadForDb = async ({
+    finalTaskDetails,
+    edgesList,
+    finalJob,
+  }) => {
+    console.log("Preparation of new payload as new job is getting created !");
+    // ===============================
+    // 🔑 SINGLE SOURCE OF TRUTH
+    // ===============================
+    const activityIdMap = {};
 
+    const getMappedActivityId = (oldId) => {
+      if (!activityIdMap[oldId]) {
+        activityIdMap[oldId] = generateActivityId();
+      }
+      return activityIdMap[oldId];
+    };
 
-   }
+    // ===============================
+    // 🔹 UPDATE TASK ACTIVITIES
+    // ===============================
+    const updatedActivityList = [];
 
+    for (const activity of finalTaskDetails?.activityList || []) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
 
-
-   const asyncprepareFinalPayloadForDb = async({
-  finalTaskDetails,
-  edgesList,
-  finalJob
-}) => {
-
-  console.log('Preparation of new payload as new job is getting created !')
-  // ===============================
-  // 🔑 SINGLE SOURCE OF TRUTH
-  // ===============================
-  const activityIdMap = {};
-
-  const getMappedActivityId = (oldId) => {
-    if (!activityIdMap[oldId]) {
-      activityIdMap[oldId] = generateActivityId();
+      updatedActivityList.push({
+        ...activity,
+        oldActivityId: activity.activityId,
+        activityId: getMappedActivityId(activity.activityId),
+      });
     }
-    return activityIdMap[oldId];
+
+    const updatedFinalTaskDetails = {
+      ...finalTaskDetails,
+      activityList: updatedActivityList,
+    };
+
+    // ===============================
+    // 🔹 UPDATE EDGES FOR DB
+    // ===============================
+    const updatedEdgesList =
+      edgesList?.map((edge) => ({
+        ...edge,
+        sourceId: getMappedActivityId(edge.sourceId),
+        targetId: getMappedActivityId(edge.targetId),
+      })) || [];
+
+    // ===============================
+    // 🔹 UPDATE FINAL JOB (IF NEEDED)
+    // ===============================
+    const updatedFinalJob = {
+      ...finalJob,
+      task: {
+        ...finalJob.task,
+        activityList: updatedActivityList,
+      },
+    };
+
+    // ===============================
+    // 🔹 DEBUG LOGS (OPTIONAL)
+    // ===============================
+    console.log("ActivityIdMap:", activityIdMap);
+    console.log("EdgesList for Db:", updatedEdgesList);
+    console.log("Final Task:", updatedFinalTaskDetails);
+    console.log("Final Job:", updatedFinalJob);
+
+    // ===============================
+    // 🔹 READY-TO-PUSH PAYLOAD
+    // ===============================
+    return {
+      activityIdMap,
+      finalTaskDetails: updatedFinalTaskDetails,
+      edgesList: updatedEdgesList,
+      finalJob: updatedFinalJob,
+    };
   };
 
-  // ===============================
-  // 🔹 UPDATE TASK ACTIVITIES
-  // ===============================
-const updatedActivityList = [];
-
-for (const activity of finalTaskDetails?.activityList || []) {
-  await new Promise(resolve => setTimeout(resolve, 1));
-
-  updatedActivityList.push({
-    ...activity,
-    oldActivityId: activity.activityId,
-    activityId: getMappedActivityId(activity.activityId)
-  });
-}
-
-
-  const updatedFinalTaskDetails = {
-    ...finalTaskDetails,
-    activityList: updatedActivityList
-  };
-
-  // ===============================
-  // 🔹 UPDATE EDGES FOR DB
-  // ===============================
-  const updatedEdgesList =
-    edgesList?.map(edge => ({
-      ...edge,
-      sourceId: getMappedActivityId(edge.sourceId),
-      targetId: getMappedActivityId(edge.targetId)
-    })) || [];
-
-  // ===============================
-  // 🔹 UPDATE FINAL JOB (IF NEEDED)
-  // ===============================
-const updatedFinalJob = {
-  ...finalJob,
-  task: {
-    ...finalJob.task,
-    activityList: updatedActivityList
-  }
-};
-
-  // ===============================
-  // 🔹 DEBUG LOGS (OPTIONAL)
-  // ===============================
-  console.log("ActivityIdMap:", activityIdMap);
-  console.log("EdgesList for Db:", updatedEdgesList);
-  console.log("Final Task:", updatedFinalTaskDetails);
-  console.log("Final Job:", updatedFinalJob);
-
-  // ===============================
-  // 🔹 READY-TO-PUSH PAYLOAD
-  // ===============================
-  return {
-    activityIdMap,
-    finalTaskDetails: updatedFinalTaskDetails,
-    edgesList: updatedEdgesList,
-    finalJob: updatedFinalJob
-  };
-};
-
-
-   const fetchAllData = async () => {
+  const fetchAllData = async () => {
     try {
-      console.time('fetchAllData');
-  
+      console.time("fetchAllData");
+
       const [data, tasks, jobs, logs] = await Promise.all([
         // (async () => { console.time('fetchData'); const r = await fetchData(); console.timeEnd('fetchData'); return r; })(),
-        (async () => { console.time('fetchAllTaskData'); const r = await fetchAllTaskData(); console.timeEnd('fetchAllTaskData'); return r; })(),
-        (async () => { console.time('fetchAllJobs'); const r = await fetchAllJobs(); console.timeEnd('fetchAllJobs'); return r; })(),
-        (async () => { console.time('fetchLogBookList'); const r = await fetchLogBookList(); console.timeEnd('fetchLogBookList'); return r; })()
+        (async () => {
+          console.time("fetchAllTaskData");
+          const r = await fetchAllTaskData();
+          console.timeEnd("fetchAllTaskData");
+          return r;
+        })(),
+        (async () => {
+          console.time("fetchAllJobs");
+          const r = await fetchAllJobs();
+          console.timeEnd("fetchAllJobs");
+          return r;
+        })(),
+        (async () => {
+          console.time("fetchLogBookList");
+          const r = await fetchLogBookList();
+          console.timeEnd("fetchLogBookList");
+          return r;
+        })(),
       ]);
-  
-      console.timeEnd('fetchAllData');
+
+      console.timeEnd("fetchAllData");
       return true;
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error("Error fetching data:", error);
     }
   };
-  
-  
-   
 
   const refreshJobs = async () => {
     setProcessDbRequest(50);
     const success = await fetchAllData();
     // setSnackbarOpen(true);
 
-    console.log('Success in fetching data : ',success);
-    
-  
+    console.log("Success in fetching data : ", success);
+
     // Only reset or update if necessary
     if (success) {
       // Assuming setAdhocJobs is used to update the fetched data
       // setAdhocJobs(fetchedJobsData); // Update with the actual data after fetching.
-      
+
       // Snackbar notification
       // setSnackbarText("Data refreshed successfully !");
       // setsnackbarSeverity("success");
@@ -2984,149 +3016,152 @@ const updatedFinalJob = {
       setProcessDbRequest(false);
     }
   };
-  
 
-   const performerDropdown = (rowData) => {
+  const performerDropdown = (rowData) => {
     const fetched_performerList = allUsers.filter(
       (user) =>
-        user.allotedPages.some((data) => data.page.toLowerCase() === "performer") &&
-        user.active
+        user.allotedPages.some(
+          (data) => data.page.toLowerCase() === "performer",
+        ) && user.active,
     );
-  
+
     return (
       <>
-      {/* {rowData.actvityStatus}
-      {( rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started") +"zhpjsfg"} */}
-        {rowData?.filterSelection?.toLowerCase() === "individuals" && 
-        
-        <Dropdown
-          options={fetched_performerList}
-          value={rowData.performer}
-          disabled={rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started"  || processDbRequest}
-          // disabled={rowData.actvityStatus === 'Started'}
-          onChange={(e) => {
-            console.log("Current Row Data:", rowData);
-            setActivityList((prevActivityList) =>
-              prevActivityList.map((act) =>
-                act.activityId === rowData.activityId
-                  ? { ...act, performer: e.value }
-                  : act
-              )
-            );
-          }}
-          optionValue="userID"
-          placeholder="Select Performer"
-          className="w-full"
-          itemTemplate={(option) => (
-            <div>
-              <span style={{ fontWeight: "bold" }}>{option.userName}</span>
-              {!isMobile && <span>{` ( ${option.userID} )`}</span>}
-            </div>
-          )}
-          valueTemplate={(option) => (
-            <UserValueTemplate
-              option={option}
-              defaultValue={"Performer"}
-              statusVisible={false}
-            />
-          )}
-          optionLabel="userName"
-          filter
-          clearIcon
-        />}
-  
+        {/* {rowData.activityStatus}
+      {( rowData?.activityStatus?.toLowerCase()?.trim() !== "not started") +"zhpjsfg"} */}
+        {rowData?.filterSelection?.toLowerCase() === "individuals" && (
+          <Dropdown
+            options={fetched_performerList}
+            value={rowData.performer}
+            disabled={
+              rowData?.activityStatus?.toLowerCase()?.trim() !==
+                "not started" || processDbRequest
+            }
+            // disabled={rowData.activityStatus === 'Started'}
+            onChange={(e) => {
+              console.log("Current Row Data:", rowData);
+              setActivityList((prevActivityList) =>
+                prevActivityList.map((act) =>
+                  act.activityId === rowData.activityId
+                    ? { ...act, performer: e.value }
+                    : act,
+                ),
+              );
+            }}
+            optionValue="userID"
+            placeholder="Select Performer"
+            className="w-full"
+            itemTemplate={(option) => (
+              <div>
+                <span style={{ fontWeight: "bold" }}>{option.userName}</span>
+                {!isMobile && <span>{` ( ${option.userID} )`}</span>}
+              </div>
+            )}
+            valueTemplate={(option) => (
+              <UserValueTemplate
+                option={option}
+                defaultValue={"Performer"}
+                statusVisible={false}
+              />
+            )}
+            optionLabel="userName"
+            filter
+            clearIcon
+          />
+        )}
+
         {rowData?.filterSelection?.toLowerCase() === "usergroup" && (
           <Dropdown
             style={{ maxWidth: isMobile ? "200px" : "" }}
-            disabled={rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started"}
+            disabled={
+              rowData?.activityStatus?.toLowerCase()?.trim() !== "not started"
+            }
             value={rowData.groupOrDeptName}
             options={rowData?.activityUserGroupList}
             onClick={(e) => e.preventDefault()}
             // invalid={
-              
+
             //   rowData?.filterSelection?.toLowerCase() === "usergroup" &&
             //   rowData.groupOrDeptName === ""
             // }
             placeholder="Select Groups"
-            
           />
         )}
       </>
     );
   };
-  
 
   const approverDropdown = (rowData) => {
+    const fetchedApproverList = [];
+    allUsers.forEach((user) => {
+      //* users who have access to 'Performer Page'  will be treated as performers
+      if (
+        user.allotedPages.some(
+          (data) =>
+            data.page.toLowerCase() === "activity reviewer" && user.active,
+        )
+      ) {
+        fetchedApproverList.push(user);
+      }
+    });
 
-    const fetchedApproverList= [];
-      allUsers.forEach((user) => {//* users who have access to 'Performer Page'  will be treated as performers
-        if (user.allotedPages.some((data)=>data.page.toLowerCase()==='activity reviewer' && user.active))
-        {
-          fetchedApproverList.push(user);         
-  }});
-
-  console.log('rowData : ',rowData);
+    console.log("rowData : ", rowData);
     return (
       <Dropdown
-                  options={fetchedApproverList}
-                  value={rowData.approver}
-                  // onChange={(event) => setApprover(event.target.value)
-                  // }
-                  disabled={rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started" || processDbRequest}
-                  optionValue='userID'
-                  placeholder="Select Approver"
-                  // invalid={validationForActivityDetails && row.approver === ""}
-                  // disabled={assetGroup === ""}
-                   className="w-full"
-                  //  invalid={validationForJobDetailsForModal && approver === ""}
-                  // style={{
-                  //   // height: "30px",
-                  //   width: isMobile ? "6rem" : "10rem",
-                  // }}
-                  // disabled={booleanSelfApproved}
+        options={fetchedApproverList}
+        value={rowData.approver}
+        // onChange={(event) => setApprover(event.target.value)
+        // }
+        disabled={
+          rowData?.activityStatus?.toLowerCase()?.trim() !== "not started" ||
+          processDbRequest
+        }
+        optionValue="userID"
+        placeholder="Select Approver"
+        // invalid={validationForActivityDetails && row.approver === ""}
+        // disabled={assetGroup === ""}
+        className="w-full"
+        //  invalid={validationForJobDetailsForModal && approver === ""}
+        // style={{
+        //   // height: "30px",
+        //   width: isMobile ? "6rem" : "10rem",
+        // }}
+        // disabled={booleanSelfApproved}
 
-                  onChange={(e) => {
-                    console.log('Current Row Data:', rowData);
-                    setActivityList((prevActivityList) => {
-                      return prevActivityList.map((act) => {
-                        if (act.activityId === rowData.activityId) {
-                          
-                          return {
-                            ...act,
-                            approver: e.value,
-                           
-                          };
-                        }
-                        return act;
-                      });
-                    });
-                  }}
-                  itemTemplate={(option) => (
-                    <div>
-                      <span style={{ fontWeight: "bold" }}>
-                        {option.userName}
-                      </span>
-                      {isMobile?"":<span>
-                      {"( " + option.userID + " )"}
-                      </span>}
-                    </div>
-                  )}
-                  valueTemplate={(option) =>
-                    
-                    <UserValueTemplate
-                    option={option}
-                    defaultValue={"Approver"}
-                    statusVisible={false}
-                    />
-                  }
-                  optionLabel="userName"
-                  filter
-                  // optionLabel={"userName"}
-                  clearIcon
-                  />
+        onChange={(e) => {
+          console.log("Current Row Data:", rowData);
+          setActivityList((prevActivityList) => {
+            return prevActivityList.map((act) => {
+              if (act.activityId === rowData.activityId) {
+                return {
+                  ...act,
+                  approver: e.value,
+                };
+              }
+              return act;
+            });
+          });
+        }}
+        itemTemplate={(option) => (
+          <div>
+            <span style={{ fontWeight: "bold" }}>{option.userName}</span>
+            {isMobile ? "" : <span>{"( " + option.userID + " )"}</span>}
+          </div>
+        )}
+        valueTemplate={(option) => (
+          <UserValueTemplate
+            option={option}
+            defaultValue={"Approver"}
+            statusVisible={false}
+          />
+        )}
+        optionLabel="userName"
+        filter
+        // optionLabel={"userName"}
+        clearIcon
+      />
     );
-  }
-
+  };
 
   const handleFilterChange = (row, radioValue) => {
     if (row.filterSelection === radioValue) return;
@@ -3136,39 +3171,41 @@ const updatedFinalJob = {
     // console.log('Current Row Value : ', radioValue);
     // console.log('Current User Group Map : ', allGroupedUsersData);
     console.groupEnd();
-  
+
     const updatedRow = { ...row };
-  
-    if (radioValue === 'usergroup') {
+
+    if (radioValue === "usergroup") {
       if (updatedRow.activityUserGroupList.length > 0) {
-        updatedRow.groupOrDeptName = updatedRow?.activityUserGroupList?.length > 0 ? updatedRow.activityUserGroupList[0]:'';
-        updatedRow.performerType = 'Group';
+        updatedRow.groupOrDeptName =
+          updatedRow?.activityUserGroupList?.length > 0
+            ? updatedRow.activityUserGroupList[0]
+            : "";
+        updatedRow.performerType = "Group";
         updatedRow.groupOrDept = true;
-        updatedRow.performer = '';
-        updatedRow.filterSelection = 'usergroup';
+        updatedRow.performer = "";
+        updatedRow.filterSelection = "usergroup";
       }
     } else {
       // Default to individuals
       updatedRow.filterSelection = radioValue;
-      updatedRow.groupOrDeptName = '';
-      updatedRow.performer = '';
+      updatedRow.groupOrDeptName = "";
+      updatedRow.performer = "";
       updatedRow.groupOrDept = false;
-      updatedRow.performerType = 'individuals';
+      updatedRow.performerType = "individuals";
     }
-  
-    const updatedActivityList = activityList.map(activity =>
-      activity.activityId === updatedRow.activityId ? updatedRow : activity
+
+    const updatedActivityList = activityList.map((activity) =>
+      activity.activityId === updatedRow.activityId ? updatedRow : activity,
     );
-  
+
     setActivityList(updatedActivityList);
   };
-
 
   const resetActivityStatus = (task) => {
     const updatedActivityList = task?.activityList?.map((activity) => {
       return {
         ...activity,
-        actvityStatus: "Not Started", // Resetting the activity status to "Not Started"
+        activityStatus: "Not Started", // Resetting the activity status to "Not Started"
       };
     });
 
@@ -3180,14 +3217,11 @@ const updatedFinalJob = {
     };
   };
 
-  
-  
-    
-  
-
-  const iconStyle = { fontSize: '1rem',padding: '0 0.5rem 0 0',cursor: 'pointer' };
-
-
+  const iconStyle = {
+    fontSize: "1rem",
+    padding: "0 0.5rem 0 0",
+    cursor: "pointer",
+  };
 
   return (
     <>
@@ -3230,7 +3264,6 @@ const updatedFinalJob = {
                                 aria-label="home"
                                 size="large"
                                 onClick={() => {
-                                  
                                   setShowCreation(!showCreation);
                                 }}
                               >
@@ -3274,7 +3307,7 @@ const updatedFinalJob = {
                         columnGap: "0.6rem",
                       }}
                     >
-                    {/* {activeStep} */}
+                      {/* {activeStep} */}
                       {activeStep === 1 ? (
                         <Button
                           rounded
@@ -3313,7 +3346,7 @@ const updatedFinalJob = {
 
                         <div style={formWrapperStyle}>
                           <form style={formStyle}>
-{/* Task Name is not mapped here everytime a Job is create that becomes a new Task then importing for which Task ? thats why this particular field is not visible  */}
+                            {/* Task Name is not mapped here everytime a Job is create that becomes a new Task then importing for which Task ? thats why this particular field is not visible  */}
                             {!jobDetails && (
                               <SelectButton
                                 className={`custom-toggle-button`}
@@ -3324,26 +3357,29 @@ const updatedFinalJob = {
                                 }}
                                 value={isExistingPublishedTask}
                                 allowEmpty={false}
-                                onChange={(e) =>{
+                                onChange={(e) => {
                                   setIsExistingPublishedTask(e.value);
-                                  console.log("Current Selection",e.value);
+                                  console.log("Current Selection", e.value);
                                   // if(e.value===options[1]){
-                                    setTaskFromExistingTask(null);
-                                    setTaskDetails(null);
-                                    setActivityList(null);
-                                    setNodes([]);
+                                  setTaskFromExistingTask(null);
+                                  setTaskDetails(null);
+                                  setActivityList(null);
+                                  setNodes([]);
                                   // }
-                                  
-                                }
-                                }
+                                }}
                                 options={options}
                               />
                             )}
 
                             <div style={formGroupStyle}>
                               <label htmlFor="task-name" style={labelStyle}>
-                              {<i className="pi pi-briefcase
-" style={iconStyle}></i>}
+                                {
+                                  <i
+                                    className="pi pi-briefcase
+"
+                                    style={iconStyle}
+                                  ></i>
+                                }
                                 Job Name
                               </label>
                               <TextField
@@ -3362,65 +3398,95 @@ const updatedFinalJob = {
                                 onChange={handleChange}
                               />
                             </div>
-                            { isExistingPublishedTask === options[1] && !dbTaskDetails &&<div style={formGroupStyle}>
-                              <label
-                                htmlFor="asset-group-dropdown"
-                                style={labelStyle}
-                              >
-                                {<i className="pi pi-file-import" style={iconStyle}></i>}
-                               Imported Task
-                               
-                              </label>
+                            {isExistingPublishedTask === options[1] &&
+                              !dbTaskDetails && (
+                                <div style={formGroupStyle}>
+                                  <label
+                                    htmlFor="asset-group-dropdown"
+                                    style={labelStyle}
+                                  >
+                                    {
+                                      <i
+                                        className="pi pi-file-import"
+                                        style={iconStyle}
+                                      ></i>
+                                    }
+                                    Imported Task
+                                  </label>
 
-                              <Dropdown
-                                className="w-full md:w-14rem"
-                                value={taskFromExistingTask}
-                                onChange={(e) => {
-                                  console.log('taskFromExistingTask : ',filteredTasksByAssetGroup);
-                                  console.log('Current e.value : ',e.value);
-                                  // setTaskFromExistingTask(e.value);
-                                  const updatedTask=resetActivityStatus(e.value);
-                                  setTaskFromExistingTask(updatedTask);
-                                  // setTaskDetails(null);
-                                  // setActivityList(null);
-                                  const foundAssetGroup = e?.value?.assetGroup?? ''
-                                  console.log('foundAssetGroup : ',foundAssetGroup);
-                                  console.log('taskFromExistingTask : ',e.value);
-                                  setSelectedAssetGroup(foundAssetGroup);
-                                }}
-                                optionLabel="taskName"
-                                // optionValue=
-                                placeholder="Import..."
-                                filter
-                                options={
-                                  // !selectedAssetGroup
-                                  //   ? filteredTasksByAssetGroup
-                                  //   : filteredTasksByAssetGroup.filter(task => task.assetGroup === selectedAssetGroup)
-                                  filteredTasksByAssetGroup?.map(task=>{
-                                    if(task?.taskId===taskFromExistingTask?.taskId) 
-                                      return {...taskFromExistingTask}
-                                    return {...task}
-                                  })
-                                }
-                                showClear={taskFromExistingTask}
-                                disabled={dbTaskDetails}
-                              />
-                            </div>}
+                                  <Dropdown
+                                    className="w-full md:w-14rem"
+                                    value={taskFromExistingTask}
+                                    onChange={(e) => {
+                                      console.log(
+                                        "taskFromExistingTask : ",
+                                        filteredTasksByAssetGroup,
+                                      );
+                                      console.log(
+                                        "Current e.value : ",
+                                        e.value,
+                                      );
+                                      // setTaskFromExistingTask(e.value);
+                                      const updatedTask = resetActivityStatus(
+                                        e.value,
+                                      );
+                                      setTaskFromExistingTask(updatedTask);
+                                      // setTaskDetails(null);
+                                      // setActivityList(null);
+                                      const foundAssetGroup =
+                                        e?.value?.assetGroup ?? "";
+                                      console.log(
+                                        "foundAssetGroup : ",
+                                        foundAssetGroup,
+                                      );
+                                      console.log(
+                                        "taskFromExistingTask : ",
+                                        e.value,
+                                      );
+                                      setSelectedAssetGroup(foundAssetGroup);
+                                    }}
+                                    optionLabel="taskName"
+                                    // optionValue=
+                                    placeholder="Import..."
+                                    filter
+                                    options={
+                                      // !selectedAssetGroup
+                                      //   ? filteredTasksByAssetGroup
+                                      //   : filteredTasksByAssetGroup.filter(task => task.assetGroup === selectedAssetGroup)
+                                      filteredTasksByAssetGroup?.map((task) => {
+                                        if (
+                                          task?.taskId ===
+                                          taskFromExistingTask?.taskId
+                                        )
+                                          return { ...taskFromExistingTask };
+                                        return { ...task };
+                                      })
+                                    }
+                                    showClear={taskFromExistingTask}
+                                    disabled={dbTaskDetails}
+                                  />
+                                </div>
+                              )}
                             <div style={formGroupStyle}>
                               <label
                                 htmlFor="asset-group-dropdown"
                                 style={labelStyle}
                               >
                                 {/* Select an Asset Group {selectedAssetGroup} */}
-                                {<i className="pi pi-sitemap
-" style={iconStyle}></i>}
-                                Select an Asset Group 
+                                {
+                                  <i
+                                    className="pi pi-sitemap
+"
+                                    style={iconStyle}
+                                  ></i>
+                                }
+                                Select an Asset Group
                               </label>
                               <Dropdown
                                 id="asset-group-dropdown"
                                 value={selectedAssetGroup}
-                                onChange={(e) =>{ 
-                                  setSelectedAssetGroup(e.value)
+                                onChange={(e) => {
+                                  setSelectedAssetGroup(e.value);
                                   // setTaskFromExistingTask(null);
                                   // setTaskDetails(null);
                                   // setActivityList(null);
@@ -3441,16 +3507,17 @@ const updatedFinalJob = {
                               />
                             </div>
 
-
-                         
-
-
                             <div style={formGroupStyle}>
                               <label
                                 htmlFor="reviewer-dropdown"
                                 style={labelStyle}
                               >
-                                {<i className="pi pi-verified" style={iconStyle }></i>}
+                                {
+                                  <i
+                                    className="pi pi-verified"
+                                    style={iconStyle}
+                                  ></i>
+                                }
                                 Select a Reviewer
                               </label>
                               <Dropdown
@@ -3469,22 +3536,30 @@ const updatedFinalJob = {
                                     ? true
                                     : false
                                 }
-                                valueTemplate={(option) =>
-                    
+                                valueTemplate={(option) => (
                                   <UserValueTemplate
-                                  option={allUsers?.find(user => user?.userID === option?.value) ??null}
-                                 
-                                  defaultValue={"Reviewer"}
-                                  statusVisible={false}
+                                    option={
+                                      allUsers?.find(
+                                        (user) =>
+                                          user?.userID === option?.value,
+                                      ) ?? null
+                                    }
+                                    defaultValue={"Reviewer"}
+                                    statusVisible={false}
                                   />
-                                }
+                                )}
                               />
                             </div>
                             <div style={formGroupStyle}>
                               <label htmlFor="description" style={labelStyle}>
-                              {<i className="pi pi-pen-to-square
-" style={iconStyle}></i>}
-                                Description 
+                                {
+                                  <i
+                                    className="pi pi-pen-to-square
+"
+                                    style={iconStyle}
+                                  ></i>
+                                }
+                                Description
                                 {/* {'Helo'+description} */}
                               </label>
                               <TextField
@@ -3508,13 +3583,21 @@ const updatedFinalJob = {
                         {/* </center> */}
                         {/* </div> */}
                       </div>
-                       <div className="flex pt-4 justify-content-end" style={{alignItems:'center'}}>
+                      <div
+                        className="flex pt-4 justify-content-end"
+                        style={{ alignItems: "center" }}
+                      >
                         {/* {isTaskNameMatched+'Hello'}
                         {selectedAssetGroup+"Hello"}
                         {selectedReviwer+"Hello"} */}
                         <Button
-                        disabled={isTaskNameMatched  || !selectedReviwer || !taskName || (!taskFromExistingTask && isExistingPublishedTask === options[1])}
-
+                          disabled={
+                            isTaskNameMatched ||
+                            !selectedReviwer ||
+                            !taskName ||
+                            (!taskFromExistingTask &&
+                              isExistingPublishedTask === options[1])
+                          }
                           label={
                             // dbTaskDetails?.status === "Published" ||
                             // dbTaskDetails?.status === "Pending"
@@ -3528,7 +3611,12 @@ const updatedFinalJob = {
                           rounded
                           onClick={handleNextTab}
                         />
-                        {processDbRequest && <Spin indicator={<LoadingOutlined spin />}  style={{paddingLeft:'1rem'}}/>}
+                        {processDbRequest && (
+                          <Spin
+                            indicator={<LoadingOutlined spin />}
+                            style={{ paddingLeft: "1rem" }}
+                          />
+                        )}
                       </div>
                     </StepperPanel>
                     <StepperPanel header="Activity">
@@ -3613,7 +3701,7 @@ const updatedFinalJob = {
                           rounded
                           iconPos="right"
                           // onClick={handleSaveDraftActivity}
-                          onClick={() =>handleNextSecondStep()}
+                          onClick={() => handleNextSecondStep()}
                         />
                       </div>
                     </StepperPanel>
@@ -3668,9 +3756,7 @@ const updatedFinalJob = {
                                 }}
                                 xs={6}
                               >
-                                <Typography>
-                                  {taskName}
-                                </Typography>
+                                <Typography>{taskName}</Typography>
                               </Grid>
 
                               <Grid
@@ -3789,7 +3875,7 @@ const updatedFinalJob = {
                             </Grid>
                           </PrimeCard>
                           <div>
-                              <PrimeCard
+                            <PrimeCard
                               className="noPadding"
                               style={{
                                 marginTop: "0",
@@ -3797,12 +3883,11 @@ const updatedFinalJob = {
                               }}
                             >
                               <DataTable
-                              
                                 paginator
                                 rows={10}
                                 rowsPerPageOptions={[5, 10, 25, 50]}
                                 removableSort
-                                style={{fontSize:".8rem"}}
+                                style={{ fontSize: ".8rem" }}
                                 className="UserInfoTableStyle dataTableStyle"
                                 stripedRows
                                 disabled={processDbRequest}
@@ -3866,110 +3951,168 @@ const updatedFinalJob = {
                                   //style={{ width: "25%" }}
                                 /> */}
 
-<Column
-  header="Scheduled Start"
-  sortable
-  body={(rowData) => {
-    return (
-      <div>
-        {formatDatetime(rowData.scheduledActivityStartTime)}
-      </div>
-    );
-  }}
-/>
+                                <Column
+                                  header="Scheduled Start"
+                                  sortable
+                                  body={(rowData) => {
+                                    return (
+                                      <div>
+                                        {formatDatetime(
+                                          rowData.scheduledActivityStartTime,
+                                        )}
+                                      </div>
+                                    );
+                                  }}
+                                />
 
-
-<Column
+                                <Column
                                   // field="scheduledActivityEndTime"
                                   header="Scheduled End"
                                   sortable
                                   body={(rowData) => {
                                     return (
                                       <div>
-                                        {formatDatetime(rowData.scheduledActivityEndTime)}
+                                        {formatDatetime(
+                                          rowData.scheduledActivityEndTime,
+                                        )}
                                       </div>
                                     );
                                   }}
                                   //style={{ width: "25%" }}
                                 />
 
-<Column
-  header="Select Asset"
-  sortable
-  body={(rowData) => {
-    const assetNames = rowData?.assetNameList || [];
-    const assetIds = rowData?.assetIDList || [];
+                                <Column
+                                  header="Select Asset"
+                                  sortable
+                                  body={(rowData) => {
+                                    const assetNames =
+                                      rowData?.assetNameList || [];
+                                    const assetIds = rowData?.assetIDList || [];
 
-    const options = assetNames.map((name, index) => ({
-      assetName: name,
-      assetId: assetIds[index]
-    }));
+                                    const options = assetNames.map(
+                                      (name, index) => ({
+                                        assetName: name,
+                                        assetId: assetIds[index],
+                                      }),
+                                    );
 
-    return (
-      <>
-      {/* {rowData.assetId} */}
-      <Dropdown
-        optionLabel="assetName"
-        optionValue="assetId"
-        options={options}
-        value={rowData.assetId}
-        placeholder="Select Asset"
-        disabled={rowData.assetIDList.length === 0 || rowData.assetIDList.length===1 || rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started"  || processDbRequest}
-        // disabled={rowData => rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started"}
-        onChange={(e) => {
-          console.log("Event : ",e)
-          setActivityList((prevActivityList) => {
-            const updatedList = prevActivityList.map((act) => {
-              const index = act.assetIDList.findIndex(id => id === e.value);
-              if (act.activityId === rowData.activityId) {
-                return {
-                  ...act,
-                  assetId: e.value,
-                  assetName: index !== -1 ? act.assetNameList[index]:null,
-                };
-              }
-              return act;
-            });
-            console.log('Updated List : ',updatedList)
-            return updatedList; // This was missing
-          });
-        }}
-        
-      />
-      </>
-    );
-  }}
-/>
+                                    return (
+                                      <>
+                                        {/* {rowData.assetId} */}
+                                        <Dropdown
+                                          optionLabel="assetName"
+                                          optionValue="assetId"
+                                          options={options}
+                                          value={rowData.assetId}
+                                          placeholder="Select Asset"
+                                          disabled={
+                                            rowData.assetIDList.length === 0 ||
+                                            rowData.assetIDList.length === 1 ||
+                                            rowData?.activityStatus
+                                              ?.toLowerCase()
+                                              ?.trim() !== "not started" ||
+                                            processDbRequest
+                                          }
+                                          // disabled={rowData => rowData?.activityStatus?.toLowerCase()?.trim() !== "not started"}
+                                          onChange={(e) => {
+                                            console.log("Event : ", e);
+                                            setActivityList(
+                                              (prevActivityList) => {
+                                                const updatedList =
+                                                  prevActivityList.map(
+                                                    (act) => {
+                                                      const index =
+                                                        act.assetIDList.findIndex(
+                                                          (id) =>
+                                                            id === e.value,
+                                                        );
+                                                      if (
+                                                        act.activityId ===
+                                                        rowData.activityId
+                                                      ) {
+                                                        return {
+                                                          ...act,
+                                                          assetId: e.value,
+                                                          assetName:
+                                                            index !== -1
+                                                              ? act
+                                                                  .assetNameList[
+                                                                  index
+                                                                ]
+                                                              : null,
+                                                        };
+                                                      }
+                                                      return act;
+                                                    },
+                                                  );
+                                                console.log(
+                                                  "Updated List : ",
+                                                  updatedList,
+                                                );
+                                                return updatedList; // This was missing
+                                              },
+                                            );
+                                          }}
+                                        />
+                                      </>
+                                    );
+                                  }}
+                                />
 
-<Column
+                                <Column
                                   // field="performer"
                                   header="Performer Type"
-                                  
                                   body={(row) => (
-                                    <ButtonGroup
-                                    
-                                    >
+                                    <ButtonGroup>
                                       <Tooltip title="Individuals">
                                         <IconButton
-                                        disabled={row?.actvityStatus?.toLowerCase()?.trim() !== "not started"  || processDbRequest}
+                                          disabled={
+                                            row?.activityStatus
+                                              ?.toLowerCase()
+                                              ?.trim() !== "not started" ||
+                                            processDbRequest
+                                          }
                                           size="small"
-                                          onClick={() => handleFilterChange(row, "individuals")}
+                                          onClick={() =>
+                                            handleFilterChange(
+                                              row,
+                                              "individuals",
+                                            )
+                                          }
                                           color={
-                                            row.filterSelection === "individuals" ? "primary" : "default"
+                                            row.filterSelection ===
+                                            "individuals"
+                                              ? "primary"
+                                              : "default"
                                           }
                                         >
                                           <PersonIcon />
                                         </IconButton>
                                       </Tooltip>
-                                  
-                                      {row.activityUserGroupList?.filter(g=>g.length>0).length > 0 && (
+
+                                      {row.activityUserGroupList?.filter(
+                                        (g) => g.length > 0,
+                                      ).length > 0 && (
                                         <Tooltip title="Group">
                                           <IconButton
-                                          disabled={row?.actvityStatus?.toLowerCase()?.trim() !== "not started" || processDbRequest}
+                                            disabled={
+                                              row?.activityStatus
+                                                ?.toLowerCase()
+                                                ?.trim() !== "not started" ||
+                                              processDbRequest
+                                            }
                                             size="small"
-                                            onClick={() => handleFilterChange(row, "usergroup")}
+                                            onClick={() =>
+                                              handleFilterChange(
+                                                row,
+                                                "usergroup",
+                                              )
+                                            }
                                             color={
-                                              row.filterSelection === "usergroup" ? "primary" : "default"
+                                              row.filterSelection ===
+                                              "usergroup"
+                                                ? "primary"
+                                                : "default"
                                             }
                                           >
                                             <GroupIcon />
@@ -3978,44 +4121,69 @@ const updatedFinalJob = {
                                       )}
                                     </ButtonGroup>
                                   )}
-                                  
-                                  
+
                                   //style={{ width: "25%" }}
                                 />
 
                                 <Column
                                   // field="performer"
-                                  header={<>Performer {activityList?.length>0 && activityList[0]?.performer &&<i className="pi pi-copy" style={iconStyle} onClick={copyPerformer}></i>}</>}
-                                  
+                                  header={
+                                    <>
+                                      Performer{" "}
+                                      {activityList?.length > 0 &&
+                                        activityList[0]?.performer && (
+                                          <i
+                                            className="pi pi-copy"
+                                            style={iconStyle}
+                                            onClick={copyPerformer}
+                                          ></i>
+                                        )}
+                                    </>
+                                  }
                                   body={performerDropdown}
-                                  // disabled={rowData => rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started"}
+                                  // disabled={rowData => rowData?.activityStatus?.toLowerCase()?.trim() !== "not started"}
                                   //style={{ width: "25%" }}
                                 />
 
                                 <Column
                                   // field="performer"
-                                  header={<>Approver {activityList?.length>0 && activityList[0]?.approver &&  <i onClick={copyApprover} className="pi pi-copy" style={iconStyle}></i>}</>}
+                                  header={
+                                    <>
+                                      Approver{" "}
+                                      {activityList?.length > 0 &&
+                                        activityList[0]?.approver && (
+                                          <i
+                                            onClick={copyApprover}
+                                            className="pi pi-copy"
+                                            style={iconStyle}
+                                          ></i>
+                                        )}
+                                    </>
+                                  }
                                   // sortable
                                   body={approverDropdown}
-                                  // disabled={rowData => rowData?.actvityStatus?.toLowerCase()?.trim() !== "not started"}
+                                  // disabled={rowData => rowData?.activityStatus?.toLowerCase()?.trim() !== "not started"}
                                   //style={{ width: "25%" }}
                                 />
-                                 <Column
-                                  field="actvityStatus"
+                                <Column
+                                  field="activityStatus"
                                   header="Status"
                                   sortable
                                   body={(rowData) => {
-                                        return (
-                                          <Chip size='small' label={rowData.actvityStatus} color={getJobStatusColor(rowData.actvityStatus)}></Chip>
-                                        );
-                                  
-                                      }}
+                                    return (
+                                      <Chip
+                                        size="small"
+                                        label={rowData.activityStatus}
+                                        color={getJobStatusColor(
+                                          rowData.activityStatus,
+                                        )}
+                                      ></Chip>
+                                    );
+                                  }}
                                   // body={approverDropdown}
                                   //style={{ width: "25%" }}
                                 />
                               </DataTable>
-
-                              
                             </PrimeCard>
                           </div>
                         </Container>
@@ -4034,54 +4202,53 @@ const updatedFinalJob = {
                           }}
                         />
                         <div>
-                         {!assetDlg &&
-           <Calendar
-                          showIcon
-                          id="calendar-12h"
-                          dateFormat="dd/mm/yy"
-                          value={new Date(dayjs(jobStartDate))}
-                          onChange={(e) => {
-                            console.log(e.value)
+                          {!assetDlg && (
+                            <Calendar
+                              showIcon
+                              id="calendar-12h"
+                              dateFormat="dd/mm/yy"
+                              value={new Date(dayjs(jobStartDate))}
+                              onChange={(e) => {
+                                console.log(e.value);
 
-                            
-                           
-                            handleFromDateChange(e.value);}}
-                        
-                          disabled={jobDetails || processDbRequest}
-                          showTime
-                          hourFormat="12"
-                          minDate={new Date()}  
-                          style={{ padding: "0 1.5rem 0 0" }}                      
-                        />}
-                        <Button
-                        disabled={processDbRequest}
-                          label={
-                            !dbTaskDetails
-                              ? "Create Job"
-                              : "Update Job"
-                          }
-                          // icon={
-                          //   dbTaskDetails?.status === "Published" ||
-                          //   dbTaskDetails?.status === "Pending"
-                          //     ? "pi pi-times"
-                          //     : "pi pi-send"
-                          // }
-                          rounded
-                          // severity={
-                          //   dbTaskDetails?.status === "Published" ||
-                          //   dbTaskDetails?.status === "Pending"
-                          //     ? "warning"
-                          //     : "success"
-                          // }
-                          size="small"
-                          iconPos="right"
-                           onClick={handleSaveTaskAndJob}
-                          //onClick={() => stepperRef.current.nextCallback()}
-                          // onClick={}
-                        />
-                         {processDbRequest && <Spin indicator={<LoadingOutlined spin />}  style={{paddingLeft:'1rem'}}/>}
+                                handleFromDateChange(e.value);
+                              }}
+                              disabled={jobDetails || processDbRequest}
+                              showTime
+                              hourFormat="12"
+                              minDate={new Date()}
+                              style={{ padding: "0 1.5rem 0 0" }}
+                            />
+                          )}
+                          <Button
+                            disabled={processDbRequest}
+                            label={!dbTaskDetails ? "Create Job" : "Update Job"}
+                            // icon={
+                            //   dbTaskDetails?.status === "Published" ||
+                            //   dbTaskDetails?.status === "Pending"
+                            //     ? "pi pi-times"
+                            //     : "pi pi-send"
+                            // }
+                            rounded
+                            // severity={
+                            //   dbTaskDetails?.status === "Published" ||
+                            //   dbTaskDetails?.status === "Pending"
+                            //     ? "warning"
+                            //     : "success"
+                            // }
+                            size="small"
+                            iconPos="right"
+                            onClick={handleSaveTaskAndJob}
+                            //onClick={() => stepperRef.current.nextCallback()}
+                            // onClick={}
+                          />
+                          {processDbRequest && (
+                            <Spin
+                              indicator={<LoadingOutlined spin />}
+                              style={{ paddingLeft: "1rem" }}
+                            />
+                          )}
                         </div>
-
                       </div>
                     </StepperPanel>
                   </Stepper>
@@ -4096,295 +4263,320 @@ const updatedFinalJob = {
                   setDlgVisible(false);
                 }}
               > */}
-                    <Sidebar
-                                      className="SidebarHeader"
-                                      header={
-                                        updatedActivityName && (
-                                          <div
-                                            style={{
-                                              display: "flex", // Flexbox layout for header
-                                              alignItems: "center", // Center alignment for items
-                                              width: "100%", // Full width
-                                              justifyContent: "space-between", // Space between items
-                                            }}
-                                          >
-                                            <div
-                                              className="font-bold" // Bold font for the activity name
-                                              style={{ display: "flex", alignItems: "center" ,justifyContent:"space-between" }} // Flexbox for centering
-                                            >
-                                              <Chip
-                                                label={updatedActivityName} // Display activity name
-                                              />
-                                              <Chip 
-                                              label={activityList?.find(activity=> activity?.activityId === selectedNodeId)?.actvityStatus}
-                                              color={getJobStatusColor(activityList?.find(activity=> activity?.activityId === selectedNodeId)?.actvityStatus)}
-                                              size="small"
-                                              />
-                                              
-                                            </div>
-                  
-                                            <Tooltip title="Delete Activity" placement="right">
-                                              {/* Tooltip for delete button*/}
-                                              <Button
-                                                rounded // Rounded button style
-                                                text // Text button style
-                                                icon="pi pi-trash" // Trash icon
-                                                severity="danger" // Danger color for delete action
-                                                disabled={activityList?.find(activity => activity?.activityId === selectedNodeId)?.actvityStatus?.toLowerCase() !== "not started"}
+                  <Sidebar
+                    className="SidebarHeader"
+                    header={
+                      updatedActivityName && (
+                        <div
+                          style={{
+                            display: "flex", // Flexbox layout for header
+                            alignItems: "center", // Center alignment for items
+                            width: "100%", // Full width
+                            justifyContent: "space-between", // Space between items
+                          }}
+                        >
+                          <div
+                            className="font-bold" // Bold font for the activity name
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                            }} // Flexbox for centering
+                          >
+                            <Chip
+                              label={updatedActivityName} // Display activity name
+                            />
+                            <Chip
+                              label={
+                                activityList?.find(
+                                  (activity) =>
+                                    activity?.activityId === selectedNodeId,
+                                )?.activityStatus
+                              }
+                              color={getJobStatusColor(
+                                activityList?.find(
+                                  (activity) =>
+                                    activity?.activityId === selectedNodeId,
+                                )?.activityStatus,
+                              )}
+                              size="small"
+                            />
+                          </div>
 
-                                                onClick={deleteNode} // Click handler for deleting the activity
-                                              ></Button>
-                                            </Tooltip>
-                                          </div>
-                                        )
-                                      }
-                                      visible={dlgVisible} // Control visibility of sidebar
-                                      position="right" // Sidebar positioned on the right
-                                      style={{ padding: 0, width: isMobile ? "90%" : "28rem" }} // Width of the sidebar
-                                      onHide={() => {
-                                        // Handler for closing the sidebar
-                                        if (!dlgVisible) return; // Prevent action if dialog is not visible
-                                        setDlgVisible(false); // Close the sidebar
-                                      }}
-                                    >
-                                      <center>
-                                        <div>
-                                          <br />
-                                          <Badge
-                                            badgeContent={
-                                              <>
-                                                <Tooltip title="Activity Name" placement="top">
-                                                  <InfoIcon
-                                                    sx={{ color: "#607d8b" }}
-                                                    fontSize="small"
-                                                  />
-                                                </Tooltip>
-                                              </>
-                                            }
-                                          >
-                                            <TextField
-                                              id="outlined-basic"
-                                              style={{ marginTop: "10px" }} // Margin on top
-                                              label="Activity Name" // Label for input
-                                              variant="outlined" // Outlined variant for input
-                                              required // Mark as required
-                                              error={nameError} // Show error state if nameError is true
-                                              value={activityName} // Controlled value for input
-                                              onChange={(e) => setActivityName(e.target.value)} // Update activity name on change
-                                              helperText={
-                                                // Helper text for error messages
-                                                nameError
-                                                  ? "This activity name already exists." // Error message for existing name
-                                                  : ""
-                                              }
-                                            />
-                                          </Badge>
-                                          <br />
-                                          <br />
-                                          <Badge
-                                            badgeContent={
-                                              <>
-                                                <Tooltip
-                                                  title={
-                                                    <span>
-                                                      Set an activity indicator related to the
-                                                      activity name, <br />
-                                                      with an identifier name of up to 6
-                                                      characters.
-                                                    </span>
-                                                  }
-                                                  placement="top"
-                                                >
-                                                  <InfoIcon
-                                                    sx={{ color: "#607d8b" }}
-                                                    fontSize="small"
-                                                  />
-                                                </Tooltip>
-                                              </>
-                                            }
-                                          >
-                                            <TextField
-                                              id="outlined-basic"
-                                              style={{ marginTop: "10px" }} // Margin on top
-                                              label="Activity Identifier" // Label for identifier input
-                                              variant="outlined" // Outlined variant for input
-                                              required // Mark as required
-                                              error={abbrError} // Show error state if abbrError is true
-                                              value={activityAbbr} // Controlled value for input
-                                              onChange={(e) => setActivityAbbr(e.target.value)} // Update activity abbreviation on change
-                                              helperText={
-                                                // Helper text for error messages
-                                                abbrError
-                                                  ? activityAbbr.length > 6
-                                                    ? "Abbreviation cannot exceed 6 characters." // Error message for length violation
-                                                    : "This abbreviation already exists." // Error message for existing abbreviation
-                                                  : ""
-                                              }
-                                            />
-                                          </Badge>
-                                          <br />
-                                          <br />
-                                          <Button
-                                            label="Add Logbook & Asset" // Button label
-                                            rounded // Rounded button style
-                                            size="small" // Small button size
-                                            severity="help" // Help color for the button
-                                           disabled={
-  selectedNodeId &&
-  activityList?.find(activity => activity?.activityId === selectedNodeId)?.actvityStatus?.toLowerCase() !== "not started" &&
-  activityList?.length > 0
-}
+                          <Tooltip title="Delete Activity" placement="right">
+                            {/* Tooltip for delete button*/}
+                            <Button
+                              rounded // Rounded button style
+                              text // Text button style
+                              icon="pi pi-trash" // Trash icon
+                              severity="danger" // Danger color for delete action
+                              disabled={
+                                activityList
+                                  ?.find(
+                                    (activity) =>
+                                      activity?.activityId === selectedNodeId,
+                                  )
+                                  ?.activityStatus?.toLowerCase() !==
+                                "not started"
+                              }
+                              onClick={deleteNode} // Click handler for deleting the activity
+                            ></Button>
+                          </Tooltip>
+                        </div>
+                      )
+                    }
+                    visible={dlgVisible} // Control visibility of sidebar
+                    position="right" // Sidebar positioned on the right
+                    style={{ padding: 0, width: isMobile ? "90%" : "28rem" }} // Width of the sidebar
+                    onHide={() => {
+                      // Handler for closing the sidebar
+                      if (!dlgVisible) return; // Prevent action if dialog is not visible
+                      setDlgVisible(false); // Close the sidebar
+                    }}
+                  >
+                    <center>
+                      <div>
+                        <br />
+                        <Badge
+                          badgeContent={
+                            <>
+                              <Tooltip title="Activity Name" placement="top">
+                                <InfoIcon
+                                  sx={{ color: "#607d8b" }}
+                                  fontSize="small"
+                                />
+                              </Tooltip>
+                            </>
+                          }
+                        >
+                          <TextField
+                            id="outlined-basic"
+                            style={{ marginTop: "10px" }} // Margin on top
+                            label="Activity Name" // Label for input
+                            variant="outlined" // Outlined variant for input
+                            required // Mark as required
+                            error={nameError} // Show error state if nameError is true
+                            value={activityName} // Controlled value for input
+                            onChange={(e) => setActivityName(e.target.value)} // Update activity name on change
+                            helperText={
+                              // Helper text for error messages
+                              nameError
+                                ? "This activity name already exists." // Error message for existing name
+                                : ""
+                            }
+                          />
+                        </Badge>
+                        <br />
+                        <br />
+                        <Badge
+                          badgeContent={
+                            <>
+                              <Tooltip
+                                title={
+                                  <span>
+                                    Set an activity indicator related to the
+                                    activity name, <br />
+                                    with an identifier name of up to 6
+                                    characters.
+                                  </span>
+                                }
+                                placement="top"
+                              >
+                                <InfoIcon
+                                  sx={{ color: "#607d8b" }}
+                                  fontSize="small"
+                                />
+                              </Tooltip>
+                            </>
+                          }
+                        >
+                          <TextField
+                            id="outlined-basic"
+                            style={{ marginTop: "10px" }} // Margin on top
+                            label="Activity Identifier" // Label for identifier input
+                            variant="outlined" // Outlined variant for input
+                            required // Mark as required
+                            error={abbrError} // Show error state if abbrError is true
+                            value={activityAbbr} // Controlled value for input
+                            onChange={(e) => setActivityAbbr(e.target.value)} // Update activity abbreviation on change
+                            helperText={
+                              // Helper text for error messages
+                              abbrError
+                                ? activityAbbr.length > 6
+                                  ? "Abbreviation cannot exceed 6 characters." // Error message for length violation
+                                  : "This abbreviation already exists." // Error message for existing abbreviation
+                                : ""
+                            }
+                          />
+                        </Badge>
+                        <br />
+                        <br />
+                        <Button
+                          label="Add Logbook & Asset" // Button label
+                          rounded // Rounded button style
+                          size="small" // Small button size
+                          severity="help" // Help color for the button
+                          disabled={
+                            selectedNodeId &&
+                            activityList
+                              ?.find(
+                                (activity) =>
+                                  activity?.activityId === selectedNodeId,
+                              )
+                              ?.activityStatus?.toLowerCase() !==
+                              "not started" &&
+                            activityList?.length > 0
+                          }
+                          onClick={handleAddAssetClick} // Click handler for adding logbook and asset
+                        />
+                        <br />
+                        <br />
+                        <div>
+                          {assetLogbookData?.length > 0 && ( // Check if there are existing asset logbooks
+                            <DataTable
+                              showGridlines // Show gridlines in the table
+                              className="UserInfoTableStyle dataTableStyle" // Custom styles for table
+                              value={assetLogbookData} // Data for the table
+                              header={"Existing Assets and Logbooks"} // Table header
+                            >
+                              <Column
+                                field="asset"
+                                header="Asset" // Asset column
+                                sortable
+                              />
 
-                                            onClick={handleAddAssetClick} // Click handler for adding logbook and asset
-                                          />
-                                          <br />
-                                          <br />
-                                          <div>
-                                            {assetLogbookData?.length > 0 && ( // Check if there are existing asset logbooks
-                                              <DataTable
-                                                showGridlines // Show gridlines in the table
-                                                className="UserInfoTableStyle dataTableStyle" // Custom styles for table
-                                                value={assetLogbookData} // Data for the table
-                                                header={"Existing Assets and Logbooks"} // Table header
-                                              >
-                                                <Column
-                                                  field="asset"
-                                                  header="Asset" // Asset column
-                                                  sortable
-                                                />
-                  
-                                                <Column
-                                                  field="groups"
-                                                  header="Group" // Group column
-                                                  sortable
-                                                />
-                  
-                                                <Column
-                                                  field="logbook"
-                                                  header="Logbook" // Logbook column
-                                                  sortable // Sortable column
-                                                />
-                                              </DataTable>
-                                            )}
-                                            {/* {withoutAssetLogbookData.length} */}
-                                            {withoutAssetLogbookData.length>0 && ( // Check if there are existing groups without asset logbooks
-                                              <DataTable
-                                                showGridlines // Show gridlines in the table
-                                                className="UserInfoTableStyle dataTableStyle" // Custom styles for table
-                                                value={withoutAssetLogbookData} // Data for the table
-                                                header={"Existing Groups and Logbooks"} // Table header
-                                              >
-                                                <Column
-                                                  field="groups"
-                                                  header="Group" // Group column
-                                                  sortable
-                                                />
-                  
-                                                <Column
-                                                  field="logbook"
-                                                  header="Logbook" // Logbook column
-                                                  sortable // Sortable column
-                                                />
-                                              </DataTable>
-                                            )}
-                                          </div>
-                                          <Badge
-                                            badgeContent={
-                                              <>
-                                                <Tooltip
-                                                  title={
-                                                    <span>
-                                                      Set a duration <br /> for the activity
-                                                    </span>
-                                                  }
-                                                  placement="top"
-                                                >
-                                                  <InfoIcon
-                                                    sx={{ color: "#607d8b" }}
-                                                    fontSize="small"
-                                                  />
-                                                </Tooltip>
-                                              </>
-                                            }
-                                          >
-                                            <Fieldset
-                                              className="fieldSetStyle" // Custom styles for fieldset
-                                              style={{ marginTop: "0.5rem" }} // Margin on top
-                                              legend="Duration" // Legend for the fieldset
-                                            >
-                                              <div
-                                                style={{
-                                                  display: "flex", // Flexbox layout for duration inputs
-                                                  alignItems: "center", // Center alignment for items
-                                                  columnGap: "1rem", // Gap between columns
-                                                  justifyContent: "space-between", // Space between items
-                                                }}
-                                              >
-                                                <div>
-                                                  <label
-                                                    htmlFor="minmax-buttons" // Label for hours input
-                                                    className="font-bold block" // Bold font style
-                                                    style={{
-                                                      fontSize: "0.9rem", // Font size
-                                                      marginBottom: "0.5rem", // Margin on bottom
-                                                    }}
-                                                  >
-                                                    Hours
-                                                  </label>
-                                                  <InputNumber
-                                                    className="widthSet" // Custom width for input
-                                                    inputStyle={{ width: "100px" }} // Input width
-                                                    inputId="minmax-buttons" // Input ID
-                                                    variant="filled" // Filled variant for input
-                                                    value={hours} // Controlled value for hours
-                                                    onValueChange={(e) => setHours(e.value)} // Update hours on change
-                                                    mode="decimal" // Decimal mode for input
-                                                    showButtons // Show increment/decrement buttons
-                                                    min={0} // Minimum value
-                                                    max={8760} // Maximum value (hours in a year)
-                                                  />
-                                                </div>
-                                                <div>
-                                                  <label
-                                                    htmlFor="minmax-buttons" // Label for minutes input
-                                                    className="font-bold block" // Bold font style
-                                                    style={{
-                                                      fontSize: "0.9rem", // Font size
-                                                      marginBottom: "0.5rem", // Margin on bottom
-                                                    }}
-                                                  >
-                                                    Minutes
-                                                  </label>
-                                                  <InputNumber
-                                                    required // Mark as required
-                                                    className="widthSet" // Custom width for input
-                                                    inputStyle={{ width: "100px" }} // Input width
-                                                    inputId="minmax-buttons" // Input ID
-                                                    value={minutes} // Controlled value for minutes
-                                                    onValueChange={(e) => {
-                                                      const newValue = e.value; // New value from input
-                                                      if (newValue > 59) {
-                                                        // Limit minutes to 59 max
-                                                        setMinutes(59);
-                                                      } else if (newValue < 1) {
-                                                        // Set minimum minutes to 0
-                                                        setMinutes(0);
-                                                      } else {
-                                                        setMinutes(newValue); // Update minutes
-                                                      }
-                                                    }}
-                                                    mode="decimal" // Decimal mode for input
-                                                    showButtons // Show increment/decrement buttons
-                                                    min={0} // Minimum value
-                                                    max={59} // Maximum value (minutes)
-                                                  />
-                                                </div>
-                                              </div>
-                                            </Fieldset>
-                                          </Badge>
-                                          <br />
-                                          <br />
-                                          {/* <SwitchButton
+                              <Column
+                                field="groups"
+                                header="Group" // Group column
+                                sortable
+                              />
+
+                              <Column
+                                field="logbook"
+                                header="Logbook" // Logbook column
+                                sortable // Sortable column
+                              />
+                            </DataTable>
+                          )}
+                          {/* {withoutAssetLogbookData.length} */}
+                          {withoutAssetLogbookData.length > 0 && ( // Check if there are existing groups without asset logbooks
+                            <DataTable
+                              showGridlines // Show gridlines in the table
+                              className="UserInfoTableStyle dataTableStyle" // Custom styles for table
+                              value={withoutAssetLogbookData} // Data for the table
+                              header={"Existing Groups and Logbooks"} // Table header
+                            >
+                              <Column
+                                field="groups"
+                                header="Group" // Group column
+                                sortable
+                              />
+
+                              <Column
+                                field="logbook"
+                                header="Logbook" // Logbook column
+                                sortable // Sortable column
+                              />
+                            </DataTable>
+                          )}
+                        </div>
+                        <Badge
+                          badgeContent={
+                            <>
+                              <Tooltip
+                                title={
+                                  <span>
+                                    Set a duration <br /> for the activity
+                                  </span>
+                                }
+                                placement="top"
+                              >
+                                <InfoIcon
+                                  sx={{ color: "#607d8b" }}
+                                  fontSize="small"
+                                />
+                              </Tooltip>
+                            </>
+                          }
+                        >
+                          <Fieldset
+                            className="fieldSetStyle" // Custom styles for fieldset
+                            style={{ marginTop: "0.5rem" }} // Margin on top
+                            legend="Duration" // Legend for the fieldset
+                          >
+                            <div
+                              style={{
+                                display: "flex", // Flexbox layout for duration inputs
+                                alignItems: "center", // Center alignment for items
+                                columnGap: "1rem", // Gap between columns
+                                justifyContent: "space-between", // Space between items
+                              }}
+                            >
+                              <div>
+                                <label
+                                  htmlFor="minmax-buttons" // Label for hours input
+                                  className="font-bold block" // Bold font style
+                                  style={{
+                                    fontSize: "0.9rem", // Font size
+                                    marginBottom: "0.5rem", // Margin on bottom
+                                  }}
+                                >
+                                  Hours
+                                </label>
+                                <InputNumber
+                                  className="widthSet" // Custom width for input
+                                  inputStyle={{ width: "100px" }} // Input width
+                                  inputId="minmax-buttons" // Input ID
+                                  variant="filled" // Filled variant for input
+                                  value={hours} // Controlled value for hours
+                                  onValueChange={(e) => setHours(e.value)} // Update hours on change
+                                  mode="decimal" // Decimal mode for input
+                                  showButtons // Show increment/decrement buttons
+                                  min={0} // Minimum value
+                                  max={8760} // Maximum value (hours in a year)
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="minmax-buttons" // Label for minutes input
+                                  className="font-bold block" // Bold font style
+                                  style={{
+                                    fontSize: "0.9rem", // Font size
+                                    marginBottom: "0.5rem", // Margin on bottom
+                                  }}
+                                >
+                                  Minutes
+                                </label>
+                                <InputNumber
+                                  required // Mark as required
+                                  className="widthSet" // Custom width for input
+                                  inputStyle={{ width: "100px" }} // Input width
+                                  inputId="minmax-buttons" // Input ID
+                                  value={minutes} // Controlled value for minutes
+                                  onValueChange={(e) => {
+                                    const newValue = e.value; // New value from input
+                                    if (newValue > 59) {
+                                      // Limit minutes to 59 max
+                                      setMinutes(59);
+                                    } else if (newValue < 1) {
+                                      // Set minimum minutes to 0
+                                      setMinutes(0);
+                                    } else {
+                                      setMinutes(newValue); // Update minutes
+                                    }
+                                  }}
+                                  mode="decimal" // Decimal mode for input
+                                  showButtons // Show increment/decrement buttons
+                                  min={0} // Minimum value
+                                  max={59} // Maximum value (minutes)
+                                />
+                              </div>
+                            </div>
+                          </Fieldset>
+                        </Badge>
+                        <br />
+                        <br />
+                        {/* <SwitchButton
                                             isPublicAccess={isPublicAccess}
                                             setIsPublicAccess={setIsPublicAccess}
                                             offLabel="Buffer"
@@ -4394,46 +4586,46 @@ const updatedFinalJob = {
                                             setBuffer={setBuffer}
                                             setEnforceStartDuration={setEnforceStartDuration}
                                           /> */}
-                                          <Badge
-                                            badgeContent={
-                                              <>
-                                                <Tooltip
-                                                  title={
-                                                    <span>
-                                                      Set a buffer time for <br /> a particular
-                                                      activity
-                                                    </span>
-                                                  }
-                                                  placement="top"
-                                                >
-                                                  <InfoIcon
-                                                    sx={{ color: "#607d8b" }}
-                                                    fontSize="small"
-                                                  />
-                                                </Tooltip>
-                                              </>
-                                            }
-                                          >
-                                            <Fieldset
-                                              className="fieldSetStyle" // Custom styles for fieldset
-                                              style={{ marginTop: "0.5rem" }} // Margin on top
-                                              legend="Buffer(minutes)" // Legend for the fieldset
-                                            >
-                                              <div className="flex-auto">
-                                                <InputNumber
-                                                  inputStyle={{ width: "100%" }} // Full width input
-                                                  inputId="minmax-buttons" // Input ID
-                                                  value={buffer} // Controlled value for buffer
-                                                  onValueChange={(e) => setBuffer(e.value)} // Update buffer on change
-                                                  mode="decimal" // Decimal mode for input
-                                                  showButtons // Show increment/decrement buttons
-                                                  min={0} // Minimum value
-                                                  // max={100} // Maximum value
-                                                />
-                                              </div>
-                                            </Fieldset>
-                                          </Badge>
-                                          {/* {isPublicAccess && (
+                        <Badge
+                          badgeContent={
+                            <>
+                              <Tooltip
+                                title={
+                                  <span>
+                                    Set a buffer time for <br /> a particular
+                                    activity
+                                  </span>
+                                }
+                                placement="top"
+                              >
+                                <InfoIcon
+                                  sx={{ color: "#607d8b" }}
+                                  fontSize="small"
+                                />
+                              </Tooltip>
+                            </>
+                          }
+                        >
+                          <Fieldset
+                            className="fieldSetStyle" // Custom styles for fieldset
+                            style={{ marginTop: "0.5rem" }} // Margin on top
+                            legend="Buffer(minutes)" // Legend for the fieldset
+                          >
+                            <div className="flex-auto">
+                              <InputNumber
+                                inputStyle={{ width: "100%" }} // Full width input
+                                inputId="minmax-buttons" // Input ID
+                                value={buffer} // Controlled value for buffer
+                                onValueChange={(e) => setBuffer(e.value)} // Update buffer on change
+                                mode="decimal" // Decimal mode for input
+                                showButtons // Show increment/decrement buttons
+                                min={0} // Minimum value
+                                // max={100} // Maximum value
+                              />
+                            </div>
+                          </Fieldset>
+                        </Badge>
+                        {/* {isPublicAccess && (
                                             <>
                                             <Badge  badgeContent={<>
                                             <Tooltip title="buffer" placement="top">
@@ -4463,101 +4655,108 @@ const updatedFinalJob = {
                                               </Badge>
                                             </>
                                           )} */}
-                                          <br /> <br />
-                                          <Badge
-                                            badgeContent={
-                                              <>
-                                                <Tooltip title="Enforce" placement="top">
-                                                  <InfoIcon
-                                                    sx={{ color: "#607d8b" }}
-                                                    fontSize="small"
-                                                  />
-                                                </Tooltip>
-                                              </>
-                                            }
-                                          >
-                                            <div
-                                              style={{
-                                                display: "flex", // Flexbox layout for toggle
-                                                alignItems: "center", // Center alignment for items
-                                                columnGap: "1rem", // Gap between columns
-                                                justifyContent: "center", // Center alignment for container
-                                              }}
-                                            >
-                                              <label className="font-bold block">Enforce</label>
-                                              <ToggleButton
-                                                onLabel="Yes" // Label for the toggle when on
-                                                offLabel="No" // Label for the toggle when off
-                                                size="small" // Small toggle button size
-                                                onIcon="pi pi-check" // Icon when toggle is on
-                                                offIcon="pi pi-times" // Icon when toggle is off
-                                                checked={checked} // Control checked state
-                                                onChange={(e) => setChecked(e.value)} // Update checked state on change
-                                                // className="w-6rem" // Custom width for toggle button
-                                                className={
-                                                  checked
-                                                    ? "toggle-button-activeNew "
-                                                    : "toggle-button-inactiveNew"
-                                                }
-                                              />
-                                            </div>
-                                          </Badge>
-                                          <br />
-                                          <br />
-                                          {buttonShow ? ( // Conditional rendering based on buttonShow state
-                                            <Button
-                                              label="Add Activity" // Button label
-                                              icon="pi pi-check" // Check icon
-                                              severity="success" // Success color for button
-                                              rounded // Rounded button style
-                                              disabled={
-                                                // Disable button based on validation
-                                                !activityAbbr ||
-                                                !activityName ||
-                                                nameError ||
-                                                abbrError
-                                              }
-                                              onClick={addNode} // Click handler for adding activity
-                                            />
-                                          ) : (
-                                            <div
-                                              style={{
-                                                display: "flex", // Flexbox layout for action buttons
-                                                columnGap: "0.8rem", // Gap between buttons
-                                                alignItems: "center", // Center alignment for items
-                                                justifyContent: "center", // Center alignment for container
-                                              }}
-                                            >
-                                              <Button
-                                                label="Update" // Button label for update
-                                                icon="pi pi-file-edit" // Edit icon
-                                                rounded // Rounded button style
-                                                size="small" // Small button size
-                                                severity="success" // Success color for button
-                                                // disabled={
-                                                //   // Disable button based on validation
-                                                //   !activityAbbr ||
-                                                //   !activityName ||
-                                                //   nameError ||
-                                                //   abbrError
-                                                // }
-                                                disabled={activityList?.find(activity => activity?.activityId === selectedNodeId)?.actvityStatus?.toLowerCase() !== "not started"}
-
-                                                onClick={updateNodeName} // Click handler for updating activity
-                                              ></Button>
-                                              <Button
-                                                label="Cancel" // Button label for cancel
-                                                icon="pi pi-times" // Cancel icon
-                                                rounded // Rounded button style
-                                                size="small" // Small button size
-                                                severity="help" // Help color for button
-                                                onClick={handleOnCancelClick} // Click handler for cancelling action
-                                              ></Button>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </center>
-                                    </Sidebar>
+                        <br /> <br />
+                        <Badge
+                          badgeContent={
+                            <>
+                              <Tooltip title="Enforce" placement="top">
+                                <InfoIcon
+                                  sx={{ color: "#607d8b" }}
+                                  fontSize="small"
+                                />
+                              </Tooltip>
+                            </>
+                          }
+                        >
+                          <div
+                            style={{
+                              display: "flex", // Flexbox layout for toggle
+                              alignItems: "center", // Center alignment for items
+                              columnGap: "1rem", // Gap between columns
+                              justifyContent: "center", // Center alignment for container
+                            }}
+                          >
+                            <label className="font-bold block">Enforce</label>
+                            <ToggleButton
+                              onLabel="Yes" // Label for the toggle when on
+                              offLabel="No" // Label for the toggle when off
+                              size="small" // Small toggle button size
+                              onIcon="pi pi-check" // Icon when toggle is on
+                              offIcon="pi pi-times" // Icon when toggle is off
+                              checked={checked} // Control checked state
+                              onChange={(e) => setChecked(e.value)} // Update checked state on change
+                              // className="w-6rem" // Custom width for toggle button
+                              className={
+                                checked
+                                  ? "toggle-button-activeNew "
+                                  : "toggle-button-inactiveNew"
+                              }
+                            />
+                          </div>
+                        </Badge>
+                        <br />
+                        <br />
+                        {buttonShow ? ( // Conditional rendering based on buttonShow state
+                          <Button
+                            label="Add Activity" // Button label
+                            icon="pi pi-check" // Check icon
+                            severity="success" // Success color for button
+                            rounded // Rounded button style
+                            disabled={
+                              // Disable button based on validation
+                              !activityAbbr ||
+                              !activityName ||
+                              nameError ||
+                              abbrError
+                            }
+                            onClick={addNode} // Click handler for adding activity
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              display: "flex", // Flexbox layout for action buttons
+                              columnGap: "0.8rem", // Gap between buttons
+                              alignItems: "center", // Center alignment for items
+                              justifyContent: "center", // Center alignment for container
+                            }}
+                          >
+                            <Button
+                              label="Update" // Button label for update
+                              icon="pi pi-file-edit" // Edit icon
+                              rounded // Rounded button style
+                              size="small" // Small button size
+                              severity="success" // Success color for button
+                              // disabled={
+                              //   // Disable button based on validation
+                              //   !activityAbbr ||
+                              //   !activityName ||
+                              //   nameError ||
+                              //   abbrError
+                              // }
+                              disabled={
+                                activityList
+                                  ?.find(
+                                    (activity) =>
+                                      activity?.activityId === selectedNodeId,
+                                  )
+                                  ?.activityStatus?.toLowerCase() !==
+                                "not started"
+                              }
+                              onClick={updateNodeName} // Click handler for updating activity
+                            ></Button>
+                            <Button
+                              label="Cancel" // Button label for cancel
+                              icon="pi pi-times" // Cancel icon
+                              rounded // Rounded button style
+                              size="small" // Small button size
+                              severity="help" // Help color for button
+                              onClick={handleOnCancelClick} // Click handler for cancelling action
+                            ></Button>
+                          </div>
+                        )}
+                      </div>
+                    </center>
+                  </Sidebar>
                   <Dialog
                     header={
                       <>
@@ -4849,32 +5048,32 @@ const updatedFinalJob = {
         </>
       ) : (
         <>
-          <AdhocJobTable 
-          adhocJobs={adhocJobs} 
-          dbTaskDetails={dbTaskDetails} 
-          setdbTaskDetails={setdbTaskDetails}  
-          jobDetails={jobDetails} 
-          setJobDetails={setJobDetails}
-          taskFromExistingTask={taskFromExistingTask}
-          setTaskDetails={setTaskDetails}
-          setActivityList={setActivityList}
-          filteredTasksByAssetGroup={filteredTasksByAssetGroup}
-          setShowCreation={setShowCreation}
-          setTaskName={setTaskName}
-          setSelectedAssetGroup={setSelectedAssetGroup}
-          setSelectedReviwer={setSelectedReviwer}
-          setDescription={setDescription}
-          setTaskFromExistingTask={setTaskFromExistingTask}
-          setJobStartDate={setJobStartDate}
-          getJobStatusColor={getJobStatusColor}
-          setActiveStep={setActiveStep}
-          setSnackbarOpen={setSnackbarOpen}
-          handleReset={handleReset}
-          refreshJobs={refreshJobs}
-          processDbRequest={processDbRequest}
+          <AdhocJobTable
+            adhocJobs={adhocJobs}
+            dbTaskDetails={dbTaskDetails}
+            setdbTaskDetails={setdbTaskDetails}
+            jobDetails={jobDetails}
+            setJobDetails={setJobDetails}
+            taskFromExistingTask={taskFromExistingTask}
+            setTaskDetails={setTaskDetails}
+            setActivityList={setActivityList}
+            filteredTasksByAssetGroup={filteredTasksByAssetGroup}
+            setShowCreation={setShowCreation}
+            setTaskName={setTaskName}
+            setSelectedAssetGroup={setSelectedAssetGroup}
+            setSelectedReviwer={setSelectedReviwer}
+            setDescription={setDescription}
+            setTaskFromExistingTask={setTaskFromExistingTask}
+            setJobStartDate={setJobStartDate}
+            getJobStatusColor={getJobStatusColor}
+            setActiveStep={setActiveStep}
+            setSnackbarOpen={setSnackbarOpen}
+            handleReset={handleReset}
+            refreshJobs={refreshJobs}
+            processDbRequest={processDbRequest}
           />
-         
-           {/* <SnackbarComponent
+
+          {/* <SnackbarComponent
                     openPopup={snackbarOpen}
                     setOpenPopup={setSnackbarOpen}
                     dialogMessage={snackbarText}
@@ -4890,7 +5089,6 @@ const updatedFinalJob = {
               onClick={() => {
                 handleReset();
                 setShowCreation(true);
-                
               }}
             >
               <i className="pi pi-plus-circle"></i>

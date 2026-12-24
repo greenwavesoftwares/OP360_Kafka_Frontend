@@ -16,7 +16,7 @@ import { fetchAllotedPagesByUserId } from "../CommonAPI"; // Function to fetch a
 import { decryptTokenId, extendTokenExpiration } from "../helper/AuthService"; // Functions for token management
 import { getPendingApprovalsForSelfJob } from "../SelfJobCreation/SelfJobCreationAPI";
 import ApprovedTable from "./ApproveTable"; // Importing the component for displaying approved items
-import { fetchJobsToReview} from "./JobReviewerAPI"; // Function to fetch jobs that need review
+import { fetchJobsToReview } from "./JobReviewerAPI"; // Function to fetch jobs that need review
 import SelfJobTable from "./SelfJobTable";
 // Importing TabPanel and TabView from PrimeReact for tabbed navigation
 import dayjs from "dayjs";
@@ -48,7 +48,7 @@ const JobReviewer = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const isTab = useMediaQuery(theme.breakpoints.down("md"));
   const allJobsToReview = React.useRef(null);
-  const selfJobsToReview=React.useRef(null)
+  const selfJobsToReview = React.useRef(null);
   const [dateRange, setDateRange] = useState({ fromDate: null, toDate: null });
   //Function to fetch the pages alloted to the user and navigate to restricted page if the current page is not alloted
   const fetchAllotedPages = async () => {
@@ -95,39 +95,41 @@ const JobReviewer = () => {
    */
   const fetchData = async () => {
     try {
-      console.log("Fetch data")
+      console.log("Fetch data");
       // await selfJobsToReview?.current?.close()
-      const user=getCurrentUser()
-      const selfJobsToReviewRequested= await getPendingApprovalsForSelfJob(user)
-          
-            setSelfJobs(selfJobsToReviewRequested)
-            
+      const user = getCurrentUser();
+      const selfJobsToReviewRequested =
+        await getPendingApprovalsForSelfJob(user);
+
+      setSelfJobs(selfJobsToReviewRequested);
+
       // selfJobsToReview.current= await getPendingApprovalsForSelfJob(
       //     (data) => {
       //       //Function which calls an api to fetch data from db
-           
+
       //       setSelfJobs(data)
       //       setshowloader(false)
       //     },
       //   );
-      
+
       // await allJobsToReview?.current?.close();
       if (dateRange.fromDate !== null && dateRange.toDate !== null) {
-        const allJobsToReviewRequested= await fetchJobsToReview(dayjs(dateRange.fromDate).format("YYYY-MM-DD"),
+        const allJobsToReviewRequested = await fetchJobsToReview(
+          dayjs(dateRange.fromDate).format("YYYY-MM-DD"),
           dayjs(dateRange.toDate).format("YYYY-MM-DD"),
-          )
-          let jobDetails = allJobsToReviewRequested.map((job) => ({
-              ...job,
-              reviewStarted: isReviewStarted(job),
-            }));
+        );
+        let jobDetails = allJobsToReviewRequested.map((job) => ({
+          ...job,
+          reviewStarted: isReviewStarted(job),
+        }));
 
-            setJobs(jobDetails);
-            setshowloader(false)
-            //For sse
+        setJobs(jobDetails);
+        setshowloader(false);
+        //For sse
         // allJobsToReview.current =  fetchJobsToReviewSSE(
         //   dayjs(dateRange.fromDate).format("YYYY-MM-DD"),
         //   dayjs(dateRange.toDate).format("YYYY-MM-DD"),
-          
+
         //   (data) => {
         //     //Function which calls an api to fetch data from db
         //     let jobDetails = data.map((job) => ({
@@ -140,7 +142,7 @@ const JobReviewer = () => {
         //   },
         // );
       }
-      setshowloader(false)
+      setshowloader(false);
     } catch (error) {
       console.log("Error in fetchData", error);
     }
@@ -154,8 +156,8 @@ const JobReviewer = () => {
     // Check if all activities have been reviewed
     const check = row.task.activityList.every((activity) => {
       return (
-        activity.actvityStatus === "Completed" ||
-        activity.actvityStatus === "Aborted"
+        activity.activityStatus === "Completed" ||
+        activity.activityStatus === "Aborted"
       );
     });
 
@@ -172,7 +174,7 @@ const JobReviewer = () => {
   //   allJobsToReview.current?.close();
   //   selfJobsToReview.current?.close()
   // };
-  
+
   React.useEffect(() => {
     handleSetDateRange(dayjs().startOf("month"), dayjs().endOf("month"));
     fetchAllotedPages();
@@ -185,14 +187,12 @@ const JobReviewer = () => {
   useEffect(() => {
     handleUseeffectFunctions();
     setDisabled([]); //Reset the rows whose start/stop buttons are disabled
-    
   }, [renderTrigger]);
   useEffect(() => {
-    setshowloader(true)
+    setshowloader(true);
     handleUseeffectFunctions();
     setDisabled([]); //Reset the rows whose start/stop buttons are disabled
     console.log("After date is changed:");
-    
   }, [dateRange]);
   //Return the component to be displayed
   return (

@@ -343,7 +343,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
   const statusActivityBodyTemplate = (rowData) => {
     return (
       <>
-        {rowData.actvityStatus === "Completed" ? (
+        {rowData.activityStatus === "Completed" ? (
           <MuiTooltip title="Completed" placement="right">
             <Button
               icon="pi pi-check"
@@ -360,7 +360,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
               aria-label="Filter"
             />
           </MuiTooltip>
-        ) : rowData.actvityStatus === "Rejected" ? (
+        ) : rowData.activityStatus === "Rejected" ? (
           <MuiTooltip title="Rejected" placement="right">
             <Button
               icon="pi pi-times"
@@ -377,7 +377,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
               }}
             />
           </MuiTooltip>
-        ) : rowData.actvityStatus === "Sent For Approval" ? (
+        ) : rowData.activityStatus === "Sent For Approval" ? (
           <MuiTooltip title="Sent For Approval" placement="right">
             <Button
               icon="pi pi-send"
@@ -394,7 +394,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
               }}
             />
           </MuiTooltip>
-        ) : rowData.actvityStatus === "Started" ? (
+        ) : rowData.activityStatus === "Started" ? (
           <MuiTooltip title="Started" placement="right">
             <Button
               icon="pi pi-play"
@@ -412,7 +412,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
               }}
             />
           </MuiTooltip>
-        ) : rowData.actvityStatus === "Review Started" ? (
+        ) : rowData.activityStatus === "Review Started" ? (
           <MuiTooltip title="Review Started" placement="right">
             <Button
               icon="pi pi-file-check"
@@ -429,7 +429,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
               }}
             />
           </MuiTooltip>
-        ) : rowData.actvityStatus === "Not Started" ? (
+        ) : rowData.activityStatus === "Not Started" ? (
           <MuiTooltip title="Not Started" placement="right">
             <Button
               icon="pi pi-stopwatch"
@@ -446,7 +446,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
               }}
             />
           </MuiTooltip>
-        ) : rowData.actvityStatus === "Aborted" ? (
+        ) : rowData.activityStatus === "Aborted" ? (
           <MuiTooltip title="Aborted" placement="right">
             <Button
               icon="pi pi-ban"
@@ -472,18 +472,19 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
     return (
       <Chip
         disabled={
-          rowData.actvityStatus.toLowerCase() === "Not Started".toLowerCase() ||
-          rowData.actvityStatus.toLowerCase() === "Started".toLowerCase()
+          rowData.activityStatus.toLowerCase() ===
+            "Not Started".toLowerCase() ||
+          rowData.activityStatus.toLowerCase() === "Started".toLowerCase()
         }
         style={{ cursor: "pointer" }}
         onClick={() => onActivityNameClick(rowData, jobID)}
         icon={
-          rowData.actvityStatus === "Started" ? (
+          rowData.activityStatus === "Started" ? (
             <i
               className="pi pi-spin pi-spinner"
               style={{ fontSize: "0.8rem" }}
             ></i>
-          ) : rowData.actvityStatus === "Completed" ? (
+          ) : rowData.activityStatus === "Completed" ? (
             <i className="pi pi-check" style={{ fontSize: "0.8rem" }}></i>
           ) : null
         }
@@ -545,9 +546,9 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
             size="small"
             style={{ cursor: "pointer" }}
             disabled={
-              rowData.actvityStatus.toLowerCase() ===
+              rowData.activityStatus.toLowerCase() ===
                 "Not Started".toLowerCase() ||
-              rowData.actvityStatus.toLowerCase() === "Started".toLowerCase()
+              rowData.activityStatus.toLowerCase() === "Started".toLowerCase()
             }
             variant="outlined"
             color="info"
@@ -657,7 +658,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
             body={activityStatAndStopTime}
           />
           <Column
-            field="actvityStatus"
+            field="activityStatus"
             header="Status"
             body={statusActivityBodyTemplate}
           />
@@ -869,7 +870,7 @@ export default function ExpandableDataTable({ key, data, header, groupBy }) {
 
   function getCurrentStartedActivity(activityData) {
     return activityData.activityList?.find(
-      (activity) => activity.actvityStatus === "Started",
+      (activity) => activity.activityStatus === "Started",
     );
   }
 

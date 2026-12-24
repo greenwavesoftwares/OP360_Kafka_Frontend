@@ -11,12 +11,11 @@ import ReactFlow, { // Importing ReactFlow for visualizing flow diagrams with no
 import { Button as PrimeReactButton } from "primereact/button"; // Button component from PrimeReact, renamed to PrimeReactButton
 import {
   Tooltip as MuiTooltip, // Tooltip component from Material-UI, renamed to MuiTooltip
-  
 } from "@mui/material";
 
 import { getActivityConnections } from "../Task/TaskAPI";
 import CustomNode from "../Task/CustomNode";
-import "./JobReviewer.css"
+import "./JobReviewer.css";
 export default function ActivityFlow({ job }) {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -24,7 +23,7 @@ export default function ActivityFlow({ job }) {
     () => ({
       customNode: CustomNode,
     }),
-    []
+    [],
   );
 
   useEffect(() => {
@@ -48,8 +47,12 @@ export default function ActivityFlow({ job }) {
           >
             {activity.activityName}
             <div>
-              {activity.actvityStatus === "Completed" ? (
-                <MuiTooltip className="tooltip"  title="Completed" placement="right">
+              {activity.activityStatus === "Completed" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Completed"
+                  placement="right"
+                >
                   <i
                     className="pi pi-check"
                     style={{
@@ -62,8 +65,12 @@ export default function ActivityFlow({ job }) {
                   ></i>
                 </MuiTooltip>
               ) : // {/* Display  the status using tooltip*/}
-              activity.actvityStatus === "Rejected" ? (
-                <MuiTooltip className="tooltip"  title="Rejected" placement="right">
+              activity.activityStatus === "Rejected" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Rejected"
+                  placement="right"
+                >
                   <i
                     className="pi pi-times"
                     style={{
@@ -75,8 +82,12 @@ export default function ActivityFlow({ job }) {
                     }}
                   ></i>
                 </MuiTooltip>
-              ) : activity.actvityStatus === "Aborted" ? (
-                <MuiTooltip className="tooltip"  title="Aborted" placement="right">
+              ) : activity.activityStatus === "Aborted" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Aborted"
+                  placement="right"
+                >
                   <i
                     className="pi pi-ban"
                     style={{
@@ -88,8 +99,12 @@ export default function ActivityFlow({ job }) {
                     }}
                   ></i>
                 </MuiTooltip>
-              ) : activity.actvityStatus === "Sent For Approval" ? (
-                <MuiTooltip className="tooltip"  title="Sent For Approval" placement="right">
+              ) : activity.activityStatus === "Sent For Approval" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Sent For Approval"
+                  placement="right"
+                >
                   <i
                     className="pi pi-send"
                     style={{
@@ -101,9 +116,12 @@ export default function ActivityFlow({ job }) {
                     }}
                   ></i>
                 </MuiTooltip>
-              ) : 
-              activity.actvityStatus === "Started" ? (
-                <MuiTooltip className="tooltip"  title="Started" placement="right">
+              ) : activity.activityStatus === "Started" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Started"
+                  placement="right"
+                >
                   <i
                     className="pi pi-play"
                     style={{
@@ -115,8 +133,12 @@ export default function ActivityFlow({ job }) {
                     }}
                   ></i>
                 </MuiTooltip>
-              ) : activity.actvityStatus === "Review Started" ? (
-                <MuiTooltip className="tooltip"  title="Review Started" placement="right">
+              ) : activity.activityStatus === "Review Started" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Review Started"
+                  placement="right"
+                >
                   <i
                     className="pi pi-file-check"
                     style={{
@@ -128,8 +150,12 @@ export default function ActivityFlow({ job }) {
                     }}
                   ></i>
                 </MuiTooltip>
-              ) : activity.actvityStatus === "Not Started" ? (
-                <MuiTooltip className="tooltip"  title="Not Started" placement="right">
+              ) : activity.activityStatus === "Not Started" ? (
+                <MuiTooltip
+                  className="tooltip"
+                  title="Not Started"
+                  placement="right"
+                >
                   <i
                     className="pi pi-stopwatch"
                     style={{
@@ -166,7 +192,7 @@ export default function ActivityFlow({ job }) {
           targetName: connection.target, // Set target name for the connection.
         },
       }));
- 
+
       setEdges(linksData); // Set edges with generated linksData.
       console.log("Edge data:", JSON.stringify(linksData));
       console.log("Node data:", JSON.stringify(nodesData));

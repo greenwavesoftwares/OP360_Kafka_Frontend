@@ -63,10 +63,10 @@ export default function CardDataView({ products, header, userType }) {
     const getShortYear = (date) => date.getFullYear().toString().slice(-2); // Function to get the last two digits of the year
     const formattedDate = `${startDate.getDate()} ${new Intl.DateTimeFormat(
       "en-US",
-      { month: "short" } // Format the month as a short string (e.g., Jan, Feb)
+      { month: "short" }, // Format the month as a short string (e.g., Jan, Feb)
     ).format(startDate)} ${getShortYear(startDate)}`; // Format the date in "DD Mon YY" format
     const formattedTime = new Intl.DateTimeFormat("en-US", optionsTime).format(
-      startDate // Format the time in "HH:MM" (12-hour format with AM/PM)
+      startDate, // Format the time in "HH:MM" (12-hour format with AM/PM)
     );
 
     return `${formattedDate} ${formattedTime}`; // Combine formatted date and time and return as a string
@@ -106,13 +106,13 @@ export default function CardDataView({ products, header, userType }) {
     let actActualdDuration = Math.floor(
       (new Date(activity.actualActivityEndTime) - // Subtract actual activity start time from actual activity end time
         new Date(activity.actualActivityStartTime)) /
-        (1000 * 60) // Convert the difference from milliseconds to minutes
+        (1000 * 60), // Convert the difference from milliseconds to minutes
     );
 
     // Objective: Check if the scheduled activity start and end times fall on a weekend
     const actActualWeekendData = checkWeekend(
       activity.scheduledActivityStartTime, // Pass the scheduled start time to checkWeekend function
-      activity.scheduledActivityEndTime // Pass the scheduled end time to checkWeekend function
+      activity.scheduledActivityEndTime, // Pass the scheduled end time to checkWeekend function
     );
     console.log("ACT weekendData : ", actActualWeekendData); // Log the weekend data information to the console
 
@@ -177,67 +177,73 @@ export default function CardDataView({ products, header, userType }) {
               >
                 {/* Tooltip to display the activityName on hover */}
                 <MuiTooltip title={activity.activityName} placement="top">
-                  <div style={{display:'flex',maxWidth:"65%",alignItems:"center"}}>
-                  <Typography
-                    sx={{
-                      fontWeight: "600",
-                      fontSize: "0.8rem",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      maxWidth: "80%",
-                      //background:"red"
+                  <div
+                    style={{
+                      display: "flex",
+                      maxWidth: "65%",
+                      alignItems: "center",
                     }}
                   >
-                    {/* Display the activityName in bold and smaller font size */}
-                    
-                     {activity.activityName}  
-                     </Typography>
-                     <div>
-                    {/* Check the activity status and conditionally display an icon based on the status */}
-                    {activity.actvityStatus === "Started" ? (
-                      <i
-                        className="pi pi-spin pi-spinner" // PrimeIcons spinner to indicate "Started" status
-                        style={{
-                          fontSize: "0.8rem", // Set the font size of the icon
-                          marginLeft: "0.5rem", // Add a margin to the left of the icon
-                          color: "#ffecb3", // Set the icon color to a light yellow
-                          background: "#ff8f00", // Set the background to an orange shade
-                          padding: "0.2rem", // Add padding around the icon
-                          borderRadius: "50%", // Make the icon circular
-                          fontWeight: 600, // Set the font weight to bold
-                        }}
-                      ></i>
-                    ) : activity.actvityStatus === "Completed" ||
-                      activity.actvityStatus === "Approved" ? (
-                      <i
-                        className="pi pi-check" // PrimeIcons checkmark to indicate "Completed" status
-                        style={{
-                          fontSize: "0.8rem", // Set the font size of the icon
-                          marginLeft: "0.5rem", // Add a margin to the left of the icon
-                          color: "#2e7d32", // Set the icon color to green
-                          background: "#c8e6c9", // Set the background to light green
-                          padding: "0.2rem", // Add padding around the icon
-                          borderRadius: "50%", // Make the icon circular
-                          fontWeight: 600, // Set the font weight to bold
-                        }}
-                      ></i>
-                    ) : new Date(activity?.scheduledActivityStartTime) <
-                      new Date() ? (
-                      <i
-                        className="pi pi-spin pi-cog" // PrimeIcons cog to indicate an ongoing process if scheduled time has passed
-                        style={{
-                          fontSize: "0.8rem", // Set the font size of the icon
-                          marginLeft: "0.5rem", // Add a margin to the left of the icon
-                          padding: "0.2rem", // Add padding around the icon
-                          borderRadius: "50%", // Make the icon circular
-                          fontWeight: 600, // Set the font weight to bold
-                        }}
-                      ></i>
-                    ) : (
-                      "" // If no conditions match, display nothing
-                    )}
-                  </div>
+                    <Typography
+                      sx={{
+                        fontWeight: "600",
+                        fontSize: "0.8rem",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        maxWidth: "80%",
+                        //background:"red"
+                      }}
+                    >
+                      {/* Display the activityName in bold and smaller font size */}
+
+                      {activity.activityName}
+                    </Typography>
+                    <div>
+                      {/* Check the activity status and conditionally display an icon based on the status */}
+                      {activity.activityStatus === "Started" ? (
+                        <i
+                          className="pi pi-spin pi-spinner" // PrimeIcons spinner to indicate "Started" status
+                          style={{
+                            fontSize: "0.8rem", // Set the font size of the icon
+                            marginLeft: "0.5rem", // Add a margin to the left of the icon
+                            color: "#ffecb3", // Set the icon color to a light yellow
+                            background: "#ff8f00", // Set the background to an orange shade
+                            padding: "0.2rem", // Add padding around the icon
+                            borderRadius: "50%", // Make the icon circular
+                            fontWeight: 600, // Set the font weight to bold
+                          }}
+                        ></i>
+                      ) : activity.activityStatus === "Completed" ||
+                        activity.activityStatus === "Approved" ? (
+                        <i
+                          className="pi pi-check" // PrimeIcons checkmark to indicate "Completed" status
+                          style={{
+                            fontSize: "0.8rem", // Set the font size of the icon
+                            marginLeft: "0.5rem", // Add a margin to the left of the icon
+                            color: "#2e7d32", // Set the icon color to green
+                            background: "#c8e6c9", // Set the background to light green
+                            padding: "0.2rem", // Add padding around the icon
+                            borderRadius: "50%", // Make the icon circular
+                            fontWeight: 600, // Set the font weight to bold
+                          }}
+                        ></i>
+                      ) : new Date(activity?.scheduledActivityStartTime) <
+                        new Date() ? (
+                        <i
+                          className="pi pi-spin pi-cog" // PrimeIcons cog to indicate an ongoing process if scheduled time has passed
+                          style={{
+                            fontSize: "0.8rem", // Set the font size of the icon
+                            marginLeft: "0.5rem", // Add a margin to the left of the icon
+                            padding: "0.2rem", // Add padding around the icon
+                            borderRadius: "50%", // Make the icon circular
+                            fontWeight: 600, // Set the font weight to bold
+                          }}
+                        ></i>
+                      ) : (
+                        "" // If no conditions match, display nothing
+                      )}
+                    </div>
                   </div>
                 </MuiTooltip>
 
@@ -250,10 +256,10 @@ export default function CardDataView({ products, header, userType }) {
                       status === "ontime"
                         ? "success" // Green Chip for on-time activities
                         : status === "early"
-                        ? "info" // Blue Chip for early activities
-                        : status === "late"
-                        ? "error" // Red Chip for late activities
-                        : "warning" // Yellow Chip for any other cases
+                          ? "info" // Blue Chip for early activities
+                          : status === "late"
+                            ? "error" // Red Chip for late activities
+                            : "warning" // Yellow Chip for any other cases
                     }
                     icon={
                       status === "ontime" ? (
@@ -575,13 +581,13 @@ export default function CardDataView({ products, header, userType }) {
     let actActualdDuration = Math.floor(
       (new Date(activity.actualActivityEndTime) - // Get the difference between end and start time in milliseconds
         new Date(activity.actualActivityStartTime)) /
-        (1000 * 60) // Convert milliseconds to minutes
+        (1000 * 60), // Convert milliseconds to minutes
     );
 
     // Call a function to check if the scheduled time falls on a weekend
     const actActualWeekendData = checkWeekend(
       activity.scheduledActivityStartTime, // Pass scheduled start time to the weekend check
-      activity.scheduledActivityEndTime // Pass scheduled end time to the weekend check
+      activity.scheduledActivityEndTime, // Pass scheduled end time to the weekend check
     );
 
     // Log the weekend data for debugging purposes
@@ -659,7 +665,7 @@ export default function CardDataView({ products, header, userType }) {
                   <Typography sx={{ fontWeight: "600", fontSize: "0.8rem" }}>
                     {activity.activityName} {/* Display the activity name */}
                     {/* Conditional rendering for activity status icons */}
-                    {activity.actvityStatus === "Started" ? ( // Check if activity status is "Started"
+                    {activity.activityStatus === "Started" ? ( // Check if activity status is "Started"
                       <i
                         className="pi pi-spin pi-spinner" // Icon indicating that the activity is in progress
                         style={{
@@ -672,8 +678,8 @@ export default function CardDataView({ products, header, userType }) {
                           fontWeight: 600, // Font weight for the icon
                         }}
                       ></i>
-                    ) : activity.actvityStatus === "Completed" ||
-                      activity.actvityStatus === "Approved" ? (
+                    ) : activity.activityStatus === "Completed" ||
+                      activity.activityStatus === "Approved" ? (
                       // Check if activity status is "Completed"
                       <i
                         className="pi pi-check" // Icon indicating that the activity is completed
@@ -703,7 +709,7 @@ export default function CardDataView({ products, header, userType }) {
                       "" // Render nothing if none of the conditions are met
                     )}
                     {/* Uncomment if you want to display the activity status text */}
-                    {/* {activity.actvityStatus} */}
+                    {/* {activity.activityStatus} */}
                   </Typography>
                 </MuiTooltip>
 
@@ -716,10 +722,10 @@ export default function CardDataView({ products, header, userType }) {
                     status === "ontime" // If on time, use success color
                       ? "success"
                       : status === "early" // If early, use info color
-                      ? "info"
-                      : status === "late" // If late, use error color
-                      ? "error"
-                      : "warning" // Default to warning color
+                        ? "info"
+                        : status === "late" // If late, use error color
+                          ? "error"
+                          : "warning" // Default to warning color
                   }
                   icon={
                     // Determine the icon based on activity status
@@ -982,7 +988,7 @@ export default function CardDataView({ products, header, userType }) {
                               onLogbookClick(
                                 // Click event handler to open logbook
                                 activity.activityId,
-                                activity.jobId
+                                activity.jobId,
                               )
                             }
                           />
@@ -1158,13 +1164,13 @@ export default function CardDataView({ products, header, userType }) {
     let scheduledDuration = Math.floor(
       (new Date(product.scheduledJobEndTime) - // Convert scheduledJobEndTime to a Date object
         new Date(product.scheduledJobStartTime)) / // Convert scheduledJobStartTime to a Date object
-        MS_IN_A_MINUTE // Divide the difference by milliseconds in a minute
+        MS_IN_A_MINUTE, // Divide the difference by milliseconds in a minute
     );
 
     // Check for weekends within the scheduled job time range
     const schedulWeekendData = checkWeekend(
       product.scheduledJobStartTime, // Start time of the scheduled job
-      product.scheduledJobEndTime // End time of the scheduled job
+      product.scheduledJobEndTime, // End time of the scheduled job
     );
     console.log("weekendData : ", schedulWeekendData); // Log the weekend data for debugging
 
@@ -1190,13 +1196,13 @@ export default function CardDataView({ products, header, userType }) {
     let actualDuration = Math.floor(
       (new Date(product.actualJobEndTime) - // Convert actualJobEndTime to a Date object
         new Date(product.actualJobStartTime)) / // Convert actualJobStartTime to a Date object
-        MS_IN_A_MINUTE // Divide the difference by milliseconds in a minute
+        MS_IN_A_MINUTE, // Divide the difference by milliseconds in a minute
     );
 
     // Check for weekends within the actual job time range
     const actualWeekendData = checkWeekend(
       product.actualJobStartTime, // Start time of the actual job
-      product.actualJobEndTime // End time of the actual job
+      product.actualJobEndTime, // End time of the actual job
     );
 
     // Adjust the actual duration if the job is executed on a Saturday and includes Sundays
@@ -1233,13 +1239,13 @@ export default function CardDataView({ products, header, userType }) {
         // If actual duration is less than scheduled
         status = "early"; // Set status to early
         differenceMessage = `${formatDuration(
-          Math.abs(durationDifference) // Format the duration difference as positive
+          Math.abs(durationDifference), // Format the duration difference as positive
         )} early.`; // Set message indicating how early
       } else {
         // If actual duration is greater than scheduled
         status = "late"; // Set status to late
         differenceMessage = `${formatDuration(
-          Math.abs(durationDifference) // Format the duration difference as positive
+          Math.abs(durationDifference), // Format the duration difference as positive
         )} late.`; // Set message indicating how late
       }
     } else {
@@ -1269,13 +1275,13 @@ export default function CardDataView({ products, header, userType }) {
     // Count the number of completed activities from the task's activity list
     const completedActivityCount = product?.task?.activityList?.filter(
       (activity) =>
-        activity.actvityStatus === "Completed" ||
-        activity.actvityStatus === "Approved" // Filter for completed activities
+        activity.activityStatus === "Completed" ||
+        activity.activityStatus === "Approved", // Filter for completed activities
     ).length;
 
     // Calculate the percentage of completed activities
     const completedPercent = Math.floor(
-      (100 * completedActivityCount) / product?.task?.activityList?.length // Calculate percentage based on total activities
+      (100 * completedActivityCount) / product?.task?.activityList?.length, // Calculate percentage based on total activities
     );
 
     // Get the current date and time
@@ -1283,12 +1289,12 @@ export default function CardDataView({ products, header, userType }) {
 
     // Count the number of past activities based on their scheduled end time
     const pastActivitiesCount = product?.task?.activityList?.filter(
-      (activity) => new Date(activity.scheduledActivityEndTime) <= now // Filter for activities that have ended
+      (activity) => new Date(activity.scheduledActivityEndTime) <= now, // Filter for activities that have ended
     ).length;
 
     // Calculate the percentage of past activities
     const pastActivitiesPercent = Math.floor(
-      (100 * pastActivitiesCount) / product?.task?.activityList?.length // Calculate percentage based on total activities
+      (100 * pastActivitiesCount) / product?.task?.activityList?.length, // Calculate percentage based on total activities
     );
 
     return (
@@ -1418,14 +1424,14 @@ export default function CardDataView({ products, header, userType }) {
                             status === "ontime"
                               ? "success" // Green for on time
                               : status === "early"
-                              ? "info" // Blue for early
-                              : status === "late"
-                              ? "error" // Red for late
-                              : status === "Not Started"
-                              ? "info" // Blue for not started
-                              : status === "Started"
-                              ? "success" // Green for started
-                              : "warning" // Default warning color
+                                ? "info" // Blue for early
+                                : status === "late"
+                                  ? "error" // Red for late
+                                  : status === "Not Started"
+                                    ? "info" // Blue for not started
+                                    : status === "Started"
+                                      ? "success" // Green for started
+                                      : "warning" // Default warning color
                           }
                           icon={
                             // Set the icon based on job status
@@ -1474,13 +1480,13 @@ export default function CardDataView({ products, header, userType }) {
                         ? [...product.task.activityList].sort((a, b) => {
                             // Sort activities based on status and sequence
                             if (
-                              a.actvityStatus === "Started" &&
-                              b.actvityStatus !== "Started"
+                              a.activityStatus === "Started" &&
+                              b.activityStatus !== "Started"
                             ) {
                               return -1; // 'a' comes first if its status is 'Started'
                             } else if (
-                              a.actvityStatus !== "Started" &&
-                              b.actvityStatus === "Started"
+                              a.activityStatus !== "Started" &&
+                              b.activityStatus === "Started"
                             ) {
                               return 1; // 'b' comes first if its status is 'Started'
                             }
@@ -1868,13 +1874,13 @@ export default function CardDataView({ products, header, userType }) {
       // Calculate the scheduled duration in minutes
       (new Date(product.scheduledJobEndTime) -
         new Date(product.scheduledJobStartTime)) /
-        (1000 * 60) // Convert milliseconds to minutes
+        (1000 * 60), // Convert milliseconds to minutes
     );
 
     // Check if the scheduled job start and end times fall on weekends
     const schedulWeekendData = checkWeekend(
       product.scheduledJobStartTime,
-      product.scheduledJobEndTime
+      product.scheduledJobEndTime,
     );
 
     // Adjust scheduled duration for Sunday if job starts on a Saturday
@@ -1902,13 +1908,13 @@ export default function CardDataView({ products, header, userType }) {
     let actualDuration = Math.floor(
       (new Date(product.actualJobEndTime) -
         new Date(product.actualJobStartTime)) /
-        (1000 * 60) // Convert milliseconds to minutes
+        (1000 * 60), // Convert milliseconds to minutes
     );
 
     // Check if the actual job start and end times fall on weekends
     const actualWeekendData = checkWeekend(
       product.actualJobStartTime,
-      product.actualJobEndTime
+      product.actualJobEndTime,
     );
 
     // Adjust actual duration for Sunday if job starts on a Saturday
@@ -1975,25 +1981,25 @@ export default function CardDataView({ products, header, userType }) {
     // Calculate the count of completed activities in the task
     const completedActivityCount = product?.task?.activityList?.filter(
       (activity) =>
-        activity.actvityStatus === "Completed" ||
-        activity.actvityStatus === "Approved" // Filter for completed activities
+        activity.activityStatus === "Completed" ||
+        activity.activityStatus === "Approved", // Filter for completed activities
     ).length;
 
     // Calculate the percentage of completed activities
     const completedPercent = Math.floor(
-      (100 * completedActivityCount) / product?.task?.activityList?.length // Calculate percentage based on total activities
+      (100 * completedActivityCount) / product?.task?.activityList?.length, // Calculate percentage based on total activities
     );
 
     // Get the current date and time for comparison with past activities
     const now = new Date();
     // Calculate the count of past activities that have ended
     const pastActivitiesCount = product?.task?.activityList?.filter(
-      (activity) => new Date(activity.scheduledActivityEndTime) <= now // Filter for past activities
+      (activity) => new Date(activity.scheduledActivityEndTime) <= now, // Filter for past activities
     ).length;
 
     // Calculate the percentage of past activities
     const pastActivitiesPercent = Math.floor(
-      (100 * pastActivitiesCount) / product?.task?.activityList?.length // Calculate percentage based on total activities
+      (100 * pastActivitiesCount) / product?.task?.activityList?.length, // Calculate percentage based on total activities
     );
 
     return (
@@ -2122,16 +2128,16 @@ export default function CardDataView({ products, header, userType }) {
                               status === "ontime"
                                 ? "success" // Color for on-time status
                                 : status === "early"
-                                ? "info" // Color for early status
-                                : status === "late" //|| "Rejected"
-                                ? "error" // Color for late status
-                                : status === "Not Started"
-                                ? "info" // Color for not started status
-                                : status === "Started"
-                                ? "success"
-                                : status === "Rejected"
-                                ? "error"
-                                : "warning" // Default color for other statuses
+                                  ? "info" // Color for early status
+                                  : status === "late" //|| "Rejected"
+                                    ? "error" // Color for late status
+                                    : status === "Not Started"
+                                      ? "info" // Color for not started status
+                                      : status === "Started"
+                                        ? "success"
+                                        : status === "Rejected"
+                                          ? "error"
+                                          : "warning" // Default color for other statuses
                             }
                             icon={
                               // Set chip icon based on job status
@@ -2179,13 +2185,13 @@ export default function CardDataView({ products, header, userType }) {
                         ? [...product.task.activityList].sort((a, b) => {
                             // Sort activity list based on activity status and sequence
                             if (
-                              a.actvityStatus === "Started" &&
-                              b.actvityStatus !== "Started"
+                              a.activityStatus === "Started" &&
+                              b.activityStatus !== "Started"
                             ) {
                               return -1; // 'a' comes first if it's started
                             } else if (
-                              a.actvityStatus !== "Started" &&
-                              b.actvityStatus === "Started"
+                              a.activityStatus !== "Started" &&
+                              b.activityStatus === "Started"
                             ) {
                               return 1; // 'b' comes first if it's started
                             }

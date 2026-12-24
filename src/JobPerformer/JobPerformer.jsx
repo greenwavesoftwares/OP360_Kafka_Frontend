@@ -116,7 +116,12 @@ const JobPerformer = () => {
   const loggedInUserRef = useRef(null);
   const responseUserGroupNameRef = useRef(null);
   const [loader, setLoader] = useState(0); //loader on date change for tab view
-  const [activityCount,setActivityCount]=useState({enforced:0,executable:0,queued:0,reviewed:0,})
+  const [activityCount, setActivityCount] = useState({
+    enforced: 0,
+    executable: 0,
+    queued: 0,
+    reviewed: 0,
+  });
   //state to hold badge count for different category of activities in the child component Activity Detail Table
 
   /**
@@ -331,62 +336,64 @@ const JobPerformer = () => {
 
       let userlist = performer?.concat(",", groups);
       console.log("Closing SSE", new Date());
-      const allJobsRequested=await getAllJobsDataBasedOnPerformerAndTimeRange(
-          tenantid,
-          userlist,
-          dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
-          dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"))
-          allJobsRef.current = allJobsRequested
-      setAllJobsForTenant(allJobsRequested)
-      const jobsToPerform=await fetchJobs(
+      const allJobsRequested = await getAllJobsDataBasedOnPerformerAndTimeRange(
+        tenantid,
+        userlist,
+        dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
+        dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"),
+      );
+      allJobsRef.current = allJobsRequested;
+      setAllJobsForTenant(allJobsRequested);
+      const jobsToPerform = await fetchJobs(
         tenantid,
         userlist,
         selectedCalendarTabularDetails.tabValue,
         dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
-        dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"))
-        setJobData(jobsToPerform)
-        processFetchedJobs(jobsToPerform)
-        console.log("Jobs To Perform:",jobsToPerform)
+        dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"),
+      );
+      setJobData(jobsToPerform);
+      processFetchedJobs(jobsToPerform);
+      console.log("Jobs To Perform:", jobsToPerform);
       /**
        * Needed For SSE
-      */
+       */
       // await jobsEventSourceRef?.current?.close();
       // await allJobsEventSourceRef?.current?.close();
 
       /* ================= ALL JOBS SSE ================= */
-    //   console.log("Creating SSE", new Date());
-    //   allJobsEventSourceRef.current =
-    //     await getAllJobsDataBasedOnPerformerAndTimeRangeSSE(
-    //       tenantid,
-    //       userlist,
-    //       dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
-    //       dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"),
-    //       (allJobDetailsTenant) => {
-    //         console.log("All jobs SSE arrived");
+      //   console.log("Creating SSE", new Date());
+      //   allJobsEventSourceRef.current =
+      //     await getAllJobsDataBasedOnPerformerAndTimeRangeSSE(
+      //       tenantid,
+      //       userlist,
+      //       dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
+      //       dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"),
+      //       (allJobDetailsTenant) => {
+      //         console.log("All jobs SSE arrived");
 
-    //         allJobsRef.current = allJobDetailsTenant; // ✅ ADD
-    //         setAllJobsForTenant(allJobDetailsTenant); // UI only
-    //       },
-    //     );
-    //   console.log("After fetching performable activities");
-    //   /* ================= PERFORMABLE DATA SSE ================= */
-    //   jobsEventSourceRef.current = fetchJobsSSE(
-    //     tenantid,
-    //     userlist,
-    //     selectedCalendarTabularDetails.tabValue,
-    //     dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
-    //     dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"),
-    //     (data) => {
-    //       console.log("Fetching performable jobs");
-    //       setJobData(data);
-    //       // process only when both are available
-    //       if (jobsEventSourceRef.current && allJobsRef.current) {
-    //         console.log("Both SSE data received");
+      //         allJobsRef.current = allJobDetailsTenant; // ✅ ADD
+      //         setAllJobsForTenant(allJobDetailsTenant); // UI only
+      //       },
+      //     );
+      //   console.log("After fetching performable activities");
+      //   /* ================= PERFORMABLE DATA SSE ================= */
+      //   jobsEventSourceRef.current = fetchJobsSSE(
+      //     tenantid,
+      //     userlist,
+      //     selectedCalendarTabularDetails.tabValue,
+      //     dayjs(selectedCalendarTabularDetails.startDate).format("YYYY-MM-DD"),
+      //     dayjs(selectedCalendarTabularDetails.endDate).format("YYYY-MM-DD"),
+      //     (data) => {
+      //       console.log("Fetching performable jobs");
+      //       setJobData(data);
+      //       // process only when both are available
+      //       if (jobsEventSourceRef.current && allJobsRef.current) {
+      //         console.log("Both SSE data received");
 
-    //         processFetchedJobs(data);
-    //       }
-    //     },
-    //   );
+      //         processFetchedJobs(data);
+      //       }
+      //     },
+      //   );
     } catch (error) {
       console.error("error in fetch data", error);
     }
@@ -422,7 +429,7 @@ const JobPerformer = () => {
         const activityActualstart = activity.actualActivityStartTime; //fetch the actual start time
         const activityActualend = activity.actualActivityEndTime; //fetch the actual end time
         const activityId = activity.activityId; //fetch the activity id
-        const activityStatus = activity.actvityStatus; //fetch the activity status
+        const activityStatus = activity.activityStatus; //fetch the activity status
         const previousActivityList =
           activity?.sequence > 1
             ? currentJob?.task?.activityList?.filter(
@@ -531,38 +538,29 @@ const JobPerformer = () => {
         });
       });
     });
-    
 
-// SECOND PASS ONLY FOR ERROR UPDATE
-await Promise.all(
-  currentActivity.map(async (jobDetail) => {
-    const errorData = await getData(
-      jobDetail.jobid,
-      jobDetail.activityId
+    // SECOND PASS ONLY FOR ERROR UPDATE
+    await Promise.all(
+      currentActivity.map(async (jobDetail) => {
+        const errorData = await getData(jobDetail.jobid, jobDetail.activityId);
+
+        jobDetail[process.env.REACT_APP_ERRORMSG] =
+          errorData?.errorMsg ||
+          jobDetail[process.env.REACT_APP_ERRORMSG] ||
+          "";
+
+        jobDetail[process.env.REACT_APP_ERRORBY] =
+          errorData?.errorBy || jobDetail[process.env.REACT_APP_ERRORBY] || "";
+      }),
     );
-
-    jobDetail[process.env.REACT_APP_ERRORMSG] =
-      errorData?.errorMsg ||
-      jobDetail[
-        process.env.REACT_APP_ERRORMSG
-      ] ||
-      "";
-
-    jobDetail[process.env.REACT_APP_ERRORBY] =
-      errorData?.errorBy ||
-      jobDetail[
-        process.env.REACT_APP_ERRORBY
-      ] ||
-      "";
-  })
-);
-console.log("current activity:",currentActivity)
-setBadgeValue(
-      {current: currentActivity,
+    console.log("current activity:", currentActivity);
+    setBadgeValue({
+      current: currentActivity,
       upcoming: upcomingActivity,
       enforced: enforcedActivity,
       reviewed: reviewedActivities,
-      all: allActivities})
+      all: allActivities,
+    });
     setActivityDetails({
       current: currentActivity,
       upcoming: upcomingActivity,
@@ -590,7 +588,6 @@ setBadgeValue(
     }
   };
 
- 
   //Function to close all existing sse connections for page exit and change in time range
   // const closeSSE = () => {
   //   jobsEventSourceRef.current?.close();
@@ -635,43 +632,62 @@ setBadgeValue(
     }
   };
   /**
-   * 
+   *
    * @param {*} activityInfo
    * Function to calculate activity length for different activity types
    */
-  const setBadgeValue=(activityInfo)=>{
-    const enforcedCount=performableActivitiesLength(activityInfo?.enforced)
-    const executableCount=performableActivitiesLength(activityInfo?.current)
-    const queuedCount=performableActivitiesLength(activityInfo?.upcoming)
-    const reviewedCount=performableActivitiesLength(activityInfo?.reviewed)
+  const setBadgeValue = (activityInfo) => {
+    const enforcedCount = performableActivitiesLength(activityInfo?.enforced);
+    const executableCount = performableActivitiesLength(activityInfo?.current);
+    const queuedCount = performableActivitiesLength(activityInfo?.upcoming);
+    const reviewedCount = performableActivitiesLength(activityInfo?.reviewed);
 
-    setActivityCount({enforced:enforcedCount,queued:queuedCount,reviewed:reviewedCount,executable:executableCount})
-}
-/**
- * 
- * @param {*} activityList 
- * Function to calculate activity length based on date range
- */
-const performableActivitiesLength=(activityList)=>{
-  const count=activityList?.filter((activity) => {
+    setActivityCount({
+      enforced: enforcedCount,
+      queued: queuedCount,
+      reviewed: reviewedCount,
+      executable: executableCount,
+    });
+  };
+  /**
+   *
+   * @param {*} activityList
+   * Function to calculate activity length based on date range
+   */
+  const performableActivitiesLength = (activityList) => {
+    const count = activityList?.filter((activity) => {
       const activityTime = new Date(activity.scheduledStartTime);
 
       const from = selectedCalendarTabularDetails.startDate
-        ? new Date(new Date(selectedCalendarTabularDetails.startDate).setHours(0, 0, 0, 0))
+        ? new Date(
+            new Date(selectedCalendarTabularDetails.startDate).setHours(
+              0,
+              0,
+              0,
+              0,
+            ),
+          )
         : null;
       const to = selectedCalendarTabularDetails.endDate
-        ? new Date(new Date(selectedCalendarTabularDetails.endDate).setHours(23, 59, 59, 999))
+        ? new Date(
+            new Date(selectedCalendarTabularDetails.endDate).setHours(
+              23,
+              59,
+              59,
+              999,
+            ),
+          )
         : null;
       return (!from || activityTime >= from) && (!to || activityTime <= to);
-    })?.length
+    })?.length;
     return count;
-}
-const handleUseEffectFunctionsOnTringger=async()=>{
-  await handleUseeffectFunctions()
-  setDisabledButton([])
-  setUploadFileDisabled([])
-}
-  
+  };
+  const handleUseEffectFunctionsOnTringger = async () => {
+    await handleUseeffectFunctions();
+    setDisabledButton([]);
+    setUploadFileDisabled([]);
+  };
+
   /**
    * UseEffect to fetch data on page render
    */
@@ -722,7 +738,7 @@ const handleUseEffectFunctionsOnTringger=async()=>{
   useEffect(() => {
     handleUseEffectFunctionsOnTringger();
   }, [renderTrigger]);
-  
+
   /**
    * UseEffect called to fetch data for a different date rangeu
    */
@@ -995,9 +1011,7 @@ const handleUseEffectFunctionsOnTringger=async()=>{
                                       <Tab
                                         label={
                                           <Badge
-                                            badgeContent={
-                                              activityCount.queued
-                                            }
+                                            badgeContent={activityCount.queued}
                                             color="info"
                                             max={9999}
                                           >
@@ -1146,7 +1160,6 @@ const handleUseEffectFunctionsOnTringger=async()=>{
                                       setFromDate={handleSetStartDate}
                                       setToDate={handleSetEndDate}
                                       loader={loader}
-                                      
                                     />
                                   </TabPanel>
                                   {/* tab panel of current activities */}
@@ -1182,7 +1195,6 @@ const handleUseEffectFunctionsOnTringger=async()=>{
                                       setFromDate={handleSetStartDate}
                                       setToDate={handleSetEndDate}
                                       loader={loader}
-                                      
                                     />
                                   </TabPanel>
 
@@ -1221,7 +1233,6 @@ const handleUseEffectFunctionsOnTringger=async()=>{
                                       setFromDate={handleSetStartDate}
                                       setToDate={handleSetEndDate}
                                       loader={loader}
-                                      
                                     />
                                   </TabPanel>
                                   {/* tab panel of activities getting reviewed */}
@@ -1259,14 +1270,13 @@ const handleUseEffectFunctionsOnTringger=async()=>{
                                       setFromDate={handleSetStartDate}
                                       setToDate={handleSetEndDate}
                                       loader={loader}
-                                      
                                     />
                                   </TabPanel>
 
                                   <TabPanel value="5" sx={{ padding: 0 }}>
                                     <ActivityHistory
-                                    performer={performer}
-                                    groups={groupDetails}
+                                      performer={performer}
+                                      groups={groupDetails}
                                       fromDate={
                                         selectedCalendarTabularDetails.startDate
                                       }

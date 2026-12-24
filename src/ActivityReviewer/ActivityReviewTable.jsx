@@ -52,7 +52,8 @@ import { useLocation, useNavigate } from "react-router-dom"; // Hook for navigat
 // Importing utility functions for job handling
 import {
   addJobDetailsInLocalStorage,
-  addLocalVariablesForJob, delay, // Function to add job details to local storage
+  addLocalVariablesForJob,
+  delay, // Function to add job details to local storage
   deriveInitials,
   emailPerformerForNextActivities,
   fetchCurrentUser,
@@ -341,7 +342,7 @@ export default function ActivityReviewTable({
     let updatedActivity = {
       ...activity,
       reviewerActivityStartTime: new Date(),
-      actvityStatus: "Review Started",
+      activityStatus: "Review Started",
     }; //modify the activity
     const updatedJob = {
       ...job,
@@ -363,26 +364,27 @@ export default function ActivityReviewTable({
     // await delay(4000)
     setRemarks(null); //reset the remarks
     // setDisabled((prev) => prev.filter((item) => item !== activity));
-    setRenderTrigger(renderTrigger+1)
+    setRenderTrigger(renderTrigger + 1);
   };
 
   const handleApproveReject = async (job, activity, approveOrRejectValue) => {
     setDisabled([...isDisabled, activity]); //Add the  activity to the disabled array, so that the user doesnt press the same button more than once
-    
+
     const savedTransaction = await saveUnsavedTransaction(
       { jobid: job.jobID, activityId: activity.activityId },
       setOpenSnackbar,
       setSnackContent,
     );
-    if (savedTransaction === false) {setDisabled((prev) => prev.filter((item) => item !== activity));
-  ;
-  return;}
+    if (savedTransaction === false) {
+      setDisabled((prev) => prev.filter((item) => item !== activity));
+      return;
+    }
 
     let updatedActivity = {
       ...activity,
       //reviewerActivityStartTime:currentDate,
       reviewerActivityStopTime: new Date(), //add the time from when  the review started
-      actvityStatus: approveOrRejectValue, //add the activity status of the current activity
+      activityStatus: approveOrRejectValue, //add the activity status of the current activity
       remarks: remarks != null ? remarks : activity.remarks, //add the remarks given for the current activity
       actualActivityStartTime:
         approveOrRejectValue === "Rejected"
@@ -404,31 +406,22 @@ export default function ActivityReviewTable({
     const response = await updateJobAndActivity(updatedJob);
     approveOrRejectValue === "Completed" && (await updateJobStatus(job.jobID)); //call the function which updates the job status when all activities are approved
     if (approveOrRejectValue === "Rejected") {
-      
-          
-      
-    const jobInfo = await fetchJobDetails(job.jobID); //Function call to fetch all jobs
-            
+      const jobInfo = await fetchJobDetails(job.jobID); //Function call to fetch all jobs
+
       const mailIdList = await rejectedActivityMailIds(updatedActivity);
       console.log("mail ids:", mailIdList);
-      sendEmailNotificationsForRejectedActivities(
-        [jobInfo],
-        [...mailIdList],
-      );
+      sendEmailNotificationsForRejectedActivities([jobInfo], [...mailIdList]);
     }
     //Send mail to reviewer if the job status is Sent For Approval
     if (approveOrRejectValue === "Completed") {
       const jobInfo = await fetchJobDetails(job.jobID); //Function call to fetch all jobs
-          
+
       const approver = jobInfo.approver; //add the approver
-      console.log("Prior to sending mail")
+      console.log("Prior to sending mail");
       await emailPerformerForNextActivities(jobInfo);
-      console.log("After sending mail")
+      console.log("After sending mail");
       if (jobInfo.jobStatus === "Sent For Approval")
-        sendEmailNotificationsToReviewJob(
-          [jobInfo],
-          [approver],
-        ); //function called to send mail to reviewer
+        sendEmailNotificationsToReviewJob([jobInfo], [approver]); //function called to send mail to reviewer
     }
     if (approveOrRejectValue === "Rejected") {
       let notDisabledApprovedReject = JSON.parse(
@@ -461,7 +454,7 @@ export default function ActivityReviewTable({
       setSnackContent({ dialog: "Error", severity: "error" });
     }
     // setDisabled((prev) => prev.filter((item) => item !== activity));
-  
+
     setRenderTrigger(renderTrigger + 1); //update the trigger which call a useEffect on change
   };
   const rejectedActivityMailIds = async (activity) => {
@@ -520,8 +513,8 @@ export default function ActivityReviewTable({
             };
             console.log("notificationBody ::: ", notificationBody);
             console.log("To Mail ids:::", toMailList[0]);
-            const tenant=getTenantID()
-            let notificationsuccess=null
+            const tenant = getTenantID();
+            let notificationsuccess = null;
             try {
               for (const mailid of toMailList)
                 notificationsuccess = await sendNotification(
@@ -564,8 +557,6 @@ export default function ActivityReviewTable({
     );
     return htmlData;
   };
-  
-  
 
   //Function called when a blob is downloaded
   const handleDownloadBlob = async (key) => {
@@ -863,7 +854,7 @@ export default function ActivityReviewTable({
                                   }}
                                 >
                                   {/* if the activity status is review started then activate the logbook, if there is an active logbook present */}
-                                  {activity.actvityStatus ===
+                                  {activity.activityStatus ===
                                     "Review Started" &&
                                   activity.logbook !== null &&
                                   activity.logbook !== "" ? (
@@ -1018,7 +1009,7 @@ export default function ActivityReviewTable({
                           Not Started: light gray
                           */}
                               <>
-                                {activity.actvityStatus === "Completed" ? (
+                                {activity.activityStatus === "Completed" ? (
                                   /* This condition checks if the activity status is "Completed", if yes then 
                             it displays a button with a check icon and a light blue background color*/
                                   <MuiTooltip
@@ -1041,7 +1032,7 @@ export default function ActivityReviewTable({
                                       aria-label="Filter"
                                     />
                                   </MuiTooltip>
-                                ) : activity.actvityStatus === "Rejected" ? (
+                                ) : activity.activityStatus === "Rejected" ? (
                                   // Tooltip for indicating "Rejected" status
                                   <MuiTooltip
                                     title="Rejected"
@@ -1064,7 +1055,7 @@ export default function ActivityReviewTable({
                                     />
                                   </MuiTooltip>
                                 ) : //If the activity status is Sent For Approval display one type of icon in activity status
-                                activity.actvityStatus ===
+                                activity.activityStatus ===
                                   "Sent For Approval" ? (
                                   <MuiTooltip
                                     title="Sent For Approval"
@@ -1086,7 +1077,7 @@ export default function ActivityReviewTable({
                                       }}
                                     />
                                   </MuiTooltip>
-                                ) : activity.actvityStatus === "Started" ? (
+                                ) : activity.activityStatus === "Started" ? (
                                   <MuiTooltip title="Started" placement="right">
                                     <PrimeReactButton
                                       icon="pi pi-play"
@@ -1106,7 +1097,7 @@ export default function ActivityReviewTable({
                                   </MuiTooltip>
                                 ) : //If the activity status is Review Started display one type of icon in activity status
 
-                                activity.actvityStatus === "Review Started" ? (
+                                activity.activityStatus === "Review Started" ? (
                                   <MuiTooltip
                                     title="Review Started"
                                     placement="right"
@@ -1128,7 +1119,7 @@ export default function ActivityReviewTable({
                                   </MuiTooltip>
                                 ) : //If the activity status is Not Started display one type of icon in activity status
 
-                                activity.actvityStatus === "Not Started" ? (
+                                activity.activityStatus === "Not Started" ? (
                                   <MuiTooltip
                                     title="Not Started"
                                     placement="right"
@@ -1159,7 +1150,7 @@ export default function ActivityReviewTable({
                               className="MuiDatatableBodyPadding"
                             >
                               {/* If activity status is review started then show cloud download icon to download the file */}
-                              {activity.actvityStatus === "Review Started" &&
+                              {activity.activityStatus === "Review Started" &&
                                 activity.actFile !== null &&
                                 activity.actFile !== undefined && (
                                   <IconButton
@@ -1195,7 +1186,7 @@ export default function ActivityReviewTable({
                               className="MuiDatatableBodyPadding"
                             >
                               {/* Button to start review if activity is sent for approval */}
-                              {activity.actvityStatus ===
+                              {activity.activityStatus ===
                                 "Sent For Approval" && (
                                 <Button
                                   variant="contained"
@@ -1210,7 +1201,7 @@ export default function ActivityReviewTable({
                                 </Button>
                               )}
                               {/* Buttons to approve or reject if activity is in review started status */}
-                              {activity.actvityStatus === "Review Started" && (
+                              {activity.activityStatus === "Review Started" && (
                                 <Box
                                   sx={{
                                     display: "flex",
@@ -1251,7 +1242,7 @@ export default function ActivityReviewTable({
                                 </Box>
                               )}
                               {/* If actiivity status is review started then show cloud download icon to download the file */}
-                              {activity.actvityStatus === "Started" && (
+                              {activity.activityStatus === "Started" && (
                                 <MuiTooltip
                                   title="Abort Activity"
                                   placement="right"

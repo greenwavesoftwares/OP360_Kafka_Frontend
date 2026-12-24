@@ -13,7 +13,11 @@ import { confirmUnsavedTransaction } from "./unsavedTransaction_V2";
 import { sendJobReviewMail } from "../shared/jobReviewMail_V2";
 import { sendMailForNextActivities } from "../shared/JobActivityApi_V2";
 import { getUserFilter } from "../shared/useJobActivityData";
-import { ACTION, ActionBlockedError, runActivityAction } from "../shared/activityActionCore";
+import {
+  ACTION,
+  ActionBlockedError,
+  runActivityAction,
+} from "../shared/activityActionCore";
 import { fetch_lv_info } from "./logbookInfo";
 
 /**
@@ -37,7 +41,13 @@ export { ACTION, ActionBlockedError };
  * @returns {Promise<Object>} the server's ActivityStatusResult (new status + actual times + job status)
  * @throws {ActionBlockedError | Error} message is safe to show to the user
  */
-export function performActivityAction({ job, activity, action, remarks, onMessage = () => {} }) {
+export function performActivityAction({
+  job,
+  activity,
+  action,
+  remarks,
+  onMessage = () => {},
+}) {
   return runActivityAction({
     job,
     activity,
@@ -66,14 +76,17 @@ async function runStopGuards(activity, job, onMessage) {
     },
     onMessage,
   );
-  if (saved === false) throw new ActionBlockedError("Logbook transaction is not saved yet.");
+  if (saved === false)
+    throw new ActionBlockedError("Logbook transaction is not saved yet.");
 
   // 2. required logbook fields + the logbook's save SQL
   if (!(activity.logbook?.trim().length > 0)) return;
 
   const activeForms = (await getAllActiveFormInfo()) ?? [];
   const logbookName = activity.logbook.trim().toLowerCase();
-  const form = activeForms.find((f) => f.formName.trim().toLowerCase() === logbookName);
+  const form = activeForms.find(
+    (f) => f.formName.trim().toLowerCase() === logbookName,
+  );
   const version = form?.versionNumber ?? 0;
 
   const requiredCells = await getAllRequiredCellIds(activity.logbook, version);
@@ -90,40 +103,66 @@ async function runStopGuards(activity, job, onMessage) {
     (data === undefined ||
       data === null ||
       Object.values(data).some((cell) => {
-        const empty = cell?.value === null || cell?.value === undefined || cell?.value?.length === 0;
+        const empty =
+          cell?.value === null ||
+          cell?.value === undefined ||
+          cell?.value?.length === 0;
         return cell?.requiredfield === true && empty;
       }));
-  if (requiredUnfilled) throw new ActionBlockedError("Fill the required fields");
+  if (requiredUnfilled)
+    throw new ActionBlockedError("Fill the required fields");
 
-  const saveResponse = await executeSaveQuery(form, transactions, activity, job);
+  const saveResponse = await executeSaveQuery(
+    form,
+    transactions,
+    activity,
+    job,
+  );
   if (saveResponse === null) throw new ActionBlockedError("Error in Save Sql");
 }
 
 /** Runs the logbook's saveSQL with {{_row_col}} transaction values and {{lv_*}} local variables filled in. */
-async function executeSaveQuery(currentLogbookDetails, logbooktransaction, activity, job) {
+async function executeSaveQuery(
+  currentLogbookDetails,
+  logbooktransaction,
+  activity,
+  job,
+) {
   const saveSql = currentLogbookDetails?.saveSQL;
   const transactionData = logbooktransaction?.[0]?.logbookData;
   if (!saveSql || saveSql.length === 0) return undefined;
 
   const lvDetails = await fetch_lv_info(activity, job);
-  const generatedQuery = saveSql.replace(/\{\s*\{\s*([^}]+?)\s*\}\s*\}/g, (match, rawKey) => {
-    const key = rawKey?.trim();
-    const isTransactionKey = /^_(\d+)_(\d+)$/.test(key); // {{_1_2}}
-    const isLocalVariable = key.startsWith("lv_");
+  const generatedQuery = saveSql.replace(
+    /\{\s*\{\s*([^}]+?)\s*\}\s*\}/g,
+    (match, rawKey) => {
+      const key = rawKey?.trim();
+      const isTransactionKey = /^_(\d+)_(\d+)$/.test(key); // {{_1_2}}
+      const isLocalVariable = key.startsWith("lv_");
 
-    // unknown placeholder -> left as is
-    if (!isLocalVariable && (!transactionData || !Object.prototype.hasOwnProperty.call(transactionData, key))) {
+      // unknown placeholder -> left as is
+      if (
+        !isLocalVariable &&
+        (!transactionData ||
+          !Object.prototype.hasOwnProperty.call(transactionData, key))
+      ) {
+        return match;
+      }
+      const value = transactionData?.[key]?.value;
+      // empty transaction value -> SQL null
+      if (
+        !isLocalVariable &&
+        (value === null || value === undefined || value === "")
+      )
+        return null;
+
+      const quote = (v) =>
+        typeof v === "string" ? `'${v.replace(/'/g, "''")}'` : v;
+      if (isTransactionKey) return quote(value);
+      if (isLocalVariable) return quote(lvDetails[key]);
       return match;
-    }
-    const value = transactionData?.[key]?.value;
-    // empty transaction value -> SQL null
-    if (!isLocalVariable && (value === null || value === undefined || value === "")) return null;
-
-    const quote = (v) => (typeof v === "string" ? `'${v.replace(/'/g, "''")}'` : v);
-    if (isTransactionKey) return quote(value);
-    if (isLocalVariable) return quote(lvDetails[key]);
-    return match;
-  });
+    },
+  );
 
   return getQueryResultForGlobalCellUpdate(generatedQuery);
 }
@@ -145,7 +184,7 @@ function toLegacyJob(job, activity, result) {
       activityList: [
         {
           ...activity,
-          actvityStatus: result.activityStatus,
+          activityStatus: result.activityStatus,
           actualActivityStartTime: result.actualActivityStartTime,
           actualActivityEndTime: result.actualActivityEndTime,
         },
@@ -169,17 +208,25 @@ async function notifyAfterAction({ job, activity, result, action }) {
     });
   }
   // Only when this very action moved the job to "Sent For Approval" (avoids repeat mails).
-  if (result.jobStatus === "Sent For Approval" && job.jobStatus !== "Sent For Approval") {
+  if (
+    result.jobStatus === "Sent For Approval" &&
+    job.jobStatus !== "Sent For Approval"
+  ) {
     const jobToMail = await fetchJobDetails(job.jobID);
-    if (jobToMail?.approver) await sendJobReviewMail(jobToMail, jobToMail.approver);
+    if (jobToMail?.approver)
+      await sendJobReviewMail(jobToMail, jobToMail.approver);
   }
 }
 
 async function mailActivityReviewer(legacyJob, approver) {
   const tenant = (await getUserFilter()).tenantId;
   const html = ReactDOMServer.renderToString(
-    <EmailActivityReview data={{ ...legacyJob, forwardLink: process.env.REACT_APP_HOME }} />,
-  ).replace(/^<div>/, "").replace(/<\/div>$/, "");
+    <EmailActivityReview
+      data={{ ...legacyJob, forwardLink: process.env.REACT_APP_HOME }}
+    />,
+  )
+    .replace(/^<div>/, "")
+    .replace(/<\/div>$/, "");
 
   try {
     await sendNotification(tenant, approver, {
@@ -190,6 +237,10 @@ async function mailActivityReviewer(legacyJob, approver) {
   } catch (e) {
     console.error("Push notification failed:", e);
   }
-  const response = await sendEmail({ toMailIds: [approver], messageSubject: "Job", htmlPage: html });
+  const response = await sendEmail({
+    toMailIds: [approver],
+    messageSubject: "Job",
+    htmlPage: html,
+  });
   if (response?.status !== 200) throw new Error("Reviewer mail was not sent");
 }

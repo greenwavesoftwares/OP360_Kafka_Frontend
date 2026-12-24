@@ -10,7 +10,7 @@ const ManufacturingTablesContainer = ({ manufacturingData, groupBy }) => {
 
       // Calculate progress numeric value (0 to 100) for filtering and sorting
       const completedCount = activityList.filter(
-        (activity) => activity.actvityStatus === "Completed",
+        (activity) => activity.activityStatus === "Completed",
       ).length;
       const progressValue =
         activityList.length > 0
@@ -35,7 +35,7 @@ const ManufacturingTablesContainer = ({ manufacturingData, groupBy }) => {
               activity.actvityBtnDisableOnCompletion,
             actvityBtnDisbleForActvtOrder:
               activity.actvityBtnDisbleForActvtOrder,
-            actvityStatus: activity.actvityStatus,
+            activityStatus: activity.activityStatus,
             actvtCount: activity.actvtCount,
             approver: activity.approver,
             assetAvailable: activity.assetAvailable,

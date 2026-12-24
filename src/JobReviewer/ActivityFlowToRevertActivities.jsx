@@ -34,12 +34,12 @@ export default function ActivityFlowToRevertActivities({
   const [showConfirmationDialog, setConfirmationDialog] = useState(false);
   const [selectedNode, setSelectedNode] = useState(null);
   const [renderData, setRenderData] = useState(false);
-  const [revertType,setRevertType]=useState(null)
+  const [revertType, setRevertType] = useState(null);
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const isTab = useMediaQuery(theme.breakpoints.down("md"));
   const [snackbarMessage, setSnackbarMessage] = useState(null);
   const [showSnackbar, setSnackbar] = useState(false);
-  
+
   // useEffect(()=>{
   //   fetchData()
   // },[renderData])
@@ -54,20 +54,20 @@ export default function ActivityFlowToRevertActivities({
     }),
     [],
   );
-  const handleRevertClick = ( node,type) => {
-    setRevertType(type)
+  const handleRevertClick = (node, type) => {
+    setRevertType(type);
     console.log("Clicked node", node);
     setSelectedNode(node);
     setConfirmationDialog(true);
   };
   const revertActivity = async () => {
     try {
-      selectedNode.actvityStatus = "Not Started";
+      selectedNode.activityStatus = "Not Started";
       selectedNode.actualActivityStartTime = "";
       selectedNode.actualActivityEndTime = "";
       const jobToUpdate = structuredClone(job);
       jobToUpdate.task.activityList = [selectedNode];
-      console.log("Job to update:",jobToUpdate)
+      console.log("Job to update:", jobToUpdate);
       const response = await updateJobAndActivity(jobToUpdate);
       setSnackbarContent({
         dialog: "Update Successful",
@@ -134,8 +134,8 @@ export default function ActivityFlowToRevertActivities({
                 <IconButton
                   onClick={(e) => {
                     e.stopPropagation();
-                    setRevertType(2)
-                     handleRevertClick(activity,2)
+                    setRevertType(2);
+                    handleRevertClick(activity, 2);
                   }}
                   sx={{
                     padding: "2px",
@@ -161,8 +161,8 @@ export default function ActivityFlowToRevertActivities({
                 <IconButton
                   onClick={(e) => {
                     e.stopPropagation();
-                    setRevertType(1)
-                    handleRevertClick(activity,1)
+                    setRevertType(1);
+                    handleRevertClick(activity, 1);
                   }}
                   sx={{
                     fontSize: "0.2rem",
@@ -216,7 +216,7 @@ export default function ActivityFlowToRevertActivities({
       console.log("Node data:", JSON.stringify(nodesData));
     }
   };
-  
+
   useEffect(() => {
     console.log("Useeffect inside react flow");
     fetchActivities();
@@ -228,9 +228,7 @@ export default function ActivityFlowToRevertActivities({
         visible={showDialog}
         header={
           <div style={{ display: "flex", flexDirection: "row" }}>
-            
-            Revert for {" "}
-            <span style={{ color: "red" }}>{job.jobName} </span>
+            Revert for <span style={{ color: "red" }}>{job.jobName} </span>
           </div>
         }
         onHide={() => {
@@ -274,16 +272,16 @@ export default function ActivityFlowToRevertActivities({
         <CustomDialog
           open={showConfirmationDialog}
           setOpen={setConfirmationDialog}
-           proceedButtonClick={async () => {
-            if(revertType===1)
-              revertSequence()
-            else
-              revertActivity()
-             }}
+          proceedButtonClick={async () => {
+            if (revertType === 1) revertSequence();
+            else revertActivity();
+          }}
           title={
             <>
-              {revertType===1?'Are you sure you wish to revert the job to this particular activity':'Are you sure you wish to revert this activity'} (
-              <span style={{ color: "red" }}>{selectedNode.activityName}</span>
+              {revertType === 1
+                ? "Are you sure you wish to revert the job to this particular activity"
+                : "Are you sure you wish to revert this activity"}{" "}
+              (<span style={{ color: "red" }}>{selectedNode.activityName}</span>
               )?
             </>
           }

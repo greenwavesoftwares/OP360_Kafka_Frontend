@@ -17,7 +17,7 @@ import { useTheme, Tooltip as MuiTooltip, Badge, Tooltip } from "@mui/material";
 import { Hourglass } from "react-loader-spinner";
 import PersonIcon from "@mui/icons-material/Person";
 import GroupIcon from "@mui/icons-material/Group";
-import  "../JobReviewer/JobReviewer.css"
+import "../JobReviewer/JobReviewer.css";
 
 export default function ActivityFlowForUpcomingActivities({
   job,
@@ -63,7 +63,8 @@ export default function ActivityFlowForUpcomingActivities({
       data: {
         label: (
           <>
-            <Tooltip className="tooltip" 
+            <Tooltip
+              className="tooltip"
               title={
                 <>
                   {activity.performer && <>Performer: {activity.performer}</>}
@@ -103,8 +104,12 @@ export default function ActivityFlowForUpcomingActivities({
               >
                 {activity.activityName}
                 <div>
-                  {activity.actvityStatus === "Completed" ? (
-                    <MuiTooltip className="tooltip"  title="Completed" placement="right">
+                  {activity.activityStatus === "Completed" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Completed"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-check"
                         style={{
@@ -117,8 +122,12 @@ export default function ActivityFlowForUpcomingActivities({
                       ></i>
                     </MuiTooltip>
                   ) : // {/* Display  the status using tooltip*/}
-                  activity.actvityStatus === "Rejected" ? (
-                    <MuiTooltip className="tooltip"  title="Rejected" placement="right">
+                  activity.activityStatus === "Rejected" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Rejected"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-times"
                         style={{
@@ -130,8 +139,12 @@ export default function ActivityFlowForUpcomingActivities({
                         }}
                       ></i>
                     </MuiTooltip>
-                  ) : activity.actvityStatus === "Aborted" ? (
-                    <MuiTooltip className="tooltip"  title="Aborted" placement="right">
+                  ) : activity.activityStatus === "Aborted" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Aborted"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-ban"
                         style={{
@@ -143,8 +156,12 @@ export default function ActivityFlowForUpcomingActivities({
                         }}
                       ></i>
                     </MuiTooltip>
-                  ) : activity.actvityStatus === "Sent For Approval" ? (
-                    <MuiTooltip className="tooltip"  title="Sent For Approval" placement="right">
+                  ) : activity.activityStatus === "Sent For Approval" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Sent For Approval"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-send"
                         style={{
@@ -156,8 +173,12 @@ export default function ActivityFlowForUpcomingActivities({
                         }}
                       ></i>
                     </MuiTooltip>
-                  ) : activity.actvityStatus === "Started" ? (
-                    <MuiTooltip className="tooltip"  title="Started" placement="right">
+                  ) : activity.activityStatus === "Started" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Started"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-play"
                         style={{
@@ -169,8 +190,12 @@ export default function ActivityFlowForUpcomingActivities({
                         }}
                       ></i>
                     </MuiTooltip>
-                  ) : activity.actvityStatus === "Review Started" ? (
-                    <MuiTooltip className="tooltip"  title="Review Started" placement="right">
+                  ) : activity.activityStatus === "Review Started" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Review Started"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-file-check"
                         style={{
@@ -182,8 +207,12 @@ export default function ActivityFlowForUpcomingActivities({
                         }}
                       ></i>
                     </MuiTooltip>
-                  ) : activity.actvityStatus === "Not Started" ? (
-                    <MuiTooltip className="tooltip"  title="Not Started" placement="right">
+                  ) : activity.activityStatus === "Not Started" ? (
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Not Started"
+                      placement="right"
+                    >
                       <i
                         className="pi pi-stopwatch"
                         style={{
@@ -195,10 +224,14 @@ export default function ActivityFlowForUpcomingActivities({
                         }}
                       ></i>
                     </MuiTooltip>
-                  ) : activity.actvityStatus === "Not Started" &&
+                  ) : activity.activityStatus === "Not Started" &&
                     activity.sequence > currentSequence &&
                     checkActivityPerformer(activity) ? (
-                    <MuiTooltip className="tooltip"  title="Upcoming Activity" placement="right">
+                    <MuiTooltip
+                      className="tooltip"
+                      title="Upcoming Activity"
+                      placement="right"
+                    >
                       <Hourglass
                         visible={true}
                         height="15"

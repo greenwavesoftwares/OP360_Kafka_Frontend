@@ -161,7 +161,7 @@ export const fetchCurrentUser = () => {
   export async function emailPerformerForNextActivities(job){
     try{
       console.log("Inside send mail",job)
-    if(job && job.task.activityList[0].actvityStatus.toLowerCase() ===
+    if(job && job.task.activityList[0].activityStatus.toLowerCase() ===
         "Completed".toLowerCase()){
           
           const response=await sendMailForNextActivities(job.jobID)

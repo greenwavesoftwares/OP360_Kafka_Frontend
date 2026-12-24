@@ -109,6 +109,7 @@ import {
 import { formatDatetime } from "../../JobAssign/helper";
 import TipsAndUpdatesRoundedIcon from "@mui/icons-material/TipsAndUpdatesRounded";
 import { getCurrentUser } from "../../UserModuleUpdated/helper";
+import LabelStream from "../components/LabelStream";
 
 let transactionObjDb = {};
 
@@ -3922,10 +3923,10 @@ function LogbookForm({ logData }) {
 
         processedSQL = processedSQL.replace(replacementRegex, cellValue);
 
-        // console.log("🔍 [findSQL] After replacing", cellId, ":", processedSQL);
+        console.log("🔍 [findSQL] After replacing", cellId, ":", processedSQL);
       }
 
-      // console.log("✅ [findSQL] Final processed SQL:", processedSQL);
+      // console.log("🔍 [findSQL] After replacing", cellId, ":", processedSQL);
       return processedSQL;
     } catch (error) {
       console.error("❌ [findSQL] Error:", error);
@@ -4671,7 +4672,7 @@ function LogbookForm({ logData }) {
           const tenantid = getTenantID().tenant;
           const activity = {
             actualActivityEndTime: new Date(),
-            actvityStatus:
+            activityStatus:
               approver.toLowerCase().trim() === userId.toLowerCase().trim() &&
               groupType !== "Group"
                 ? "Completed"
@@ -4681,7 +4682,7 @@ function LogbookForm({ logData }) {
           };
           const res = await updateActivityStatus(activity, tenantid); //update the status for the activity by the api calling
           try {
-            if (activity.actvityStatus === "Completed") {
+            if (activity.activityStatus === "Completed") {
               const response = await sendMailForNextActivities(jobId);
               if (response?.status === 200)
                 console.log("Email sent successfully");
@@ -4968,6 +4969,12 @@ function LogbookForm({ logData }) {
               "] API field processed for:",
               element.cellId,
             );
+          } else if (element.fieldType === "Streaming") {
+            console.log(
+              "🌊 [STREAMING] Resetting value on dependency trigger for:",
+              element.cellId,
+            );
+            element.value = "";
           } else {
             console.log(
               "🔧 [STACK DEPTH:",
@@ -7712,7 +7719,8 @@ function LogbookForm({ logData }) {
                     {!elem.editable &&
                       elem.fieldType !== "Image" &&
                       elem.fieldType !== "Button" &&
-                      elem.fieldType !== "API" && (
+                      elem.fieldType !== "API" &&
+                      elem.fieldType !== "Streaming" && (
                         <Label
                           elem={elem}
                           pollObj={pollObj}
@@ -7739,6 +7747,18 @@ function LogbookForm({ logData }) {
                           getQueryResultForGlobalCellUpdate
                         }
                       />
+                    )}
+                    {/* New Streaming Field */}
+                    {elem.fieldType === "Streaming" && (
+                      <>
+                        <LabelStream
+                          elem={elem}
+                          gridDataTest={gridDataTest}
+                          setGridDataTest={setGridDataTest}
+                          findSQL={findSQL}
+                          onDependentCellUpdate={onDependentCellUpdate}
+                        />
+                      </>
                     )}
                     {elem.editable &&
                       (elem.fieldType === "Text" ||

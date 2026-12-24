@@ -43,7 +43,7 @@ export default function Dashboard() {
   // const [fromDate, setFromDate] = useState(new Date()); // State to store the selected "from" date
   const [fromDate, setFromDate] = useState(() => {
     const date = new Date();
-    date.setDate(date.getDate() - 365); // Subtract 365 days
+    date.setDate(date.getDate() - 14); // Subtract 14 days
     return date;
   });
 

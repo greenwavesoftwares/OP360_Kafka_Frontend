@@ -50,7 +50,7 @@ export function ActivityCarousel() {
             actualActvtyStrt: null,
             actvityBtnDisableOnCompletion: false,
             actvityBtnDisbleForActvtOrder: false,
-            actvityStatus: "Started",
+            activityStatus: "Started",
             actvtCount: 0,
             approver: "awadesh.verma@itc.in",
             assetAvailable: true,
@@ -106,7 +106,7 @@ export function ActivityCarousel() {
             actualActvtyStrt: null,
             actvityBtnDisableOnCompletion: false,
             actvityBtnDisbleForActvtOrder: false,
-            actvityStatus: "Stop",
+            activityStatus: "Stop",
             actvtCount: 0,
             approver: "awadesh.verma@itc.in",
             assetAvailable: true,
@@ -162,7 +162,7 @@ export function ActivityCarousel() {
             actualActvtyStrt: null,
             actvityBtnDisableOnCompletion: false,
             actvityBtnDisbleForActvtOrder: false,
-            actvityStatus: "Started",
+            activityStatus: "Started",
             actvtCount: 0,
             approver: "awadesh.verma@itc.in",
             assetAvailable: true,
@@ -220,9 +220,9 @@ export function ActivityCarousel() {
 
   // Sorting the activity list to ensure completed activities come first
   const reorderedActivityList = [...activityList].sort((a, b) => {
-    if (a.actvityStatus === "Stop" && b.actvityStatus !== "Stop") {
+    if (a.activityStatus === "Stop" && b.activityStatus !== "Stop") {
       return -1;
-    } else if (a.actvityStatus !== "Stop" && b.actvityStatus === "Stop") {
+    } else if (a.activityStatus !== "Stop" && b.activityStatus === "Stop") {
       return 1;
     }
     return 0;
@@ -239,7 +239,7 @@ export function ActivityCarousel() {
           <strong>Performer:</strong> {activity.performer}
         </p>
         <p>
-          <strong>Status:</strong> {activity.actvityStatus}
+          <strong>Status:</strong> {activity.activityStatus}
         </p>
         <p>
           <strong>Duration:</strong> {activity.duration} minutes

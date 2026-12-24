@@ -17,14 +17,15 @@ export default function ActivityProgress({ activityList }) {
    */
   const progress = () => {
     return Math.ceil(
-      (activityList.filter((activity) => activity.actvityStatus === "Completed")
-        .length *
+      (activityList.filter(
+        (activity) => activity.activityStatus === "Completed",
+      ).length *
         100) /
         activityList.length,
     )
       ? Math.ceil(
           (activityList.filter(
-            (activity) => activity.actvityStatus === "Completed",
+            (activity) => activity.activityStatus === "Completed",
           ).length *
             100) /
             activityList.length,

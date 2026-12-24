@@ -66,7 +66,8 @@ import { useLocation, useNavigate } from "react-router-dom"; // Hooks for routin
 import { updateJobStatus } from "../ActivityReviewer/ActivityReviewerAPI"; // Function to update the status of a job
 import {
   getAllActiveFormInfo,
-  getAllCellInfoByFormNameAndVersion, getAllRequiredCellIds, // Function to retrieve all active form information
+  getAllCellInfoByFormNameAndVersion,
+  getAllRequiredCellIds, // Function to retrieve all active form information
   getAllTransactions,
   getAttachmentsByTransactionId, // Function to retrieve all transactions
   getQueryResultForGlobalCellUpdate,
@@ -269,7 +270,7 @@ export default function ActivityDetailTable({
       console.error("File upload failed", err);
       setOpenSnackbar(true);
       setSnackContent({ dialog: "Error", severity: "error" });
-    } 
+    }
   };
 
   //function called when start/stop button is clicked
@@ -312,7 +313,7 @@ export default function ActivityDetailTable({
                 ...activity,
                 actualActivityStartTime: startTime,
                 actualActivityEndTime: stopTime,
-                actvityStatus:
+                activityStatus:
                   data.activityStatus === "Not Started" ||
                   data.activityStatus === "Rejected"
                     ? "Started"
@@ -360,8 +361,8 @@ export default function ActivityDetailTable({
      * Block to check whether required is present or not, and to execute the save query on stop button click
      */
     if (
-      (foundJob?.task?.activityList[0]?.actvityStatus === "Completed" ||
-        foundJob?.task?.activityList[0]?.actvityStatus ===
+      (foundJob?.task?.activityList[0]?.activityStatus === "Completed" ||
+        foundJob?.task?.activityList[0]?.activityStatus ===
           "Sent For Approval") &&
       data?.logbook?.trim().length > 0
     ) {
@@ -378,12 +379,9 @@ export default function ActivityDetailTable({
           // console.log("Current logbook:", currentLogbookDetails);
         }
       });
-      const requiredCells = await getAllRequiredCellIds(
-        data.logbook,
-        version,
-      );
-      console.log("Data logbook",data.logbook,version)
-      console.log("required cells:",requiredCells)
+      const requiredCells = await getAllRequiredCellIds(data.logbook, version);
+      console.log("Data logbook", data.logbook, version);
+      console.log("required cells:", requiredCells);
       const logbooktransaction = await getAllTransactions(
         data.jobid,
         data.activityId,
@@ -393,7 +391,7 @@ export default function ActivityDetailTable({
 
       //checks whether the logbook contains required fields
       const requiredUnfilled =
-        requiredCells?.length>0 &&
+        requiredCells?.length > 0 &&
         //if the logbook contains required field then it checks whether the required fields are filled or not
         // and whether the value is not Blob_File
         (logbooktransaction[0]?.logbookData === undefined ||
@@ -442,7 +440,7 @@ export default function ActivityDetailTable({
     //Next block of code to mail activity reviewer
     if (
       foundJob &&
-      foundJob.task.activityList[0].actvityStatus.toLowerCase() ===
+      foundJob.task.activityList[0].activityStatus.toLowerCase() ===
         "Sent For Approval".toLowerCase()
     ) {
       //check whether the activity is sent for approval
@@ -463,11 +461,11 @@ export default function ActivityDetailTable({
     }
 
     console.log("Prior to sending mail to reviewer");
-    foundJob.task.activityList[0].actvityStatus.toLowerCase() ===
+    foundJob.task.activityList[0].activityStatus.toLowerCase() ===
       "Completed".toLowerCase() && (await updateJobStatus(foundJob.jobID)); //call the function which updates the job status when all activities are approved
 
     const jobToMailReviewer = await fetchJobDetails(foundJob.jobID); //Function call to fetch all jobs
-    
+
     const approver = jobToMailReviewer.approver;
     if (jobToMailReviewer.jobStatus === "Sent For Approval") {
       await sendEmailNotificationsToReviewJob([jobToMailReviewer], [approver]); //function called to send mail to reviewer

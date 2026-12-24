@@ -5,13 +5,11 @@ import { ToggleButton } from "primereact/togglebutton";
 import { InputNumber } from "primereact/inputnumber";
 import { Button } from "primereact/button";
 import { Chip, Divider, Grid } from "@mui/material";
-
 import { FileUpload } from "primereact/fileupload";
 import { Calendar } from "primereact/calendar";
 import { InputTextarea } from "primereact/inputtextarea";
 import DropdownTable from "./DropdownTable"; // Import the DropdownTable component
 import ClearIcon from "@mui/icons-material/Clear";
-
 import { FloatLabel } from "primereact/floatlabel";
 import FileUploadComponent from "./FileUploadComponent";
 import { TabPanel, TabView } from "primereact/tabview";
@@ -30,9 +28,9 @@ import CellCssBuilder from "./CellCssBuilder";
 import { Dialog } from "primereact/dialog";
 import PickListDemoWithoutInternet from "./PickListDemoWithoutInternet";
 import PickListDemoWithCssEditor from "./PickListDemoWithCssEditor";
+
 function useNetworkStatus() {
   const [isOnline, setIsOnline] = useState(false);
-
   const checkInternet = async () => {
     try {
       // lightweight request
@@ -45,25 +43,21 @@ function useNetworkStatus() {
       setIsOnline(false);
     }
   };
-
   useEffect(() => {
     const updateOnline = () => checkInternet();
     const updateOffline = () => setIsOnline(false);
-
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOffline);
-
     // initial check
     checkInternet();
-
     return () => {
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", updateOffline);
     };
   }, []);
-
   return isOnline;
 }
+
 const FormDesign = ({
   tableForm,
   cell,
@@ -87,11 +81,9 @@ const FormDesign = ({
   const fileUploadRef = useRef(null);
   const [showCssDialog, setShowCssDialog] = useState(false);
   const [cssDraft, setCssDraft] = useState(""); // local draft for dialog
-  // const [showCssDialog, setShowCssDialog] = useState(false);
   // States and their setters
   const [cellName, setCellName] = useState("");
   const [cellContext, setCellContext] = useState("");
-  // const [fieldType, setFieldType] = useState("Text");
   const [isJsonValid, setIsJsonValid] = useState(false);
   const [editable, setEditable] = useState(false);
   const [required, setRequired] = useState(false);
@@ -100,7 +92,13 @@ const FormDesign = ({
   const options = ["SQL", "Expression"];
   const buttonOptions = ["SQL", "Expression", "Rest API"];
   const globalCellOptions = ["SQL", "Rest API"];
-
+  const streamProtocols = [
+    { label: "WebSocket", value: "WebSocket" },
+    { label: "Kafka", value: "Kafka" },
+  ];
+  const [streamTopic, setStreamTopic] = useState(""); // Dedicated state for Topic Expression PickList
+  const [testingStream, setTestingStream] = useState(false);
+  const [streamTestStatus, setStreamTestStatus] = useState(null); // null | "success" | "error"
   const [globalCellExpType, setGlobalCellExpType] = useState(options[0]);
   const [buttonType, setButtonType] = useState(options[0]);
   const [depExpressionType, setDepExpressionType] = useState(options[0]);
@@ -121,16 +119,12 @@ const FormDesign = ({
   const [buttonLogic, setButtonLogic] = useState("");
   const [cellCSS, setCellCSS] = useState("");
   const [selectedFieldType, setSelectedFieldType] = useState(null);
-  const [snackbarText, setSnackbarText] = useState("Data saved !"); // Text for the snackbar notification
-  const [snackbarSeverity, setsnackbarSeverity] = useState("success"); // Severity level for the snackbar (success, error, etc.)
-  const [snackbarOpen, setSnackbarOpen] = useState(false); // Boolean to control snackbar visibility
+  const [snackbarText, setSnackbarText] = useState("Data saved !");
+  const [snackbarSeverity, setsnackbarSeverity] = useState("success");
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
   const loggedInUser = getCurrentUser();
-  const [formValues, setFormValues] = useState({
-    // minVal: cell.numMinVal || -999, // Default value for minVal
-    // maxVal: cell.numMaxVal || 999,
-    // datepattern: "dd/MM/yyyy",
-  });
-  const [imagePreview, setImagePreview] = useState(null); // State for image preview
+  const [formValues, setFormValues] = useState({});
+  const [imagePreview, setImagePreview] = useState(null);
 
   // Field types
   const fieldTypes = [
@@ -147,10 +141,18 @@ const FormDesign = ({
     { label: "Time", value: "Time" },
     { label: "REST API", value: "API" },
     { label: "Image", value: "Image" },
+    { label: "Streaming", value: "Streaming" },
   ];
+
+  // Reset test connection status whenever streamTopic changes
+  useEffect(() => {
+    setStreamTestStatus(null);
+  }, [streamTopic]);
 
   useEffect(() => {
     if (cell) {
+      setStreamTestStatus(null);
+      setTestingStream(false);
       setCellName(cell.aliasId || "");
       setCellContext(cell.context || cell.aliasId || "");
       setSelectedFieldType(cell.fieldType || null);
@@ -172,9 +174,10 @@ const FormDesign = ({
       setPollStartExpressionLogic(cell.pollStartExpressionLogic || "");
       setPollStopExpressionLogic(cell.pollStopExpressionLogic || "");
       setAutoRefresh(cell.autoRefresh || false);
-      setGlobalCellExpType(cell.globalCellExpType || "SQL"); //added for global cell exp type
+      setGlobalCellExpType(cell.globalCellExpType || "SQL");
       setButtonType(cell.buttonType || "SQL");
       setButtonLogic(cell.buttonLogic || "");
+      setStreamTopic(cell.streamTopic || "");
       setFormValues({
         value: cell.value || "",
         minVal: cell.minVal !== null ? cell.minVal : -999.0,
@@ -191,17 +194,14 @@ const FormDesign = ({
         numDecimalPoint:
           cell.numDecimalPoint !== null ? cell.numDecimalPoint : 0,
         dbColName: cell.dbColName || "",
-        // depExpressionLogic: cell.depExpressionLogic || "",
         imagePath: cell.imagePath || "",
         componentCss: cell.componentCss || "",
         saveSql: cell.saveSql || "",
         ajaxUpdateStr: cell.ajaxUpdateStr || "",
-        // autoRefresh: cell.autoRefresh || false,
         pollInterval: cell.pollInterval !== null ? cell.pollInterval : 1,
         versionNumber: cell.versionNumber || 0,
         expressionField: cell.expressionField || false,
         disableExpressionLogic: cell.disableExpressionLogic || null,
-        // disabledExpType: cell.disabledExpType || false,
         pollStartExpType: cell.pollStartExpType || false,
         pollStartExpression: cell.pollStartExpression || null,
         pollStopExpType: cell.pollStopExpType || false,
@@ -215,19 +215,25 @@ const FormDesign = ({
         dropDownFields: cell.dropDownFields || [],
         dependentFields: cell.dependentFields || [],
         url: cell.url || "",
-        // depExpressionType: cell.depExpressionType || depExpressionType || "SQL",
-        // disabledExpType: cell.disabledExpType || disabledExpType || "SQL",
+        // Streaming properties
+        streamProtocol: cell.streamProtocol || "WebSocket",
+        streamUrl: cell.streamUrl || "",
+        streamGroupId: cell.streamGroupId || "",
+        streamDataKey: cell.streamDataKey || "",
+        streamSubPayload: cell.streamSubPayload || "",
+        streamAuthToken: cell.streamAuthToken || "",
+        streamAutoReconnect: true,
+        // streamAutoReconnect:
+        //   cell.streamAutoReconnect !== undefined &&
+        //   cell.streamAutoReconnect !== null
+        //     ? cell.streamAutoReconnect
+        //     : true,
       });
-
-      // Convert fileContent to Base64 if it exists and set as imagePreview
       if (cell.fileContent && cell.fieldType === "Image") {
-        // Convert Base64 string back to a usable format for image preview
         setImagePreview(`data:image/*;base64,${cell.fileContent}`);
       } else if (cell.imagePath && cell.fieldType === "Image") {
-        // Fallback to imagePath if available (assume it's a valid image URL or path)
         setImagePreview(cell.imagePath);
       } else {
-        // Optionally handle a default or blank state
         setImagePreview(null);
       }
     }
@@ -236,7 +242,6 @@ const FormDesign = ({
   // Handlers for updating state
   const handleCellContextChange = (e) => setCellContext(e.target.value);
   const handleCellNameChange = (e) => setCellName(e.target.value);
-  // const handleFieldTypeChange = (e) => setFieldType(e.value);
   const handleEditableChange = (e) => setEditable(e.value);
   const handleRequiredChange = (e) => setRequired(e.value);
   const handleIsQrScanChange = (e) => setQrScan(e.value);
@@ -255,16 +260,23 @@ const FormDesign = ({
   const handleValueExpressionChange = (e) => setValueExpression(e.target.value);
   const handleCellUpdateSQLChange = (e) => setCellUpdateSQL(e.target.value);
   const handleDesableExpChange = (e) => setDesableExp(e.target.value);
-
   const handleConditionalCssExpressionChange = (e) =>
     setConditionalCssExpression(e.target.value);
   const handlebuttonLogicChange = (e) => setButtonLogic(e.target.value);
   const handleCellCSSChange = (e) => setCellCSS(e.target.value);
+
   const handleFieldChange = (e) => {
     setSelectedFieldType(e.value);
-    setEditable(true);
+    setEditable(e.value !== "Streaming");
+    setStreamTestStatus(null);
     setFormValues({
       ...formValues,
+      streamProtocol: formValues.streamProtocol || "WebSocket",
+      streamAutoReconnect: true,
+      // streamAutoReconnect:
+      //   formValues.streamAutoReconnect !== undefined
+      //     ? formValues.streamAutoReconnect
+      //     : true,
       datepattern:
         cell.datePattern !== null &&
         cell.datePattern !== undefined &&
@@ -274,55 +286,124 @@ const FormDesign = ({
             ? "dd/MM/yyyy hh:mm"
             : "dd/MM/yyyy",
     });
-    // setFormValues({
-    //   // minVal: -999, // Default value for minVal
-    //   // maxVal: 999,
-    //   // datepattern: "dd/MM/yyyy",
-    // });
   };
-  // Function to update Dropdown items
 
+  // Handler to test WebSocket or Kafka connection
+  const handleTestStreamConnection = async () => {
+    const protocol = formValues.streamProtocol || "WebSocket";
+    const url = formValues.streamUrl?.trim();
+    const topic = streamTopic?.trim();
+    console.log("Topic : ", topic);
+    if (!url) {
+      setStreamTestStatus("error");
+      setsnackbarSeverity("error");
+      setSnackbarText(
+        protocol === "Kafka"
+          ? "Please enter a Bootstrap Server address"
+          : "Please enter a WebSocket URL",
+      );
+      setSnackbarOpen(true);
+      return;
+    }
+
+    if (protocol === "WebSocket") {
+      if (!url.startsWith("ws://") && !url.startsWith("wss://")) {
+        setStreamTestStatus("error");
+        setsnackbarSeverity("error");
+        setSnackbarText("WebSocket URL must start with ws:// or wss://");
+        setSnackbarOpen(true);
+        return;
+      }
+
+      setTestingStream(true);
+      setStreamTestStatus(null);
+
+      try {
+        await new Promise((resolve, reject) => {
+          const ws = new WebSocket(url);
+          const timer = setTimeout(() => {
+            ws.close();
+            reject(new Error("Connection timed out (5s)"));
+          }, 5000);
+
+          ws.onopen = () => {
+            clearTimeout(timer);
+            ws.close();
+            resolve();
+          };
+
+          ws.onerror = () => {
+            clearTimeout(timer);
+            ws.close();
+            reject(new Error("Unable to connect to WebSocket server"));
+          };
+        });
+
+        setTestingStream(false);
+        setStreamTestStatus("success");
+        setsnackbarSeverity("success");
+        setSnackbarText("WebSocket connection successful!");
+        setSnackbarOpen(true);
+      } catch (error) {
+        setTestingStream(false);
+        setStreamTestStatus("error");
+        setsnackbarSeverity("error");
+        setSnackbarText(error.message || "WebSocket connection failed");
+        setSnackbarOpen(true);
+      }
+    } else if (protocol === "Kafka") {
+      if (!topic) {
+        setStreamTestStatus("error");
+        setsnackbarSeverity("error");
+        setSnackbarText("Please configure a Kafka Topic expression/name");
+        setSnackbarOpen(true);
+        return;
+      }
+
+      setTestingStream(true);
+      setStreamTestStatus(null);
+
+      try {
+        // Replace with your backend Kafka health-check API endpoint
+        const response = await fetch("/api/stream/kafka/test", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(formValues.streamAuthToken && {
+              Authorization: `Bearer ${formValues.streamAuthToken}`,
+            }),
+          },
+          body: JSON.stringify({
+            bootstrapServers: url,
+            topic: topic,
+            groupId: formValues.streamGroupId || "",
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Kafka broker unreachable or invalid topic");
+        }
+
+        setTestingStream(false);
+        setStreamTestStatus("success");
+        setsnackbarSeverity("success");
+        setSnackbarText("Kafka connection successful!");
+        setSnackbarOpen(true);
+      } catch (error) {
+        setTestingStream(false);
+        setStreamTestStatus("error");
+        setsnackbarSeverity("error");
+        setSnackbarText(error.message || "Failed to connect to Kafka broker");
+        setSnackbarOpen(true);
+      }
+    }
+  };
+
+  // Function to update Dropdown items
   const updateDropdownItems = (newItems) => {
     setFormValues({ ...formValues, dropDownFields: newItems });
   };
-  // const validateJson = () => {
-  //   try {
-  //     JSON.parse(formValues.apiBody);
-  //     setIsJsonValid(true);
-  //     setsnackbarSeverity(); // Clear any previous snackbar severity (might need a value)
-  //     setSnackbarText("Valid JSON"); // Set success message for snackbar
-  //     setSnackbarOpen(true);
-  //     console.log("JSON Valid");
-  //   } catch (error) {
-  //     setIsJsonValid(false);
-  //     setsnackbarSeverity("error"); // Clear any previous snackbar severity (might need a value)
-  //     setSnackbarText("Invalid JSON"); // Set success message for snackbar
-  //     setSnackbarOpen(true);
-  //   }
-  // };
-  // const handleImageUpload = (e) => {
-  //   const file = e.files[0];
-  //   const reader = new FileReader();
 
-  //   // Extract and store the image name with extension
-  //   // const imageNameWithExtension = file.name;
-  //   // console.log("Image name : ", imageNameWithExtension);
-  //   // setFormValues({ ...formValues, imagePath: imageNameWithExtension });
-
-  //   reader.onload = (event) => {
-  //     setImagePreview(event.target.result); // Set image preview URL
-  //     const imageNameWithExtension = file.name;
-  //     console.log("Image name : ", imageNameWithExtension);
-  //     setFormValues({
-  //       ...formValues,
-  //       imagePath: imageNameWithExtension,
-  //       image: file,
-  //     });
-
-  //     // setFormValues({ ...formValues, image: file });
-  //   };
-  //   reader.readAsDataURL(file);
-  // };
   const handleImageUpload = (e) => {
     const file = e.files[0];
     const reader = new FileReader();
@@ -332,19 +413,17 @@ const FormDesign = ({
       setFormValues({
         ...formValues,
         image: file,
-        fileContent: base64String.split(",")[1], // Store Base64 string in formValues
-        imagePath: file.name, // Store the file name with extension
+        fileContent: base64String.split(",")[1],
+        imagePath: file.name,
       });
-      setImagePreview(base64String); // Set image preview
+      setImagePreview(base64String);
     };
-
-    reader.readAsDataURL(file); // Read file as a Base64 encoded string
+    reader.readAsDataURL(file);
   };
 
   const handleRemoveImage = () => {
     setImagePreview(null);
     setFormValues({ ...formValues, fileContent: null });
-    // Clear the file input field if using PrimeReact's FileUpload ref
     if (fileUploadRef && fileUploadRef.current) {
       fileUploadRef.current.clear();
     }
@@ -352,15 +431,6 @@ const FormDesign = ({
 
   // Save cell details and dropDownFields
   const saveCellDetails = () => {
-    // console.log("My file content : ", formValues.fileContent);
-    // console.log("Length : ", formValues.fileContent?.length);
-    // debugger;
-    // if (!cellName?.trim()) {
-    //   setsnackbarSeverity("error"); // Clear any previous snackbar severity (might need a value)
-    //   setSnackbarText("Cell Name Should not be blank"); // Set success message for snackbar
-    //   setSnackbarOpen(true);
-    //   return;
-    // }
     const updatedCell = {
       ...cell,
       value: formValues.value || cell.value,
@@ -370,11 +440,11 @@ const FormDesign = ({
       colSpan: colSpan !== undefined ? colSpan : cell.colSpan,
       rowSpan: rowSpan !== undefined ? rowSpan : cell.rowSpan,
       fieldType: selectedFieldType || cell.fieldType,
-      editable: editable, //!== undefined ? editable : cell.editable,
+      editable: editable,
       qrScan: qrScan !== undefined ? qrScan : cell.qrScan,
       requiredfield: required !== undefined ? required : cell.requiredfield,
       cellCSS: cellCSS || cell.cellCSS,
-      dropDownFields: formValues.dropDownFields, // Save dropDownFields
+      dropDownFields: formValues.dropDownFields,
       maxVal: formValues.maxVal,
       minVal: formValues.minVal,
       decimalPoints: formValues.decimalPoints || 2,
@@ -383,17 +453,17 @@ const FormDesign = ({
       apiBody: formValues.apiBody,
       apiMethod: formValues.apiMethod,
       apiUrl: formValues.apiUrl,
-      imagePath: formValues.imagePath, // Save image name with extension
-      imgHeight: formValues.imgHeight, // Save imgHeight
-      imgWidth: formValues.imgWidth, // Save imgWidth
-      fileContent: formValues.fileContent, // Save image as byte array
+      imagePath: formValues.imagePath,
+      imgHeight: formValues.imgHeight,
+      imgWidth: formValues.imgWidth,
+      fileContent: formValues.fileContent,
       globalExpressionLogic: globalCellExpType === "SQL" ? cellUpdateSQL : "",
       buttonLogic: buttonType !== "Rest API" ? buttonLogic : "",
       depExpressionLogic: valueExpression,
       disableExpressionLogic: desableExp,
       conditionalCssExpression: conditionalCssExpression,
-      buttonType: buttonType || "SQL", //added for button type
-      globalCellExpType: globalCellExpType || "SQL", //added for global cell exp type in pojo or DB
+      buttonType: buttonType || "SQL",
+      globalCellExpType: globalCellExpType || "SQL",
       depExpressionType: depExpressionType || "SQL",
       disabledExpType: disabledExpType || "SQL",
       conditionalCssExpType: conditionalCssExpType || "Expression",
@@ -403,55 +473,53 @@ const FormDesign = ({
       pollStartExpressionLogic: pollStartExpressionLogic,
       autoRefresh: autoRefresh,
       pollInterval: formValues.pollInterval || 1,
+      // Streaming configuration properties
+      streamProtocol: formValues.streamProtocol || "WebSocket",
+      streamUrl: formValues.streamUrl || "",
+      streamTopic: streamTopic || "",
+      streamTopicExpType: "Expression",
+      streamGroupId:
+        formValues.streamProtocol === "Kafka"
+          ? formValues.streamGroupId || ""
+          : "",
+      streamDataKey: formValues.streamDataKey || "",
+      streamSubPayload:
+        formValues.streamProtocol === "WebSocket"
+          ? formValues.streamSubPayload || ""
+          : "",
+      streamAuthToken: formValues.streamAuthToken || "",
+      streamAutoReconnect: true,
+      // streamAutoReconnect:
+      //   formValues.streamAutoReconnect !== undefined
+      //     ? formValues.streamAutoReconnect
+      //     : true,
     };
-
     setClickedCell(updatedCell);
     setClickedCellForIcon(updatedCell);
     console.log("Updated Cell : ", updatedCell);
-    // debugger;
     setVisible(false);
-    // setClickedCell(null);
-    // setToggledCell(null);
     setSwitchStates({});
     setShowCheckbox(false);
-    // setSelectedCells(new Set());
     setResultArray([]);
-    // setClickedCell(null);
     setWithToggle(false);
   };
+
   const handleFileUpload = (byteArray, fileName) => {
     console.log("byte Array : ", byteArray);
     console.log("My file Name : ", fileName?.name);
     setFormValues({
       ...formValues,
-      fileContent: byteArray, // Save byte array to state
-      imagePath: fileName?.name, // Save file name
+      fileContent: byteArray,
+      imagePath: fileName?.name,
     });
   };
+
   const renderDynamicField = () => {
     switch (selectedFieldType) {
       case "Text":
-        return (
-          <>
-            {/* <InputText
-            value={formValues.text}
-            onChange={(e) =>
-              setFormValues({ ...formValues, text: e.target.value })
-            }
-          /> */}
-          </>
-        );
+        return <></>;
       case "CommentBox":
-        return (
-          <></>
-          // <InputTextarea
-          //   value={formValues.comment}
-          //   onChange={(e) =>
-          //     setFormValues({ ...formValues, comment: e.target.value })
-          //   }
-          // />
-        ); // Corrected
-
+        return <></>;
       case "Number":
         return (
           <>
@@ -478,20 +546,13 @@ const FormDesign = ({
                     setFormValues({ ...formValues, minVal: e.value });
                   }}
                   placeholder="Default : -999.0"
-                  // mode="decimal"
                   showButtons
-                  // min={-999.0}
-                  // max={998.00}
                   minFractionDigits={2}
                   maxFractionDigits={formValues.decimalPoints}
                   useGrouping={false}
-                  // mode="decimal"
-                  // showButtons
-                  // min={0}
                 />
               </div>
             </div>
-
             <div
               style={{
                 display: "flex",
@@ -518,12 +579,9 @@ const FormDesign = ({
                   minFractionDigits={2}
                   maxFractionDigits={formValues.decimalPoints}
                   useGrouping={false}
-                  // min={-998}
-                  // max={999}
                 />
               </div>
             </div>
-
             <div
               style={{
                 display: "flex",
@@ -539,26 +597,11 @@ const FormDesign = ({
                 <label htmlFor="DecimalPoints">Decimal Places</label>
               </div>
               <div style={{ width: "65%" }}>
-                {/* <InputNumber
-                  id="DecimalPoints"
-                  value={formValues.decimalPoints}
-                  onValueChange={(e) =>
-                    setFormValues({ ...formValues, decimalPoints: e.value })
-                  }
-                  placeholder="Default : 2"
-                  showButtons
-                  useGrouping={false}
-                  // minFractionDigits={2}
-                  // maxFractionDigits={formValues.decimalPoints}
-                  // min={-998}
-                  // max={999}
-                /> */}
                 <InputNumber
                   id="DecimalPoints"
                   value={formValues.decimalPoints}
                   onValueChange={(e) => {
-                    // Ensure decimalPoints is always >= 2
-                    let newDecimalPoints = Math.max(Math.round(e.value), 2); // Ensure value is >= 2
+                    let newDecimalPoints = Math.max(Math.round(e.value), 2);
                     setFormValues({
                       ...formValues,
                       decimalPoints: newDecimalPoints,
@@ -567,10 +610,9 @@ const FormDesign = ({
                   placeholder="Default : 2"
                   showButtons
                   useGrouping={false}
-                  min={2} // Ensure no negative values are allowed
-                  max={20} // Ensure max value is 20
-                  // minFractionDigits={2}
-                  maxFractionDigits={Math.max(formValues.decimalPoints, 2)} // Ensure maxFractionDigits is >= 2
+                  min={2}
+                  max={20}
+                  maxFractionDigits={Math.max(formValues.decimalPoints, 2)}
                 />
               </div>
             </div>
@@ -588,15 +630,7 @@ const FormDesign = ({
           </>
         );
       case "Boolean":
-        return (
-          <></>
-          // <ToggleButton
-          //   checked={formValues.booleanValue}
-          //   onChange={(e) =>
-          //     setFormValues({ ...formValues, booleanValue: e.value })
-          //   }
-          // />
-        );
+        return <></>;
       case "Date":
         return (
           <div
@@ -654,18 +688,10 @@ const FormDesign = ({
           </div>
         );
       case "Time":
-        return (
-          <></>
-          // <Calendar
-          //   value={formValues.date}
-          //   onChange={(e) => setFormValues({ ...formValues, date: e.value })}
-          //   showTime={selectedFieldType === "DateTime"}
-          // />
-        );
+        return <></>;
       case "Image":
         return (
           <>
-            {/* Conditionally render FileUpload if no file is uploaded */}
             {!imagePreview && (
               <div
                 style={{
@@ -681,7 +707,6 @@ const FormDesign = ({
                   style={{ width: "65%", textAlign: "left" }}
                 >
                   <FileUpload
-                    // ref={fileUploadRef}
                     auto
                     mode="basic"
                     accept="image/*"
@@ -692,8 +717,6 @@ const FormDesign = ({
                 </div>
               </div>
             )}
-
-            {/* Conditionally render image preview and controls */}
             {imagePreview && (
               <div
                 style={{
@@ -742,7 +765,6 @@ const FormDesign = ({
                 </div>
               </div>
             )}
-
             <div
               style={{
                 display: "flex",
@@ -765,11 +787,9 @@ const FormDesign = ({
                     setFormValues({ ...formValues, imgHeight: e.value })
                   }
                   showButtons
-                  // placeholder="Image Height"
                 />
               </div>
             </div>
-
             <div
               style={{
                 display: "flex",
@@ -817,7 +837,6 @@ const FormDesign = ({
             <ApiRequestForm
               formValues={formValues}
               setFormValues={setFormValues}
-              // validateJson={validateJson}
               depDataList={depDataList}
               cell={cell}
             ></ApiRequestForm>
@@ -907,6 +926,352 @@ const FormDesign = ({
             </div>
           </div>
         );
+      case "Streaming":
+        return (
+          <>
+            {/* 1. Stream Protocol */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "10px",
+              }}
+            >
+              <div
+                className="p-field"
+                style={{ width: "25%", textAlign: "left" }}
+              >
+                <label htmlFor="streamProtocol">Protocol</label>
+              </div>
+              <div style={{ width: "65%" }}>
+                <Dropdown
+                  id="streamProtocol"
+                  value={formValues.streamProtocol || "WebSocket"}
+                  options={streamProtocols}
+                  onChange={(e) => {
+                    setStreamTestStatus(null);
+                    setFormValues({ ...formValues, streamProtocol: e.value });
+                  }}
+                  placeholder="Select Protocol"
+                />
+              </div>
+            </div>
+
+            {/* 2. Connection URL / Bootstrap Server */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "10px",
+              }}
+            >
+              <div
+                className="p-field"
+                style={{ width: "25%", textAlign: "left" }}
+              >
+                <label htmlFor="streamUrl">
+                  {formValues.streamProtocol === "Kafka"
+                    ? "Bootstrap Server"
+                    : "WebSocket URL"}
+                </label>
+              </div>
+              <div style={{ width: "65%" }}>
+                <InputText
+                  id="streamUrl"
+                  value={formValues.streamUrl || ""}
+                  onChange={(e) => {
+                    setStreamTestStatus(null);
+                    setFormValues({ ...formValues, streamUrl: e.target.value });
+                  }}
+                  placeholder={
+                    formValues.streamProtocol === "Kafka"
+                      ? "e.g., localhost:9092"
+                      : "e.g., wss://example.com/stream"
+                  }
+                />
+              </div>
+            </div>
+
+            {/* 3. Topic / Event Expression Configuration (Directly in Basic Tab) */}
+            <div style={{ marginBottom: "12px" }}>
+              <Accordion className="custom-accordion" activeIndex={0}>
+                <AccordionTab
+                  className="accordionTabStyle"
+                  header={
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        fontSize: "0.9rem",
+                      }}
+                    >
+                      <i
+                        className="pi pi-sitemap"
+                        style={{ marginRight: "10px" }}
+                      />
+                      {formValues.streamProtocol === "Kafka"
+                        ? "Kafka Topic (Expression)"
+                        : "Channel / Event Topic (Expression)"}
+                    </div>
+                  }
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "1rem",
+                      padding: "1rem",
+                      borderRadius: "8px",
+                      background: "#f9f9f9",
+                    }}
+                  >
+                    {isOnline ? (
+                      <PickListDemo
+                        depData={depDataList}
+                        textAreaValue={streamTopic}
+                        setTextAreaValue={setStreamTopic}
+                        expressionType="Expression"
+                      />
+                    ) : (
+                      <PickListDemoWithoutInternet
+                        depData={depDataList}
+                        textAreaValue={streamTopic}
+                        setTextAreaValue={setStreamTopic}
+                        expressionType="Expression"
+                      />
+                    )}
+                  </div>
+                </AccordionTab>
+              </Accordion>
+            </div>
+
+            {/* 4. Consumer Group ID (Kafka Only) */}
+            {formValues.streamProtocol === "Kafka" && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: "10px",
+                }}
+              >
+                <div
+                  className="p-field"
+                  style={{ width: "25%", textAlign: "left" }}
+                >
+                  <label htmlFor="streamGroupId">Consumer Group ID</label>
+                </div>
+                <div style={{ width: "65%" }}>
+                  <InputText
+                    id="streamGroupId"
+                    value={formValues.streamGroupId || ""}
+                    onChange={(e) =>
+                      setFormValues({
+                        ...formValues,
+                        streamGroupId: e.target.value,
+                      })
+                    }
+                    placeholder="e.g., dashboard-consumer-group"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* 5. JSON Data Key / Path */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "10px",
+              }}
+            >
+              <div
+                className="p-field"
+                style={{ width: "25%", textAlign: "left" }}
+              >
+                <label htmlFor="streamDataKey">JSON Data Key</label>
+              </div>
+              <div style={{ width: "65%" }}>
+                <InputText
+                  id="streamDataKey"
+                  value={formValues.streamDataKey || ""}
+                  onChange={(e) =>
+                    setFormValues({
+                      ...formValues,
+                      streamDataKey: e.target.value,
+                    })
+                  }
+                  placeholder="e.g., data.temperature (blank for raw value)"
+                />
+              </div>
+            </div>
+
+            {/* 6. Initial Subscribe Payload (WebSocket Only) */}
+            {formValues.streamProtocol !== "Kafka" && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: "10px",
+                }}
+              >
+                <div
+                  className="p-field"
+                  style={{ width: "25%", textAlign: "left" }}
+                >
+                  <label htmlFor="streamSubPayload">Subscribe Payload</label>
+                </div>
+                <div style={{ width: "65%" }}>
+                  <InputTextarea
+                    id="streamSubPayload"
+                    value={formValues.streamSubPayload || ""}
+                    onChange={(e) =>
+                      setFormValues({
+                        ...formValues,
+                        streamSubPayload: e.target.value,
+                      })
+                    }
+                    rows={2}
+                    autoResize
+                    placeholder='Optional JSON sent on connect, e.g., {"action":"subscribe"}'
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* 7. Auth Token (Optional) */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "10px",
+              }}
+            >
+              <div
+                className="p-field"
+                style={{ width: "25%", textAlign: "left" }}
+              >
+                <label htmlFor="streamAuthToken">Auth Token</label>
+              </div>
+              <div style={{ width: "65%" }}>
+                <InputText
+                  id="streamAuthToken"
+                  value={formValues.streamAuthToken || ""}
+                  onChange={(e) => {
+                    setStreamTestStatus(null);
+                    setFormValues({
+                      ...formValues,
+                      streamAuthToken: e.target.value,
+                    });
+                  }}
+                  placeholder="Optional Bearer Token / API Key"
+                />
+              </div>
+            </div>
+
+            {/* 8. Auto Reconnect */}
+            {false && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: "10px",
+                }}
+              >
+                <div
+                  className="p-field"
+                  style={{ width: "25%", textAlign: "left" }}
+                >
+                  <label htmlFor="streamAutoReconnect">Auto Reconnect?</label>
+                </div>
+                <div className="p-field" style={{ width: "65%" }}>
+                  <InputSwitch
+                    id="streamAutoReconnect"
+                    checked={
+                      formValues.streamAutoReconnect !== undefined
+                        ? formValues.streamAutoReconnect
+                        : true
+                    }
+                    onChange={(e) =>
+                      setFormValues({
+                        ...formValues,
+                        streamAutoReconnect: e.value,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+            {/* 9. Test Connection Button & Status */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "10px",
+              }}
+            >
+              <div
+                className="p-field"
+                style={{ width: "25%", textAlign: "left" }}
+              >
+                <label>Connection Check</label>
+              </div>
+              <div
+                style={{
+                  width: "65%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                }}
+              >
+                <Button
+                  type="button"
+                  label={testingStream ? "Testing..." : "Test Connection"}
+                  icon="pi pi-bolt"
+                  loading={testingStream}
+                  onClick={handleTestStreamConnection}
+                  className="p-button-outlined p-button-sm"
+                  style={{ width: "auto" }}
+                />
+                {streamTestStatus === "success" && (
+                  <span
+                    style={{
+                      color: "#2e7d32",
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <i className="pi pi-check-circle" /> Connected
+                  </span>
+                )}
+                {streamTestStatus === "error" && (
+                  <span
+                    style={{
+                      color: "#d32f2f",
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <i className="pi pi-times-circle" /> Failed
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        );
       default:
         return null;
     }
@@ -927,10 +1292,6 @@ const FormDesign = ({
             </>
           }
         >
-          {/* <Divider>
-            <Chip label="Basic" size="medium" />
-          </Divider> */}
-          {/* <Grid container spacing={2}></Grid> */}
           <div
             style={{
               display: "flex",
@@ -946,7 +1307,6 @@ const FormDesign = ({
               <label htmlFor="cellName">Cell Name</label>
             </div>
             <div className="p-field" style={{ width: "65%" }}>
-              {/* <label htmlFor="cellName">Cell Name</label> */}
               <InputText
                 id="cellName"
                 value={cellName}
@@ -969,14 +1329,12 @@ const FormDesign = ({
               <label htmlFor="cellContext">Cell Description</label>
             </div>
             <div className="p-field" style={{ width: "65%" }}>
-              {/* <label htmlFor="cellName">Cell Name</label> */}
               <InputTextarea
                 id="cellContext"
                 value={cellContext}
                 onChange={handleCellContextChange}
                 rows={1}
                 autoResize
-                // cols={30}
               />
             </div>
           </div>
@@ -1005,7 +1363,8 @@ const FormDesign = ({
           {!(
             selectedFieldType === "Button" ||
             selectedFieldType === "Image" ||
-            selectedFieldType === "API"
+            selectedFieldType === "API" ||
+            selectedFieldType === "Streaming"
           ) && (
             <>
               <div
@@ -1027,8 +1386,6 @@ const FormDesign = ({
                     id="editable"
                     checked={editable}
                     onChange={handleEditableChange}
-                    // onLabel="Yes"
-                    // offLabel="No"
                   />
                 </div>
               </div>
@@ -1041,7 +1398,6 @@ const FormDesign = ({
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        // marginBottom: "10px",
                       }}
                     >
                       <div
@@ -1055,19 +1411,15 @@ const FormDesign = ({
                           id="qrScan"
                           checked={qrScan}
                           onChange={handleIsQrScanChange}
-                          // onLabel="Yes"
-                          // offLabel="No"
                         />
                       </div>
                     </div>
                   )}
-
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      // marginBottom: "10px",
                     }}
                   >
                     <div
@@ -1081,8 +1433,6 @@ const FormDesign = ({
                         id="required"
                         checked={required}
                         onChange={handleRequiredChange}
-                        // onLabel="Yes"
-                        // offLabel="No"
                       />
                     </div>
                   </div>
@@ -1102,41 +1452,10 @@ const FormDesign = ({
             </>
           }
         >
-          {/* <div className="p-field">
-            <label htmlFor="colSpan">ColSpan</label>
-            <InputNumber
-              // disabled={true}
-              id="colSpan"
-              value={colSpan}
-              onValueChange={handleColSpanChange}
-              min={1}
-              mode="decimal"
-              showButtons
-              max={100}
-            />
-          </div>
-          <div className="p-field">
-            <label htmlFor="rowSpan">RowSpan</label>
-            <InputNumber
-              // disabled={true}
-              id="rowSpan"
-              value={rowSpan}
-              onValueChange={handleRowSpanChange}
-              min={1}
-              mode="decimal"
-              showButtons
-              max={100}
-            />
-          </div> */}
-
           <div>
-            {/* {selectedFieldType !== "Image" && ( */}
             <>
               {selectedFieldType !== "URL" && (
-                <Accordion
-                  className="custom-accordion"
-                  // activeIndex={0}
-                >
+                <Accordion className="custom-accordion">
                   {/* Button Logic */}
                   {selectedFieldType === "Button" && (
                     <AccordionTab
@@ -1175,7 +1494,7 @@ const FormDesign = ({
                         >
                           <SelectButton
                             style={{
-                              width: "25rem", // Reduced width for a smaller area
+                              width: "25rem",
                               borderRadius: "4px",
                             }}
                             value={buttonType}
@@ -1186,9 +1505,6 @@ const FormDesign = ({
                         </div>
                         {buttonType !== "Rest API" && (
                           <div className="p-field">
-                            {/* {
-                              //cell?.dependent === true &&
-                              depDataList?.length !== 0 && ( */}
                             {isOnline ? (
                               <PickListDemo
                                 depData={depDataList}
@@ -1204,22 +1520,6 @@ const FormDesign = ({
                                 expressionType={buttonType}
                               ></PickListDemoWithoutInternet>
                             )}
-
-                            {/* )
-                            } */}
-                            {/* {depDataList?.length === 0 && (
-                              <InputTextarea
-                                value={buttonLogic}
-                                onChange={handlebuttonLogicChange}
-                                placeholder="Write your button configuration logic here"
-                                rows={5}
-                                style={{
-                                  borderRadius: "8px",
-                                  border: "1px solid #ddd",
-                                  boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                                }}
-                              />
-                            )} */}
                           </div>
                         )}
                         {buttonType === "Rest API" && (
@@ -1227,7 +1527,6 @@ const FormDesign = ({
                             <ApiRequestForm
                               formValues={formValues}
                               setFormValues={setFormValues}
-                              // validateJson={validateJson}
                               cell={cell}
                               depDataList={depDataList}
                             ></ApiRequestForm>
@@ -1287,7 +1586,7 @@ const FormDesign = ({
                           >
                             <SelectButton
                               style={{
-                                width: "12rem", // Reduced width for a smaller area
+                                width: "12rem",
                                 borderRadius: "4px",
                               }}
                               value={depExpressionType}
@@ -1300,22 +1599,6 @@ const FormDesign = ({
                           </div>
                         )}
                         <div className="p-field">
-                          {/* {depDataList?.length === 0 && (
-                            <InputTextarea
-                              value={valueExpression}
-                              onChange={handleValueExpressionChange}
-                              placeholder="Write your query here (avoid newlines)"
-                              rows={5}
-                              style={{
-                                borderRadius: "8px",
-                                border: "1px solid #ddd",
-                                boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                              }}
-                            />
-                          )} */}
-                          {/* {
-                            //cell?.dependent === true &&
-                            depDataList?.length !== 0 && ( */}
                           {isOnline ? (
                             <PickListDemo
                               depData={depDataList}
@@ -1331,14 +1614,10 @@ const FormDesign = ({
                               expressionType={depExpressionType}
                             ></PickListDemoWithoutInternet>
                           )}
-
-                          {/* )
-                          } */}
                         </div>
                       </div>
                     </AccordionTab>
                   )}
-
                   {/* Configure All Cell Update SQL */}
                   {selectedFieldType !== "Button" && (
                     <AccordionTab
@@ -1376,7 +1655,7 @@ const FormDesign = ({
                         >
                           <SelectButton
                             style={{
-                              width: "12rem", // Reduced width for a smaller area
+                              width: "12rem",
                               borderRadius: "4px",
                             }}
                             value={globalCellExpType}
@@ -1387,22 +1666,6 @@ const FormDesign = ({
                         </div>
                         {globalCellExpType === "SQL" && (
                           <div className="p-field">
-                            {/* {depDataList?.length === 0 && (
-                              <InputTextarea
-                                value={cellUpdateSQL}
-                                onChange={handleCellUpdateSQLChange}
-                                placeholder="Write SQL query here"
-                                rows={5}
-                                style={{
-                                  borderRadius: "8px",
-                                  border: "1px solid #ddd",
-                                  boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                                }}
-                              />
-                            )} */}
-                            {/* {
-                              //cell?.dependent === true &&
-                              depDataList?.length !== 0 && ( */}
                             {isOnline ? (
                               <PickListDemo
                                 depData={depDataList}
@@ -1418,9 +1681,6 @@ const FormDesign = ({
                                 expressionType={globalCellExpType}
                               ></PickListDemoWithoutInternet>
                             )}
-
-                            {/* )
-                            } */}
                           </div>
                         )}
                         {globalCellExpType === "Rest API" && (
@@ -1428,7 +1688,6 @@ const FormDesign = ({
                             <ApiRequestForm
                               formValues={formValues}
                               setFormValues={setFormValues}
-                              // validateJson={validateJson}
                               cell={cell}
                               depDataList={depDataList}
                             ></ApiRequestForm>
@@ -1475,7 +1734,7 @@ const FormDesign = ({
                       >
                         <SelectButton
                           style={{
-                            width: "12rem", // Reduced width for a smaller area
+                            width: "12rem",
                             borderRadius: "4px",
                             padding: "0.2rem",
                           }}
@@ -1485,24 +1744,6 @@ const FormDesign = ({
                           className="p-button-raised SelectButtonStyle"
                         />
                       </div>
-                      {/* {depDataList?.length === 0 && (
-                        <div className="p-field">
-                          <InputTextarea
-                            value={desableExp}
-                            onChange={handleDesableExpChange}
-                            placeholder="Write your disabled condition here"
-                            rows={5}
-                            style={{
-                              borderRadius: "8px",
-                              border: "1px solid #ddd",
-                              boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                            }}
-                          />
-                        </div>
-                      )} */}
-                      {/* {
-                        //cell?.dependent === true &&
-                        depDataList?.length !== 0 && ( */}
                       {isOnline ? (
                         <PickListDemo
                           depData={depDataList}
@@ -1520,9 +1761,6 @@ const FormDesign = ({
                           expressionType={disabledExpType}
                         ></PickListDemoWithoutInternet>
                       )}
-
-                      {/* )
-                      } */}
                     </div>
                   </AccordionTab>
                   <AccordionTab
@@ -1553,56 +1791,19 @@ const FormDesign = ({
                         background: "#f9f9f9",
                       }}
                     >
-                      {/* <div
-                        className="card flex justify-content-start"
-                        style={{
-                          display: "flex",
-                          justifyContent: "flex-end",
-                        }}
-                      >
-                        <SelectButton
-                          style={{
-                            width: "12rem", // Reduced width for a smaller area
-                            borderRadius: "4px",
-                            padding: "0.2rem",
-                          }}
-                          value={conditionalCssExpType}
-                          onChange={handleConditionalCssExpTypeChange}
-                          options={options}
-                          className="p-button-raised SelectButtonStyle"
-                        />
-                      </div> */}
-
-                      {
-                        // isOnline ? (
-                        //   <PickListDemo
-                        //     depData={depDataList}
-                        //     textAreaValue={desableExp}
-                        //     setTextAreaValue={setDesableExp}
-                        //     disabledArea={true}
-                        //     expressionType={disabledExpType}
-                        //   ></PickListDemo>
-                        // ) : (
-                        <PickListDemoWithCssEditor
-                          depData={depDataList}
-                          textAreaValue={conditionalCssExpression}
-                          setTextAreaValue={setConditionalCssExpression}
-                          disabledArea={true}
-                          expressionType={conditionalCssExpType}
-                        ></PickListDemoWithCssEditor>
-                        // )
-                      }
-
-                      {/* )
-                      } */}
+                      <PickListDemoWithCssEditor
+                        depData={depDataList}
+                        textAreaValue={conditionalCssExpression}
+                        setTextAreaValue={setConditionalCssExpression}
+                        disabledArea={true}
+                        expressionType={conditionalCssExpType}
+                      ></PickListDemoWithCssEditor>
                     </div>
                   </AccordionTab>
                 </Accordion>
               )}
             </>
-            {/* )} */}
           </div>
-
           {/* Auto Refresh Field Section */}
           <div
             style={{
@@ -1653,16 +1854,13 @@ const FormDesign = ({
                       setFormValues({ ...formValues, pollInterval: e.value })
                     }
                     placeholder="Default : 1"
-                    // mode="decimal"
                     showButtons
                     min={1}
-                    // max={998}
                   />
                 </div>
               </div>
               <div>
                 <Accordion className="custom-accordion">
-                  {/* Configure Value Expression */}
                   <AccordionTab
                     header={
                       <div style={{ display: "flex", alignItems: "center" }}>
@@ -1690,7 +1888,7 @@ const FormDesign = ({
                       >
                         <SelectButton
                           style={{
-                            width: "15rem", // Reduced width for a smaller area
+                            width: "15rem",
                             borderRadius: "4px",
                           }}
                           value={pollStartExpType}
@@ -1700,47 +1898,6 @@ const FormDesign = ({
                         />
                       </div>
                       <div className="p-field">
-                        {/* <InputTextarea
-                          value={pollStartExpressionLogic}
-                          onChange={(e) =>
-                            setPollStartExpressionLogic(e.target.value)
-                          }
-                          placeholder="Write your query here (avoid newlines)"
-                          rows={5}
-                          style={{
-                            borderRadius: "8px",
-                            border: "1px solid #ddd",
-                            boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                          }}
-                        /> */}
-
-                        {/* {cell.dependentFields && (
-                          <PickListDemo
-                            depData={cell.dependentFields}
-                            textAreaValue={valueExpression}
-                            setTextAreaValue={setValueExpression}
-                          ></PickListDemo>
-                        )} */}
-
-                        {/* {depDataList?.length === 0 && (
-                          <InputTextarea
-                            value={pollStartExpressionLogic}
-                            onChange={(e) =>
-                              setPollStartExpressionLogic(e.target.value)
-                            }
-                            placeholder="Write your query here (avoid newlines)"
-                            rows={5}
-                            style={{
-                              borderRadius: "8px",
-                              border: "1px solid #ddd",
-                              boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                            }}
-                          />
-                        )}
-                        {
-                          //cell?.dependent === true &&
-                          depDataList?.length !== 0 && ( */}
-
                         {isOnline ? (
                           <PickListDemo
                             depData={depDataList}
@@ -1756,14 +1913,9 @@ const FormDesign = ({
                             expressionType={pollStartExpType}
                           ></PickListDemoWithoutInternet>
                         )}
-
-                        {/* )
-                        } */}
                       </div>
                     </div>
                   </AccordionTab>
-
-                  {/* Disabled Condition */}
                   <AccordionTab
                     header={
                       <div style={{ display: "flex", alignItems: "center" }}>
@@ -1791,7 +1943,7 @@ const FormDesign = ({
                       >
                         <SelectButton
                           style={{
-                            width: "15rem", // Reduced width for a smaller area
+                            width: "15rem",
                             borderRadius: "4px",
                           }}
                           value={pollStopExpType}
@@ -1801,46 +1953,6 @@ const FormDesign = ({
                         />
                       </div>
                       <div className="p-field">
-                        {/* <InputTextarea
-                          value={pollStartExpressionLogic}
-                          onChange={(e) =>
-                            setPollStartExpressionLogic(e.target.value)
-                          }
-                          placeholder="Write your query here (avoid newlines)"
-                          rows={5}
-                          style={{
-                            borderRadius: "8px",
-                            border: "1px solid #ddd",
-                            boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                          }}
-                        /> */}
-
-                        {/* {cell.dependentFields && (
-                          <PickListDemo
-                            depData={cell.dependentFields}
-                            textAreaValue={valueExpression}
-                            setTextAreaValue={setValueExpression}
-                          ></PickListDemo>
-                        )} */}
-
-                        {/* {depDataList?.length === 0 && (
-                          <InputTextarea
-                            value={pollStartExpressionLogic}
-                            onChange={(e) =>
-                              setPollStartExpressionLogic(e.target.value)
-                            }
-                            placeholder="Write your query here (avoid newlines)"
-                            rows={5}
-                            style={{
-                              borderRadius: "8px",
-                              border: "1px solid #ddd",
-                              boxShadow: "0px 2px 4px rgba(0,0,0,0.1)",
-                            }}
-                          />
-                        )}
-                        {
-                          //cell?.dependent === true &&
-                          depDataList?.length !== 0 && ( */}
                         {isOnline ? (
                           <PickListDemo
                             depData={depDataList}
@@ -1856,9 +1968,6 @@ const FormDesign = ({
                             expressionType={pollStopExpType}
                           ></PickListDemoWithoutInternet>
                         )}
-
-                        {/* )
-                        } */}
                       </div>
                     </div>
                   </AccordionTab>
@@ -1882,7 +1991,7 @@ const FormDesign = ({
                 label="Edit CSS"
                 icon="pi pi-cog"
                 onClick={() => {
-                  setCssDraft(cellCSS); // initialize with current value
+                  setCssDraft(cellCSS);
                   setShowCssDialog(true);
                 }}
                 className="p-button-outlined"
@@ -1907,10 +2016,10 @@ const FormDesign = ({
       </div>
       <div>
         <SnackbarComponent
-          openPopup={snackbarOpen} // State to control snackbar open/close
-          setOpenPopup={setSnackbarOpen} // Function to update snackbar state
-          dialogMessage={snackbarText} // Message to display in the snackbar
-          snackbarSeverity={snackbarSeverity} // Severity level of the snackbar (e.g., success, error)
+          openPopup={snackbarOpen}
+          setOpenPopup={setSnackbarOpen}
+          dialogMessage={snackbarText}
+          snackbarSeverity={snackbarSeverity}
         />
       </div>
       <Dialog
@@ -1926,7 +2035,7 @@ const FormDesign = ({
             label="OK"
             icon="pi pi-check"
             onClick={() => {
-              setCellCSS(cssDraft); // save to parent
+              setCellCSS(cssDraft);
               setShowCssDialog(false);
             }}
             autoFocus
