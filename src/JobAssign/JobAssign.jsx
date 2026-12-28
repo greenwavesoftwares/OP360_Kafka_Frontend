@@ -1478,33 +1478,33 @@ useEffect(() => {
     // toMailList.push("Suraj.Shaw@greenwave.co.in")
 
     try {
-      const emailNotifications = await Promise.all(
-        finalRepeatableJobsArray.map(async (data) => {
-          try {
-            let finalMailHtml = createHtmlString(data, homePage, header); //** generating the HTML page for sending the data in email */
-            finalMailHtml = finalMailHtml
-              .replace(/^<div>/, "") //**replacing the surrounding outer divs */
-              .replace(/<\/div>$/, "");
-            // console.log("HTML : ", finalMailHtml);
-            const mailObject = {
-              toMailIds: toMailList,
-              messageSubject: header ?? "You have been assigned to a Job",
-              htmlPage: finalMailHtml,
-              emailCc: [data.approver], //** adding the approver in cc because the approver also needs to be notified about the assigned job */
-            };
-            const success = await sendEmail(mailObject);
-            if (success?.status === 200) {
-              // console.log("Email Send Successfully");
-              return data;
-            } else {
-              throw new Error(`Email Error`);
-            }
-          } catch (error) {
-            // console.error("Error sending mail:", error);
-            throw error; // Rethrow the error to be caught in the outer catch block
-          }
-        }),
-      );
+      // const emailNotifications = await Promise.all(
+      //   finalRepeatableJobsArray.map(async (data) => {
+      //     try {
+      //       let finalMailHtml = createHtmlString(data, homePage, header); //** generating the HTML page for sending the data in email */
+      //       finalMailHtml = finalMailHtml
+      //         .replace(/^<div>/, "") //**replacing the surrounding outer divs */
+      //         .replace(/<\/div>$/, "");
+      //       // console.log("HTML : ", finalMailHtml);
+      //       const mailObject = {
+      //         toMailIds: toMailList,
+      //         messageSubject: header ?? "You have been assigned to a Job",
+      //         htmlPage: finalMailHtml,
+      //         emailCc: [data.approver], //** adding the approver in cc because the approver also needs to be notified about the assigned job */
+      //       };
+      //       // const success = await sendEmail(mailObject);
+      //       if (success?.status === 200) {
+      //         // console.log("Email Send Successfully");
+      //         return data;
+      //       } else {
+      //         throw new Error(`Email Error`);
+      //       }
+      //     } catch (error) {
+      //       // console.error("Error sending mail:", error);
+      //       throw error; // Rethrow the error to be caught in the outer catch block
+      //     }
+      //   }),
+      // );
 
       //       console.log('Notifying..')
 
@@ -1527,7 +1527,8 @@ useEffect(() => {
         url: "/workflow/performer",
       };
       sendBrowserNotification(toMailList, notificationBody);
-      if (emailNotifications.length > 0) return true; //i.e all the emails have been processed successfully because on encountering an error it will go to the catch block
+      // if (emailNotifications.length > 0) return true; //i.e all the emails have been processed successfully because on encountering an error it will go to the catch block
+      return true;
     } catch (e) {
       // console.error("Error in sending  mails :", e);
       // throw new Error("One or more jobs failed to push to the database.");
